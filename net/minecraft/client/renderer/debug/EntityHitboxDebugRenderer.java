@@ -1,0 +1,113 @@
+package net.minecraft.client.renderer.debug;
+
+import net.minecraft.SharedConstants;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.gizmos.GizmoStyle;
+import net.minecraft.gizmos.Gizmos;
+import net.minecraft.gizmos.TextGizmo;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.debug.DebugValueAccess;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragonPart;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+public class EntityHitboxDebugRenderer implements DebugRenderer.SimpleDebugRenderer {
+  private final Minecraft minecraft;
+  
+  public EntityHitboxDebugRenderer(Minecraft minecraft) {
+    this.minecraft = minecraft;
+  }
+  
+  public void emitGizmos(double camX, double camY, double camZ, DebugValueAccess debugValues, Frustum frustum, float partialTicks) {
+    if (this.minecraft.level == null)
+      return; 
+    for (Entity entity : this.minecraft.level.entitiesForRendering()) {
+      if (entity.isInvisible() || !frustum.isVisible(entity.getBoundingBox()))
+        continue; 
+      if (entity == this.minecraft.getCameraEntity() && this.minecraft.options.getCameraType() == CameraType.FIRST_PERSON)
+        continue; 
+      float entityPartialTicks = this.minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(
+          !this.minecraft.level.tickRateManager().isEntityFrozen(entity));
+      showHitboxes(entity, entityPartialTicks, false);
+      if (SharedConstants.DEBUG_SHOW_LOCAL_SERVER_ENTITY_HIT_BOXES) {
+        Entity serverEntity = getServerEntity(entity);
+        if (serverEntity != null) {
+          showHitboxes(entity, entityPartialTicks, true);
+          continue;
+        } 
+        Gizmos.billboardText("Missing Server Entity", entity.getPosition(entityPartialTicks).add(0.0D, entity.getBoundingBox().getYsize() + 1.5D, 0.0D), TextGizmo.Style.forColorAndCentered(-65536));
+      } 
+    } 
+  }
+  
+  private Entity getServerEntity(Entity entity) {
+    IntegratedServer server = this.minecraft.getSingleplayerServer();
+    if (server != null) {
+      ServerLevel level = server.getLevel(entity.level().dimension());
+      if (level != null)
+        return level.getEntity(entity.getId()); 
+    } 
+    return null;
+  }
+  
+  private void showHitboxes(Entity entity, float partialTicks, boolean isServerEntity) {
+    Vec3 latestPosition = entity.position();
+    Vec3 currentPosition = entity.getPosition(partialTicks);
+    Vec3 offset = currentPosition.subtract(latestPosition);
+    int mainColor = isServerEntity ? -16711936 : -1;
+    Gizmos.cuboid(entity.getBoundingBox().move(offset), GizmoStyle.stroke(mainColor));
+    Gizmos.point(currentPosition, mainColor, 2.0F);
+    Entity vehicle = entity.getVehicle();
+    if (vehicle != null) {
+      float width = Math.min(vehicle.getBbWidth(), entity.getBbWidth()) / 2.0F;
+      float height = 0.0625F;
+      Vec3 position = vehicle.getPassengerRidingPosition(entity).add(offset);
+      Gizmos.cuboid(new AABB(position.x - (double)width, position.y, position.z - (double)width, position.x + (double)width, position.y + 0.0625D, position.z + (double)width), 
+
+
+
+
+
+
+          
+          GizmoStyle.stroke(-256));
+    } 
+    if (entity instanceof net.minecraft.world.entity.LivingEntity) {
+      AABB bb = entity.getBoundingBox().move(offset);
+      float padding = 0.01F;
+      Gizmos.cuboid(new AABB(bb.minX, bb.minY + 
+            
+            (double)entity.getEyeHeight() - 0.009999999776482582D, bb.minZ, bb.maxX, bb.minY + 
+
+            
+            (double)entity.getEyeHeight() + 0.009999999776482582D, bb.maxZ), 
+
+          
+          GizmoStyle.stroke(-65536));
+    } 
+    if (entity instanceof EnderDragon) {
+      EnderDragon dragon = (EnderDragon)entity;
+      for (EnderDragonPart subEntity : dragon.getSubEntities()) {
+        Vec3 latestSubPosition = subEntity.position();
+        Vec3 currentSubPosition = subEntity.getPosition(partialTicks);
+        Vec3 subOffset = currentSubPosition.subtract(latestSubPosition);
+        Gizmos.cuboid(
+            subEntity.getBoundingBox().move(subOffset), 
+            GizmoStyle.stroke(ARGB.colorFromFloat(1.0F, 0.25F, 1.0F, 0.0F)));
+      } 
+    } 
+    Vec3 eyePosition = currentPosition.add(0.0D, (double)entity.getEyeHeight(), 0.0D);
+    Vec3 viewVector = entity.getViewVector(partialTicks);
+    Gizmos.arrow(eyePosition, eyePosition.add(viewVector.scale(2.0D)), -16776961);
+    if (isServerEntity) {
+      Vec3 deltaMovement = entity.getDeltaMovement();
+      Gizmos.arrow(currentPosition, currentPosition.add(deltaMovement), -256);
+    } 
+  }
+}

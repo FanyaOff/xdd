@@ -1,0 +1,45 @@
+package net.minecraft.client.renderer.entity;
+
+import net.minecraft.client.model.animal.turtle.AdultTurtleModel;
+import net.minecraft.client.model.animal.turtle.BabyTurtleModel;
+import net.minecraft.client.model.animal.turtle.TurtleModel;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.entity.state.TurtleRenderState;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.turtle.Turtle;
+
+public class TurtleRenderer extends AgeableMobRenderer<Turtle, TurtleRenderState, TurtleModel> {
+  private static final Identifier TURTLE_LOCATION = Identifier.withDefaultNamespace("textures/entity/turtle/turtle.png");
+  
+  private static final Identifier BABY_TURTLE_LOCATION = Identifier.withDefaultNamespace("textures/entity/turtle/turtle_baby.png");
+  
+  public TurtleRenderer(EntityRendererProvider.Context context) {
+    super(context, new AdultTurtleModel(context.bakeLayer(ModelLayers.TURTLE)), new BabyTurtleModel(context.bakeLayer(ModelLayers.TURTLE_BABY)), 0.7F);
+  }
+  
+  protected float getShadowRadius(TurtleRenderState state) {
+    float radius = super.getShadowRadius(state);
+    if (state.isBaby)
+      return radius * 0.83F; 
+    return radius;
+  }
+  
+  public TurtleRenderState createRenderState() {
+    return new TurtleRenderState();
+  }
+  
+  public void extractRenderState(Turtle entity, TurtleRenderState state, float partialTicks) {
+    super.extractRenderState(entity, state, partialTicks);
+    state.isOnLand = (!entity.isInWater() && entity.onGround());
+    state.isLayingEgg = entity.isLayingEgg();
+    state.hasEgg = (!entity.isBaby() && entity.hasEgg());
+  }
+  
+  public Identifier getTextureLocation(TurtleRenderState state) {
+    return state.isBaby ? BABY_TURTLE_LOCATION : TURTLE_LOCATION;
+  }
+}

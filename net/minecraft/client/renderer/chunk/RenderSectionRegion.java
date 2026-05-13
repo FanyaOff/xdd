@@ -1,0 +1,82 @@
+package net.minecraft.client.renderer.chunk;
+
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
+import net.minecraft.world.level.CardinalLighting;
+import net.minecraft.world.level.ColorResolver;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.lighting.LevelLightEngine;
+import net.minecraft.world.level.material.FluidState;
+
+public class RenderSectionRegion implements BlockAndTintGetter {
+  public static final int RADIUS = 1;
+  
+  public static final int SIZE = 3;
+  
+  private final int minSectionX;
+  
+  private final int minSectionY;
+  
+  private final int minSectionZ;
+  
+  private final SectionCopy[] sections;
+  
+  private final ClientLevel level;
+  
+  private final CardinalLighting cardinalLighting;
+  
+  private final LevelLightEngine lightEngine;
+  
+  public RenderSectionRegion(ClientLevel level, int minSectionX, int minSectionY, int minSectionZ, SectionCopy[] sections) {
+    this.level = level;
+    this.minSectionX = minSectionX;
+    this.minSectionY = minSectionY;
+    this.minSectionZ = minSectionZ;
+    this.sections = sections;
+    this.cardinalLighting = level.cardinalLighting();
+    this.lightEngine = level.getLightEngine();
+  }
+  
+  public BlockState getBlockState(BlockPos pos) {
+    return getSection(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getY()), SectionPos.blockToSectionCoord(pos.getZ())).getBlockState(pos);
+  }
+  
+  public FluidState getFluidState(BlockPos pos) {
+    return getSection(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getY()), SectionPos.blockToSectionCoord(pos.getZ())).getBlockState(pos).getFluidState();
+  }
+  
+  public CardinalLighting cardinalLighting() {
+    return this.cardinalLighting;
+  }
+  
+  public LevelLightEngine getLightEngine() {
+    return this.lightEngine;
+  }
+  
+  public BlockEntity getBlockEntity(BlockPos pos) {
+    return getSection(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getY()), SectionPos.blockToSectionCoord(pos.getZ())).getBlockEntity(pos);
+  }
+  
+  private SectionCopy getSection(int sectionX, int sectionY, int sectionZ) {
+    return this.sections[index(this.minSectionX, this.minSectionY, this.minSectionZ, sectionX, sectionY, sectionZ)];
+  }
+  
+  public int getBlockTint(BlockPos pos, ColorResolver resolver) {
+    return this.level.getBlockTint(pos, resolver);
+  }
+  
+  public int getMinY() {
+    return this.level.getMinY();
+  }
+  
+  public int getHeight() {
+    return this.level.getHeight();
+  }
+  
+  public static int index(int minSectionX, int minSectionY, int minSectionZ, int sectionX, int sectionY, int sectionZ) {
+    return sectionX - minSectionX + (sectionY - minSectionY) * 3 + (sectionZ - minSectionZ) * 3 * 3;
+  }
+}

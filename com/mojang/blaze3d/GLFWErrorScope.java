@@ -1,0 +1,23 @@
+package com.mojang.blaze3d;
+
+import org.lwjgl.glfw.GLFW;
+import org.lwjgl.glfw.GLFWErrorCallback;
+import org.lwjgl.glfw.GLFWErrorCallbackI;
+
+public class GLFWErrorScope implements AutoCloseable {
+  private final GLFWErrorCallback previousCallback;
+  
+  private final GLFWErrorCallback expectedCallback;
+  
+  public GLFWErrorScope(GLFWErrorCallbackI callback) {
+    this.expectedCallback = GLFWErrorCallback.create(callback);
+    this.previousCallback = GLFW.glfwSetErrorCallback((GLFWErrorCallbackI)this.expectedCallback);
+  }
+  
+  public void close() {
+    GLFWErrorCallback currentCallback = GLFW.glfwSetErrorCallback((GLFWErrorCallbackI)this.previousCallback);
+    if (currentCallback == null || currentCallback.address() != this.expectedCallback.address())
+      throw new IllegalStateException("GLFW error callback has unexpectedly changed during this scope!"); 
+    currentCallback.close();
+  }
+}

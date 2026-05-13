@@ -1,0 +1,18 @@
+package net.minecraft.world.entity.ai.util;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.phys.Vec3;
+
+public class AirRandomPos {
+  public static Vec3 getPosTowards(PathfinderMob mob, int horizontalDist, int verticalDist, int flyingHeight, Vec3 towardsPos, double maxXzRadiansFromDir) {
+    Vec3 dir = towardsPos.subtract(mob.getX(), mob.getY(), mob.getZ());
+    boolean restrict = GoalUtils.mobRestricted(mob, (double)horizontalDist);
+    return RandomPos.generateRandomPos(mob, () -> {
+          BlockPos pos = AirAndWaterRandomPos.generateRandomPos(mob, horizontalDist, verticalDist, flyingHeight, dir.x, dir.z, maxXzRadiansFromDir, restrict);
+          if (pos == null || GoalUtils.isWater(mob, pos))
+            return null; 
+          return pos;
+        });
+  }
+}

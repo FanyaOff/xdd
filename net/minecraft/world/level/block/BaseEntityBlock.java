@@ -1,0 +1,37 @@
+package net.minecraft.world.level.block;
+
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+
+public abstract class BaseEntityBlock extends Block implements EntityBlock {
+  protected BaseEntityBlock(BlockBehaviour.Properties properties) {
+    super(properties);
+  }
+  
+  protected abstract MapCodec<? extends BaseEntityBlock> codec();
+  
+  protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int b0, int b1) {
+    super.triggerEvent(state, level, pos, b0, b1);
+    BlockEntity blockEntity = level.getBlockEntity(pos);
+    if (blockEntity == null)
+      return false; 
+    return blockEntity.triggerEvent(b0, b1);
+  }
+  
+  protected MenuProvider getMenuProvider(BlockState state, Level level, BlockPos pos) {
+    BlockEntity blockEntity = level.getBlockEntity(pos);
+    MenuProvider menuProvider = (MenuProvider)blockEntity;
+    return (blockEntity instanceof MenuProvider) ? menuProvider : null;
+  }
+  
+  protected static <E extends BlockEntity, A extends BlockEntity> BlockEntityTicker<A> createTickerHelper(BlockEntityType<A> actual, BlockEntityType<E> expected, BlockEntityTicker<? super E> ticker) {
+    return (expected == actual) ? (BlockEntityTicker<A>)ticker : null;
+  }
+}

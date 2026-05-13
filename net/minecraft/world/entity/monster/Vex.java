@@ -1,0 +1,337 @@
+package net.minecraft.world.entity.monster;
+
+import java.util.EnumSet;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityReference;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.TraceableEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.MoveControl;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.TargetGoal;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.raid.Raider;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
+
+public class Vex extends Monster implements TraceableEntity {
+  public static final float FLAP_DEGREES_PER_TICK = 45.836624F;
+  
+  public static final int TICKS_PER_FLAP = Mth.ceil(3.9269907F);
+  
+  protected static final EntityDataAccessor<Byte> DATA_FLAGS_ID = SynchedEntityData.defineId(Vex.class, EntityDataSerializers.BYTE);
+  
+  private static final int FLAG_IS_CHARGING = 1;
+  
+  private EntityReference<Mob> owner;
+  
+  private BlockPos boundOrigin;
+  
+  private boolean hasLimitedLife;
+  
+  private int limitedLifeTicks;
+  
+  public Vex(EntityType<? extends Vex> type, Level level) {
+    super((EntityType)type, level);
+  }
+  
+  public boolean isFlapping() {
+    return (this.tickCount % TICKS_PER_FLAP == 0);
+  }
+  
+  protected boolean isAffectedByBlocks() {
+    return !isRemoved();
+  }
+  
+  public void tick() {
+    this.noPhysics = true;
+    super.tick();
+    this.noPhysics = false;
+    setNoGravity(true);
+    if (this.hasLimitedLife && 
+      --this.limitedLifeTicks <= 0) {
+      this.limitedLifeTicks = 20;
+      hurt(damageSources().starve(), 1.0F);
+    } 
+  }
+  
+  protected void registerGoals() {
+    super.registerGoals();
+    this.goalSelector.addGoal(0, new FloatGoal(this));
+    this.goalSelector.addGoal(4, new VexChargeAttackGoal());
+    this.goalSelector.addGoal(8, new VexRandomMoveGoal());
+    this.goalSelector.addGoal(9, new LookAtPlayerGoal(this, Player.class, 3.0F, 1.0F));
+    this.goalSelector.addGoal(10, new LookAtPlayerGoal(this, Mob.class, 8.0F));
+    this.targetSelector.addGoal(1, new HurtByTargetGoal(this, new Class<?>[] { Raider.class }).setAlertOthers(new Class<?>[0]));
+    this.targetSelector.addGoal(2, new VexCopyOwnerTargetGoal(this));
+    this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Player.class, true));
+  }
+  
+  public static AttributeSupplier.Builder createAttributes() {
+    return Monster.createMonsterAttributes()
+      .add(Attributes.MAX_HEALTH, 14.0D)
+      .add(Attributes.ATTACK_DAMAGE, 4.0D);
+  }
+  
+  protected void defineSynchedData(SynchedEntityData.Builder entityData) {
+    super.defineSynchedData(entityData);
+    entityData.define(DATA_FLAGS_ID, Byte.valueOf((byte)0));
+  }
+  
+  protected void readAdditionalSaveData(ValueInput input) {
+    super.readAdditionalSaveData(input);
+    this.boundOrigin = input.<BlockPos>read("bound_pos", BlockPos.CODEC).orElse(null);
+    input.getInt("life_ticks").ifPresentOrElse(this::setLimitedLife, () -> 
+        
+        this.hasLimitedLife = false);
+    this.owner = EntityReference.read(input, "owner");
+  }
+  
+  public void restoreFrom(Entity oldEntity) {
+    super.restoreFrom(oldEntity);
+    if (oldEntity instanceof Vex) {
+      Vex vex = (Vex)oldEntity;
+      this.owner = vex.owner;
+    } 
+  }
+  
+  protected void addAdditionalSaveData(ValueOutput output) {
+    super.addAdditionalSaveData(output);
+    output.storeNullable("bound_pos", BlockPos.CODEC, this.boundOrigin);
+    if (this.hasLimitedLife)
+      output.putInt("life_ticks", this.limitedLifeTicks); 
+    EntityReference.store(this.owner, output, "owner");
+  }
+  
+  public Mob getOwner() {
+    return EntityReference.<Mob>get(this.owner, level(), Mob.class);
+  }
+  
+  public BlockPos getBoundOrigin() {
+    return this.boundOrigin;
+  }
+  
+  public void setBoundOrigin(BlockPos boundOrigin) {
+    this.boundOrigin = boundOrigin;
+  }
+  
+  private boolean getVexFlag(int flag) {
+    int flags = this.entityData.get(DATA_FLAGS_ID);
+    return ((flags & flag) != 0);
+  }
+  
+  private void setVexFlag(int flag, boolean value) {
+    int flags = this.entityData.get(DATA_FLAGS_ID);
+    if (value) {
+      flags |= flag;
+    } else {
+      flags &= flag ^ 0xFFFFFFFF;
+    } 
+    this.entityData.set(DATA_FLAGS_ID, Byte.valueOf((byte)(flags & 0xFF)));
+  }
+  
+  public boolean isCharging() {
+    return getVexFlag(1);
+  }
+  
+  public void setIsCharging(boolean value) {
+    setVexFlag(1, value);
+  }
+  
+  public void setOwner(Mob owner) {
+    this.owner = EntityReference.of(owner);
+  }
+  
+  public void setLimitedLife(int lifeTicks) {
+    this.hasLimitedLife = true;
+    this.limitedLifeTicks = lifeTicks;
+  }
+  
+  protected SoundEvent getAmbientSound() {
+    return SoundEvents.VEX_AMBIENT;
+  }
+  
+  protected SoundEvent getDeathSound() {
+    return SoundEvents.VEX_DEATH;
+  }
+  
+  protected SoundEvent getHurtSound(DamageSource source) {
+    return SoundEvents.VEX_HURT;
+  }
+  
+  public float getLightLevelDependentMagicValue() {
+    return 1.0F;
+  }
+  
+  private class VexMoveControl<T extends Mob> extends MoveControl<T> {
+    public VexMoveControl(T vex) {
+      super(vex);
+    }
+    
+    public void tick() {
+      if (this.operation != MoveControl.Operation.MOVE_TO)
+        return; 
+      Vec3 delta = new Vec3(this.wantedX - 
+          Vex.this.getX(), this.wantedY - 
+          Vex.this.getY(), this.wantedZ - 
+          Vex.this.getZ());
+      double deltaLength = delta.length();
+      if (deltaLength < Vex.this.getBoundingBox().getSize()) {
+        this.operation = MoveControl.Operation.WAIT;
+        Vex.this.setDeltaMovement(Vex.this.getDeltaMovement().scale(0.5D));
+      } else {
+        Vex.this.setDeltaMovement(Vex.this.getDeltaMovement().add(delta.scale(this.speedModifier * 0.05D / deltaLength)));
+        if (Vex.this.getTarget() == null) {
+          Vec3 movement = Vex.this.getDeltaMovement();
+          Vex.this.setYRot(-((float)Mth.atan2(movement.x, movement.z)) * 57.295776F);
+          Vex.this.yBodyRot = Vex.this.getYRot();
+        } else {
+          double tx = Vex.this.getTarget().getX() - Vex.this.getX();
+          double tz = Vex.this.getTarget().getZ() - Vex.this.getZ();
+          Vex.this.setYRot(-((float)Mth.atan2(tx, tz)) * 57.295776F);
+          Vex.this.yBodyRot = Vex.this.getYRot();
+        } 
+      } 
+    }
+  }
+  
+  private class VexChargeAttackGoal extends Goal {
+    public VexChargeAttackGoal() {
+      setFlags(EnumSet.of(Goal.Flag.MOVE));
+    }
+    
+    public boolean canUse() {
+      LivingEntity target = Vex.this.getTarget();
+      if (target != null && target.isAlive() && !Vex.this.getMoveControl().hasWanted() && Vex.this.random.nextInt(reducedTickDelay(7)) == 0)
+        return (Vex.this.distanceToSqr(target) > 4.0D); 
+      return false;
+    }
+    
+    public boolean canContinueToUse() {
+      return (Vex.this.getMoveControl().hasWanted() && Vex.this.isCharging() && Vex.this.getTarget() != null && Vex.this.getTarget().isAlive());
+    }
+    
+    public void start() {
+      LivingEntity attackTarget = Vex.this.getTarget();
+      if (attackTarget != null) {
+        Vec3 eyePosition = attackTarget.getEyePosition();
+        Vex.this.moveControl.setWantedPosition(eyePosition.x, eyePosition.y, eyePosition.z, 1.0D);
+      } 
+      Vex.this.setIsCharging(true);
+      Vex.this.playSound(SoundEvents.VEX_CHARGE, 1.0F, 1.0F);
+    }
+    
+    public void stop() {
+      Vex.this.setIsCharging(false);
+    }
+    
+    public boolean requiresUpdateEveryTick() {
+      return true;
+    }
+    
+    public void tick() {
+      LivingEntity attackTarget = Vex.this.getTarget();
+      if (attackTarget == null)
+        return; 
+      if (Vex.this.getBoundingBox().intersects(attackTarget.getBoundingBox())) {
+        Vex.this.doHurtTarget(getServerLevel(Vex.this.level()), attackTarget);
+        Vex.this.setIsCharging(false);
+      } else {
+        double distance = Vex.this.distanceToSqr(attackTarget);
+        if (distance < 9.0D) {
+          Vec3 eyePosition = attackTarget.getEyePosition();
+          Vex.this.moveControl.setWantedPosition(eyePosition.x, eyePosition.y, eyePosition.z, 1.0D);
+        } 
+      } 
+    }
+  }
+  
+  private class VexRandomMoveGoal extends Goal {
+    public VexRandomMoveGoal() {
+      setFlags(EnumSet.of(Goal.Flag.MOVE));
+    }
+    
+    public boolean canUse() {
+      return (!Vex.this.getMoveControl().hasWanted() && Vex.this.random.nextInt(reducedTickDelay(7)) == 0);
+    }
+    
+    public boolean canContinueToUse() {
+      return false;
+    }
+    
+    public void tick() {
+      BlockPos boundOrigin = Vex.this.getBoundOrigin();
+      if (boundOrigin == null)
+        boundOrigin = Vex.this.blockPosition(); 
+      for (int attempts = 0; attempts < 3; attempts++) {
+        BlockPos testPos = boundOrigin.offset(Vex.this.random.nextInt(15) - 7, Vex.this.random.nextInt(11) - 5, Vex.this.random.nextInt(15) - 7);
+        if (Vex.this.level().isEmptyBlock(testPos)) {
+          Vex.this.moveControl.setWantedPosition((double)testPos.getX() + 0.5D, (double)testPos.getY() + 0.5D, (double)testPos.getZ() + 0.5D, 0.25D);
+          if (Vex.this.getTarget() == null) {
+            Vex.this.getLookControl().setLookAt((double)testPos.getX() + 0.5D, (double)testPos.getY() + 0.5D, (double)testPos.getZ() + 0.5D, 180.0F, 20.0F);
+            break;
+          } 
+          break;
+        } 
+      } 
+    }
+  }
+  
+  public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, SpawnGroupData groupData) {
+    RandomSource random = level.getRandom();
+    populateDefaultEquipmentSlots(random, difficulty);
+    populateDefaultEquipmentEnchantments(level, random, difficulty);
+    return super.finalizeSpawn(level, difficulty, spawnReason, groupData);
+  }
+  
+  protected void populateDefaultEquipmentSlots(RandomSource random, DifficultyInstance difficulty) {
+    setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+    setDropChance(EquipmentSlot.MAINHAND, 0.0F);
+  }
+  
+  private class VexCopyOwnerTargetGoal extends TargetGoal {
+    private final TargetingConditions copyOwnerTargeting = TargetingConditions.forNonCombat().ignoreLineOfSight().ignoreInvisibilityTesting();
+    
+    public VexCopyOwnerTargetGoal(PathfinderMob mob) {
+      super(mob, false);
+    }
+    
+    public boolean canUse() {
+      Mob owner = Vex.this.getOwner();
+      return (owner != null && owner.getTarget() != null && canAttack(owner.getTarget(), this.copyOwnerTargeting));
+    }
+    
+    public void start() {
+      Mob owner = Vex.this.getOwner();
+      Vex.this.setTarget((owner != null) ? owner.getTarget() : null);
+      super.start();
+    }
+  }
+}

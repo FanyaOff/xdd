@@ -1,0 +1,20 @@
+package net.minecraft.client.renderer.debug;
+
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gizmos.Gizmos;
+import net.minecraft.util.debug.DebugSubscriptions;
+import net.minecraft.util.debug.DebugValueAccess;
+import net.minecraft.world.level.redstone.Orientation;
+import net.minecraft.world.phys.Vec3;
+
+public class RedstoneWireOrientationsRenderer implements DebugRenderer.SimpleDebugRenderer {
+  public void emitGizmos(double camX, double camY, double camZ, DebugValueAccess debugValues, Frustum frustum, float partialTicks) {
+    debugValues.forEachBlock(DebugSubscriptions.REDSTONE_WIRE_ORIENTATIONS, (wirePos, orientation) -> {
+          Vec3 center = Vec3.atBottomCenterOf(wirePos).subtract(0.0D, 0.1D, 0.0D);
+          Gizmos.arrow(center, center.add(orientation.getFront().getUnitVec3().scale(0.5D)), -16776961);
+          Gizmos.arrow(center, center.add(orientation.getUp().getUnitVec3().scale(0.4D)), -65536);
+          Gizmos.arrow(center, center.add(orientation.getSide().getUnitVec3().scale(0.3D)), -256);
+        });
+  }
+}

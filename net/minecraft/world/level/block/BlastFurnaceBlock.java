@@ -1,0 +1,67 @@
+package net.minecraft.world.level.block;
+
+import com.mojang.serialization.MapCodec;
+import java.util.function.Function;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.stats.Stats;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlastFurnaceBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.entity.BlockEntityTypes;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+
+public class BlastFurnaceBlock extends AbstractFurnaceBlock {
+  public static final MapCodec<BlastFurnaceBlock> CODEC = simpleCodec(BlastFurnaceBlock::new);
+  
+  public MapCodec<BlastFurnaceBlock> codec() {
+    return CODEC;
+  }
+  
+  protected BlastFurnaceBlock(BlockBehaviour.Properties properties) {
+    super(properties);
+  }
+  
+  public BlockEntity newBlockEntity(BlockPos worldPosition, BlockState blockState) {
+    return new BlastFurnaceBlockEntity(worldPosition, blockState);
+  }
+  
+  public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState blockState, BlockEntityType<T> type) {
+    return createFurnaceTicker(level, type, BlockEntityTypes.BLAST_FURNACE);
+  }
+  
+  protected void openContainer(Level level, BlockPos pos, Player player) {
+    BlockEntity blockEntity = level.getBlockEntity(pos);
+    if (blockEntity instanceof BlastFurnaceBlockEntity) {
+      player.openMenu((MenuProvider)blockEntity);
+      player.awardStat(Stats.INTERACT_WITH_BLAST_FURNACE);
+    } 
+  }
+  
+  public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+    if (!((Boolean)state.getValue(LIT)))
+      return; 
+    double x = (double)pos.getX() + 0.5D;
+    double y = (double)pos.getY();
+    double z = (double)pos.getZ() + 0.5D;
+    if (random.nextDouble() < 0.1D)
+      level.playLocalSound(x, y, z, SoundEvents.BLASTFURNACE_FIRE_CRACKLE, SoundSource.BLOCKS, 1.0F, 1.0F, false); 
+    Direction direction = (Direction)state.getValue(FACING);
+    Direction.Axis axis = direction.getAxis();
+    double r = 0.52D;
+    double ss = random.nextDouble() * 0.6D - 0.3D;
+    double dx = (axis == Direction.Axis.X) ? ((double)direction.getStepX() * 0.52D) : ss;
+    double dy = random.nextDouble() * 9.0D / 16.0D;
+    double dz = (axis == Direction.Axis.Z) ? ((double)direction.getStepZ() * 0.52D) : ss;
+    level.addParticle(ParticleTypes.SMOKE, x + dx, y + dy, z + dz, 0.0D, 0.0D, 0.0D);
+  }
+}

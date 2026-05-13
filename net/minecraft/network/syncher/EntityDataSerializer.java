@@ -1,0 +1,24 @@
+package net.minecraft.network.syncher;
+
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+
+public interface EntityDataSerializer<T> {
+  StreamCodec<? super RegistryFriendlyByteBuf, T> codec();
+  
+  default EntityDataAccessor<T> createAccessor(int id) {
+    return new EntityDataAccessor<>(id, this);
+  }
+  
+  T copy(T paramT);
+  
+  public static interface ForValueType<T> extends EntityDataSerializer<T> {
+    default T copy(T value) {
+      return value;
+    }
+  }
+  
+  static <T> EntityDataSerializer<T> forValueType(StreamCodec<? super RegistryFriendlyByteBuf, T> codec) {
+    return () -> codec;
+  }
+}

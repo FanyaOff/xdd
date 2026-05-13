@@ -1,0 +1,25 @@
+package net.minecraft.client.gui.components.debug;
+
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.LevelChunk;
+
+public class DebugEntryLookingAtEntity implements DebugScreenEntry {
+  public static final Identifier GROUP = Identifier.withDefaultNamespace("looking_at_entity");
+  
+  public void display(DebugScreenDisplayer displayer, Level serverOrClientLevel, LevelChunk clientChunk, LevelChunk serverChunk) {
+    Minecraft minecraft = Minecraft.getInstance();
+    Entity entity = minecraft.crosshairPickEntity;
+    List<String> result = new ArrayList<>();
+    if (entity != null) {
+      result.add(String.valueOf(ChatFormatting.UNDERLINE) + "Targeted Entity");
+      result.add(entity.typeHolder().getRegisteredName());
+    } 
+    displayer.addToGroup(GROUP, result);
+  }
+}

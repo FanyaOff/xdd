@@ -1,0 +1,56 @@
+package net.minecraft.util.datafix.fixes;
+
+import com.mojang.datafixers.DSL;
+import com.mojang.datafixers.DataFix;
+import com.mojang.datafixers.DataFixUtils;
+import com.mojang.datafixers.OpticFinder;
+import com.mojang.datafixers.TypeRewriteRule;
+import com.mojang.datafixers.Typed;
+import com.mojang.datafixers.schemas.Schema;
+import com.mojang.datafixers.types.Type;
+import com.mojang.serialization.Dynamic;
+import java.util.Objects;
+import java.util.function.UnaryOperator;
+import java.util.stream.Stream;
+
+public class AttributesRenameLegacy extends DataFix {
+  private final String name;
+  
+  private final UnaryOperator<String> renames;
+  
+  public AttributesRenameLegacy(Schema outputSchema, String name, UnaryOperator<String> renames) {
+    super(outputSchema, false);
+    this.name = name;
+    this.renames = renames;
+  }
+  
+  protected TypeRewriteRule makeRule() {
+    Type<?> itemStackType = getInputSchema().getType(References.ITEM_STACK);
+    OpticFinder<?> tagF = itemStackType.findField("tag");
+    return TypeRewriteRule.seq(
+        fixTypeEverywhereTyped(this.name + " (ItemStack)", itemStackType, itemStack -> 
+          itemStack.updateTyped(tagF, this::fixItemStackTag)), new TypeRewriteRule[] { fixTypeEverywhereTyped(this.name + " (Entity)", getInputSchema().getType(References.ENTITY), this::fixEntity), 
+          fixTypeEverywhereTyped(this.name + " (Player)", getInputSchema().getType(References.PLAYER), this::fixEntity) });
+  }
+  
+  private Dynamic<?> fixName(Dynamic<?> name) {
+    Objects.requireNonNull(name);
+    return (Dynamic)DataFixUtils.orElse(name.asString().result().map(this.renames).map(name::createString), name);
+  }
+  
+  private Typed<?> fixItemStackTag(Typed<?> itemStack) {
+    return itemStack.update(DSL.remainderFinder(), tag -> 
+        tag.update("AttributeModifiers", modifiers -> {
+            Objects.requireNonNull(modifiers);
+            return DataFixUtils.orElse(modifiers.asStreamOpt().result().map(s -> s.map(modifier -> modifier.update("AttributeName", this::fixName))).map(modifiers::createList), modifiers);
+          }));
+  }
+  
+  private Typed<?> fixEntity(Typed<?> entity) {
+    return entity.update(DSL.remainderFinder(), tag -> 
+        tag.update("Attributes", attributeList -> {
+            Objects.requireNonNull(attributeList);
+            return DataFixUtils.orElse(attributeList.asStreamOpt().result().map(s -> s.map(attribute -> attribute.update("Name", this::fixName))).map(attributeList::createList), attributeList);
+          }));
+  }
+}

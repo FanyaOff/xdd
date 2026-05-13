@@ -1,0 +1,53 @@
+package net.minecraft.world;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.NonNullList;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+
+public class Containers {
+  public static void dropContents(Level level, BlockPos pos, Container container) {
+    dropContents(level, (double)pos.getX(), (double)pos.getY(), (double)pos.getZ(), container);
+  }
+  
+  public static void dropContents(Level level, Entity entity, Container container) {
+    dropContents(level, entity.getX(), entity.getY(), entity.getZ(), container);
+  }
+  
+  private static void dropContents(Level level, double x, double y, double z, Container container) {
+    for (int i = 0; i < container.getContainerSize(); i++)
+      dropItemStack(level, x, y, z, container.getItem(i)); 
+  }
+  
+  public static void dropContents(Level level, BlockPos pos, NonNullList<ItemStack> list) {
+    list.forEach(itemStack -> dropItemStack(level, (double)pos.getX(), (double)pos.getY(), (double)pos.getZ(), itemStack));
+  }
+  
+  public static void dropItemStack(Level level, double x, double y, double z, ItemStack itemStack) {
+    double size = (double)EntityTypes.ITEM.getWidth();
+    double centerRange = 1.0D - size;
+    double halfSize = size / 2.0D;
+    RandomSource random = level.getRandom();
+    double xo = Math.floor(x) + random.nextDouble() * centerRange + halfSize;
+    double yo = Math.floor(y) + random.nextDouble() * centerRange;
+    double zo = Math.floor(z) + random.nextDouble() * centerRange + halfSize;
+    while (!itemStack.isEmpty()) {
+      ItemEntity entity = new ItemEntity(level, xo, yo, zo, itemStack.split(random.nextInt(21) + 10));
+      float pow = 0.05F;
+      entity.setDeltaMovement(
+          random.triangle(0.0D, 0.11485000171139836D), 
+          random.triangle(0.2D, 0.11485000171139836D), 
+          random.triangle(0.0D, 0.11485000171139836D));
+      level.addFreshEntity(entity);
+    } 
+  }
+  
+  public static void updateNeighboursAfterDestroy(BlockState state, Level level, BlockPos pos) {
+    level.updateNeighbourForOutputSignal(pos, state.getBlock());
+  }
+}

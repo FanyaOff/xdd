@@ -1,0 +1,30 @@
+package net.minecraft.network;
+
+import com.mojang.logging.LogUtils;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.common.ClientboundDisconnectPacket;
+import org.slf4j.Logger;
+
+public class RateKickingConnection extends Connection {
+  private static final Logger LOGGER = LogUtils.getLogger();
+  
+  private static final Component EXCEED_REASON = Component.translatable("disconnect.exceeded_packet_rate");
+  
+  private final int rateLimitPacketsPerSecond;
+  
+  public RateKickingConnection(int rateLimitPacketsPerSecond) {
+    super(PacketFlow.SERVERBOUND);
+    this.rateLimitPacketsPerSecond = rateLimitPacketsPerSecond;
+  }
+  
+  protected void tickSecond() {
+    super.tickSecond();
+    float averageReceivedPackets = getAverageReceivedPackets();
+    if (averageReceivedPackets > (float)this.rateLimitPacketsPerSecond) {
+      LOGGER.warn("Player exceeded rate-limit (sent {} packets per second)", Float.valueOf(averageReceivedPackets));
+      send(new ClientboundDisconnectPacket(EXCEED_REASON), PacketSendListener.thenRun(() -> disconnect(EXCEED_REASON)));
+      setReadOnly();
+    } 
+  }
+}

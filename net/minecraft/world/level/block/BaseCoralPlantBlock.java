@@ -1,0 +1,28 @@
+package net.minecraft.world.level.block;
+
+import com.mojang.serialization.MapCodec;
+import java.util.function.Function;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+public class BaseCoralPlantBlock extends BaseCoralPlantTypeBlock {
+  public static final MapCodec<BaseCoralPlantBlock> CODEC = simpleCodec(BaseCoralPlantBlock::new);
+  
+  public MapCodec<BaseCoralPlantBlock> codec() {
+    return CODEC;
+  }
+  
+  private static final VoxelShape SHAPE = Block.column(12.0D, 0.0D, 15.0D);
+  
+  protected BaseCoralPlantBlock(BlockBehaviour.Properties properties) {
+    super(properties);
+  }
+  
+  protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    return SHAPE;
+  }
+}

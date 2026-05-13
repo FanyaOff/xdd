@@ -1,0 +1,38 @@
+package net.minecraft.world.entity.ai.sensing;
+
+import com.google.common.collect.Sets;
+import java.util.Set;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+
+public class AxolotlAttackablesSensor extends NearestVisibleLivingEntitySensor {
+  public static final float TARGET_DETECTION_DISTANCE = 8.0F;
+  
+  protected boolean isMatchingEntity(ServerLevel level, LivingEntity body, LivingEntity mob) {
+    return (isClose(body, mob) && mob.isInWater() && (
+      isHostileTarget(mob) || isHuntTarget(body, mob)) && 
+      Sensor.isEntityAttackable(level, body, mob));
+  }
+  
+  private boolean isHuntTarget(LivingEntity body, LivingEntity mob) {
+    return (!body.getBrain().hasMemoryValue(MemoryModuleType.HAS_HUNTING_COOLDOWN) && mob.is(EntityTypeTags.AXOLOTL_HUNT_TARGETS));
+  }
+  
+  private boolean isHostileTarget(LivingEntity mob) {
+    return mob.is(EntityTypeTags.AXOLOTL_ALWAYS_HOSTILES);
+  }
+  
+  private boolean isClose(LivingEntity body, LivingEntity mob) {
+    return (mob.distanceToSqr(body) <= 64.0D);
+  }
+  
+  protected MemoryModuleType<LivingEntity> getMemoryToSet() {
+    return MemoryModuleType.NEAREST_ATTACKABLE;
+  }
+  
+  public Set<MemoryModuleType<?>> requires() {
+    return (Set<MemoryModuleType<?>>)Sets.union(super.requires(), Set.of(MemoryModuleType.HAS_HUNTING_COOLDOWN));
+  }
+}
