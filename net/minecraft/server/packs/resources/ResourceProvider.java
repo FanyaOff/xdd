@@ -10,23 +10,23 @@ import net.minecraft.resources.Identifier;
 
 @FunctionalInterface
 public interface ResourceProvider {
-  public static final ResourceProvider EMPTY = location -> Optional.empty();
-  
-  default Resource getResourceOrThrow(Identifier location) throws FileNotFoundException {
-    return getResource(location).orElseThrow(() -> new FileNotFoundException(location.toString()));
-  }
-  
-  default InputStream open(Identifier location) throws IOException {
-    return getResourceOrThrow(location).open();
-  }
-  
-  default BufferedReader openAsReader(Identifier location) throws IOException {
-    return getResourceOrThrow(location).openAsReader();
-  }
-  
-  static ResourceProvider fromMap(Map<Identifier, Resource> map) {
-    return location -> Optional.ofNullable((Resource)map.get(location));
-  }
-  
-  Optional<Resource> getResource(Identifier paramIdentifier);
+   ResourceProvider EMPTY = location -> Optional.empty();
+
+   Optional<Resource> getResource(Identifier location);
+
+   default Resource getResourceOrThrow(final Identifier location) throws FileNotFoundException {
+      return this.getResource(location).orElseThrow(() -> new FileNotFoundException(location.toString()));
+   }
+
+   default InputStream open(final Identifier location) throws IOException {
+      return this.getResourceOrThrow(location).open();
+   }
+
+   default BufferedReader openAsReader(final Identifier location) throws IOException {
+      return this.getResourceOrThrow(location).openAsReader();
+   }
+
+   static ResourceProvider fromMap(final Map<Identifier, Resource> map) {
+      return location -> Optional.ofNullable(map.get(location));
+   }
 }

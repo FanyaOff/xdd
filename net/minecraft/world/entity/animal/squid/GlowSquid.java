@@ -21,79 +21,100 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import org.jspecify.annotations.Nullable;
 
 public class GlowSquid extends Squid {
-  private static final EntityDataAccessor<Integer> DATA_DARK_TICKS_REMAINING = SynchedEntityData.defineId(GlowSquid.class, EntityDataSerializers.INT);
-  
-  private static final int DEFAULT_DARK_TICKS_REMAINING = 0;
-  
-  public GlowSquid(EntityType<? extends GlowSquid> type, Level level) {
-    super((EntityType)type, level);
-  }
-  
-  protected ParticleOptions getInkParticle() {
-    return ParticleTypes.GLOW_SQUID_INK;
-  }
-  
-  protected void defineSynchedData(SynchedEntityData.Builder entityData) {
-    super.defineSynchedData(entityData);
-    entityData.define(DATA_DARK_TICKS_REMAINING, Integer.valueOf(0));
-  }
-  
-  public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
-    return EntityTypes.GLOW_SQUID.create(level, EntitySpawnReason.BREEDING);
-  }
-  
-  protected SoundEvent getSquirtSound() {
-    return SoundEvents.GLOW_SQUID_SQUIRT;
-  }
-  
-  protected SoundEvent getAmbientSound() {
-    return SoundEvents.GLOW_SQUID_AMBIENT;
-  }
-  
-  protected SoundEvent getHurtSound(DamageSource source) {
-    return SoundEvents.GLOW_SQUID_HURT;
-  }
-  
-  protected SoundEvent getDeathSound() {
-    return SoundEvents.GLOW_SQUID_DEATH;
-  }
-  
-  protected void addAdditionalSaveData(ValueOutput output) {
-    super.addAdditionalSaveData(output);
-    output.putInt("DarkTicksRemaining", getDarkTicksRemaining());
-  }
-  
-  protected void readAdditionalSaveData(ValueInput input) {
-    super.readAdditionalSaveData(input);
-    setDarkTicks(input.getIntOr("DarkTicksRemaining", 0));
-  }
-  
-  public void aiStep() {
-    super.aiStep();
-    int darkTicks = getDarkTicksRemaining();
-    if (darkTicks > 0)
-      setDarkTicks(darkTicks - 1); 
-    level().addParticle(ParticleTypes.GLOW, getRandomX(0.6D), getRandomY(), getRandomZ(0.6D), 0.0D, 0.0D, 0.0D);
-  }
-  
-  public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
-    boolean hurt = super.hurtServer(level, source, damage);
-    if (hurt)
-      setDarkTicks(100); 
-    return hurt;
-  }
-  
-  private void setDarkTicks(int ticks) {
-    this.entityData.set(DATA_DARK_TICKS_REMAINING, Integer.valueOf(ticks));
-  }
-  
-  public int getDarkTicksRemaining() {
-    return this.entityData.get(DATA_DARK_TICKS_REMAINING);
-  }
-  
-  public static boolean checkGlowSquidSpawnRules(EntityType<? extends LivingEntity> type, ServerLevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random) {
-    return (pos.getY() <= level.getSeaLevel() - 33 && level.getRawBrightness(pos, 0) == 0 && level.getBlockState(pos).is(Blocks.WATER));
-  }
+   private static final EntityDataAccessor<Integer> DATA_DARK_TICKS_REMAINING = SynchedEntityData.defineId(GlowSquid.class, EntityDataSerializers.INT);
+   private static final int DEFAULT_DARK_TICKS_REMAINING = 0;
+
+   public GlowSquid(final EntityType<? extends GlowSquid> type, final Level level) {
+      super(type, level);
+   }
+
+   @Override
+   protected ParticleOptions getInkParticle() {
+      return ParticleTypes.GLOW_SQUID_INK;
+   }
+
+   @Override
+   protected void defineSynchedData(final SynchedEntityData.Builder entityData) {
+      super.defineSynchedData(entityData);
+      entityData.define(DATA_DARK_TICKS_REMAINING, 0);
+   }
+
+   @Override
+   public @Nullable AgeableMob getBreedOffspring(final ServerLevel level, final AgeableMob partner) {
+      return EntityTypes.GLOW_SQUID.create(level, EntitySpawnReason.BREEDING);
+   }
+
+   @Override
+   protected SoundEvent getSquirtSound() {
+      return SoundEvents.GLOW_SQUID_SQUIRT;
+   }
+
+   @Override
+   protected SoundEvent getAmbientSound() {
+      return SoundEvents.GLOW_SQUID_AMBIENT;
+   }
+
+   @Override
+   protected SoundEvent getHurtSound(final DamageSource source) {
+      return SoundEvents.GLOW_SQUID_HURT;
+   }
+
+   @Override
+   protected SoundEvent getDeathSound() {
+      return SoundEvents.GLOW_SQUID_DEATH;
+   }
+
+   @Override
+   protected void addAdditionalSaveData(final ValueOutput output) {
+      super.addAdditionalSaveData(output);
+      output.putInt("DarkTicksRemaining", this.getDarkTicksRemaining());
+   }
+
+   @Override
+   protected void readAdditionalSaveData(final ValueInput input) {
+      super.readAdditionalSaveData(input);
+      this.setDarkTicks(input.getIntOr("DarkTicksRemaining", 0));
+   }
+
+   @Override
+   public void aiStep() {
+      super.aiStep();
+      int darkTicks = this.getDarkTicksRemaining();
+      if (darkTicks > 0) {
+         this.setDarkTicks(darkTicks - 1);
+      }
+
+      this.level().addParticle(ParticleTypes.GLOW, this.getRandomX(0.6), this.getRandomY(), this.getRandomZ(0.6), 0.0, 0.0, 0.0);
+   }
+
+   @Override
+   public boolean hurtServer(final ServerLevel level, final DamageSource source, final float damage) {
+      boolean hurt = super.hurtServer(level, source, damage);
+      if (hurt) {
+         this.setDarkTicks(100);
+      }
+
+      return hurt;
+   }
+
+   private void setDarkTicks(final int ticks) {
+      this.entityData.set(DATA_DARK_TICKS_REMAINING, ticks);
+   }
+
+   public int getDarkTicksRemaining() {
+      return this.entityData.get(DATA_DARK_TICKS_REMAINING);
+   }
+
+   public static boolean checkGlowSquidSpawnRules(
+      final EntityType<? extends LivingEntity> type,
+      final ServerLevelAccessor level,
+      final EntitySpawnReason spawnReason,
+      final BlockPos pos,
+      final RandomSource random
+   ) {
+      return pos.getY() <= level.getSeaLevel() - 33 && level.getRawBrightness(pos, 0) == 0 && level.getBlockState(pos).is(Blocks.WATER);
+   }
 }

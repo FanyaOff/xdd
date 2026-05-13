@@ -12,57 +12,69 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import org.jspecify.annotations.Nullable;
 
 public abstract class FaceAttachedHorizontalDirectionalBlock extends HorizontalDirectionalBlock {
-  public static final EnumProperty<AttachFace> FACE = BlockStateProperties.ATTACH_FACE;
-  
-  protected FaceAttachedHorizontalDirectionalBlock(BlockBehaviour.Properties properties) {
-    super(properties);
-  }
-  
-  protected abstract MapCodec<? extends FaceAttachedHorizontalDirectionalBlock> codec();
-  
-  protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
-    return canAttach(level, pos, getConnectedDirection(state).getOpposite());
-  }
-  
-  public static boolean canAttach(LevelReader level, BlockPos pos, Direction direction) {
-    BlockPos relative = pos.relative(direction);
-    return level.getBlockState(relative).isFaceSturdy(level, relative, direction.getOpposite());
-  }
-  
-  public BlockState getStateForPlacement(BlockPlaceContext context) {
-    for (Direction direction : context.getNearestLookingDirections()) {
-      BlockState state;
-      if (direction.getAxis() == Direction.Axis.Y) {
-        state = defaultBlockState().setValue(FACE, (direction == Direction.UP) ? AttachFace.CEILING : AttachFace.FLOOR).setValue(FACING, context.getHorizontalDirection());
-      } else {
-        state = defaultBlockState().setValue(FACE, AttachFace.WALL).setValue(FACING, direction.getOpposite());
-      } 
-      if (state.canSurvive(context.getLevel(), context.getClickedPos()))
-        return state; 
-    } 
-    return null;
-  }
-  
-  protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction directionToNeighbour, BlockPos neighbourPos, BlockState neighbourState, RandomSource random) {
-    if (getConnectedDirection(state).getOpposite() == directionToNeighbour && !state.canSurvive(level, pos))
-      return Blocks.AIR.defaultBlockState(); 
-    return super.updateShape(state, level, ticks, pos, directionToNeighbour, neighbourPos, neighbourState, random);
-  }
-  
-  protected static Direction getConnectedDirection(BlockState state) {
-    switch ((AttachFace)state.getValue(FACE)) {
-      case CEILING:
-      
-      case FLOOR:
-      
-      default:
-        break;
-    } 
-    return 
+   public static final EnumProperty<AttachFace> FACE = BlockStateProperties.ATTACH_FACE;
 
-      
-      (Direction)state.getValue(FACING);
-  }
+   protected FaceAttachedHorizontalDirectionalBlock(final BlockBehaviour.Properties properties) {
+      super(properties);
+   }
+
+   @Override
+   protected abstract MapCodec<? extends FaceAttachedHorizontalDirectionalBlock> codec();
+
+   @Override
+   protected boolean canSurvive(final BlockState state, final LevelReader level, final BlockPos pos) {
+      return canAttach(level, pos, getConnectedDirection(state).getOpposite());
+   }
+
+   public static boolean canAttach(final LevelReader level, final BlockPos pos, final Direction direction) {
+      BlockPos relative = pos.relative(direction);
+      return level.getBlockState(relative).isFaceSturdy(level, relative, direction.getOpposite());
+   }
+
+   @Override
+   public @Nullable BlockState getStateForPlacement(final BlockPlaceContext context) {
+      for (Direction direction : context.getNearestLookingDirections()) {
+         BlockState state;
+         if (direction.getAxis() == Direction.Axis.Y) {
+            state = this.defaultBlockState()
+               .setValue(FACE, direction == Direction.UP ? AttachFace.CEILING : AttachFace.FLOOR)
+               .setValue(FACING, context.getHorizontalDirection());
+         } else {
+            state = this.defaultBlockState().setValue(FACE, AttachFace.WALL).setValue(FACING, direction.getOpposite());
+         }
+
+         if (state.canSurvive(context.getLevel(), context.getClickedPos())) {
+            return state;
+         }
+      }
+
+      return null;
+   }
+
+   @Override
+   protected BlockState updateShape(
+      final BlockState state,
+      final LevelReader level,
+      final ScheduledTickAccess ticks,
+      final BlockPos pos,
+      final Direction directionToNeighbour,
+      final BlockPos neighbourPos,
+      final BlockState neighbourState,
+      final RandomSource random
+   ) {
+      return getConnectedDirection(state).getOpposite() == directionToNeighbour && !state.canSurvive(level, pos)
+         ? Blocks.AIR.defaultBlockState()
+         : super.updateShape(state, level, ticks, pos, directionToNeighbour, neighbourPos, neighbourState, random);
+   }
+
+   protected static Direction getConnectedDirection(final BlockState state) {
+      return switch ((AttachFace)state.getValue(FACE)) {
+         case CEILING -> Direction.DOWN;
+         case FLOOR -> Direction.UP;
+         default -> (Direction)state.getValue(FACING);
+      };
+   }
 }

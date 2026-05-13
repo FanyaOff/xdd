@@ -27,101 +27,105 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 public class WitherSkull extends AbstractHurtingProjectile {
-  private static final EntityDataAccessor<Boolean> DATA_DANGEROUS = SynchedEntityData.defineId(WitherSkull.class, EntityDataSerializers.BOOLEAN);
-  
-  private static final boolean DEFAULT_DANGEROUS = false;
-  
-  public WitherSkull(EntityType<? extends WitherSkull> type, Level level) {
-    super((EntityType)type, level);
-  }
-  
-  public WitherSkull(Level level, LivingEntity mob, Vec3 direction) {
-    super(EntityTypes.WITHER_SKULL, mob, direction, level);
-  }
-  
-  protected float getInertia() {
-    return isDangerous() ? 0.73F : super.getInertia();
-  }
-  
-  public boolean isOnFire() {
-    return false;
-  }
-  
-  public float getBlockExplosionResistance(Explosion explosion, BlockGetter level, BlockPos pos, BlockState block, FluidState fluid, float resistance) {
-    if (isDangerous() && WitherBoss.canDestroy(block))
-      return Math.min(0.8F, resistance); 
-    return resistance;
-  }
-  
-  protected void onHitEntity(EntityHitResult hitResult) {
-    ServerLevel serverLevel;
-    boolean wasHurt;
-    super.onHitEntity(hitResult);
-    Level level = level();
-    if (level instanceof ServerLevel) {
-      serverLevel = (ServerLevel)level;
-    } else {
-      return;
-    } 
-    Entity entity = hitResult.getEntity();
-    Entity owner = getOwner();
-    if (owner instanceof LivingEntity) {
-      LivingEntity livingOwner = (LivingEntity)owner;
-      DamageSource damageSource = damageSources().witherSkull(this, livingOwner);
-      wasHurt = entity.hurtServer(serverLevel, damageSource, 8.0F);
-      if (wasHurt)
-        if (entity.isAlive()) {
-          EnchantmentHelper.doPostAttackEffects(serverLevel, entity, damageSource);
-        } else {
-          livingOwner.heal(5.0F);
-        }  
-    } else {
-      wasHurt = entity.hurtServer(serverLevel, damageSources().magic(), 5.0F);
-    } 
-    if (wasHurt && entity instanceof LivingEntity) {
-      LivingEntity livingEntity = (LivingEntity)entity;
-      int witherSeconds = 0;
-      if (level().getDifficulty() == Difficulty.NORMAL) {
-        witherSeconds = 10;
-      } else if (level().getDifficulty() == Difficulty.HARD) {
-        witherSeconds = 40;
-      } 
-      if (witherSeconds > 0)
-        livingEntity.addEffect(new MobEffectInstance(MobEffects.WITHER, 20 * witherSeconds, 1), getEffectSource()); 
-    } 
-  }
-  
-  protected void onHit(HitResult hitResult) {
-    super.onHit(hitResult);
-    if (!level().isClientSide()) {
-      level().explode(this, getX(), getY(), getZ(), 1.0F, false, Level.ExplosionInteraction.MOB);
-      discard();
-    } 
-  }
-  
-  protected void defineSynchedData(SynchedEntityData.Builder entityData) {
-    entityData.define(DATA_DANGEROUS, Boolean.valueOf(false));
-  }
-  
-  public boolean isDangerous() {
-    return this.entityData.get(DATA_DANGEROUS);
-  }
-  
-  public void setDangerous(boolean value) {
-    this.entityData.set(DATA_DANGEROUS, Boolean.valueOf(value));
-  }
-  
-  protected boolean shouldBurn() {
-    return false;
-  }
-  
-  protected void addAdditionalSaveData(ValueOutput output) {
-    super.addAdditionalSaveData(output);
-    output.putBoolean("dangerous", isDangerous());
-  }
-  
-  protected void readAdditionalSaveData(ValueInput input) {
-    super.readAdditionalSaveData(input);
-    setDangerous(input.getBooleanOr("dangerous", false));
-  }
+   private static final EntityDataAccessor<Boolean> DATA_DANGEROUS = SynchedEntityData.defineId(WitherSkull.class, EntityDataSerializers.BOOLEAN);
+   private static final boolean DEFAULT_DANGEROUS = false;
+
+   public WitherSkull(final EntityType<? extends WitherSkull> type, final Level level) {
+      super(type, level);
+   }
+
+   public WitherSkull(final Level level, final LivingEntity mob, final Vec3 direction) {
+      super(EntityTypes.WITHER_SKULL, mob, direction, level);
+   }
+
+   @Override
+   protected float getInertia() {
+      return this.isDangerous() ? 0.73F : super.getInertia();
+   }
+
+   @Override
+   public boolean isOnFire() {
+      return false;
+   }
+
+   @Override
+   public float getBlockExplosionResistance(
+      final Explosion explosion, final BlockGetter level, final BlockPos pos, final BlockState block, final FluidState fluid, final float resistance
+   ) {
+      return this.isDangerous() && WitherBoss.canDestroy(block) ? Math.min(0.8F, resistance) : resistance;
+   }
+
+   @Override
+   protected void onHitEntity(final EntityHitResult hitResult) {
+      super.onHitEntity(hitResult);
+      if (this.level() instanceof ServerLevel serverLevel) {
+         Entity var8 = hitResult.getEntity();
+         boolean wasHurt;
+         if (this.getOwner() instanceof LivingEntity livingOwner) {
+            DamageSource damageSource = this.damageSources().witherSkull(this, livingOwner);
+            wasHurt = var8.hurtServer(serverLevel, damageSource, 8.0F);
+            if (wasHurt) {
+               if (var8.isAlive()) {
+                  EnchantmentHelper.doPostAttackEffects(serverLevel, var8, damageSource);
+               } else {
+                  livingOwner.heal(5.0F);
+               }
+            }
+         } else {
+            wasHurt = var8.hurtServer(serverLevel, this.damageSources().magic(), 5.0F);
+         }
+
+         if (wasHurt && var8 instanceof LivingEntity livingEntity) {
+            int witherSeconds = 0;
+            if (this.level().getDifficulty() == Difficulty.NORMAL) {
+               witherSeconds = 10;
+            } else if (this.level().getDifficulty() == Difficulty.HARD) {
+               witherSeconds = 40;
+            }
+
+            if (witherSeconds > 0) {
+               livingEntity.addEffect(new MobEffectInstance(MobEffects.WITHER, 20 * witherSeconds, 1), this.getEffectSource());
+            }
+         }
+      }
+   }
+
+   @Override
+   protected void onHit(final HitResult hitResult) {
+      super.onHit(hitResult);
+      if (!this.level().isClientSide()) {
+         this.level().explode(this, this.getX(), this.getY(), this.getZ(), 1.0F, false, Level.ExplosionInteraction.MOB);
+         this.discard();
+      }
+   }
+
+   @Override
+   protected void defineSynchedData(final SynchedEntityData.Builder entityData) {
+      entityData.define(DATA_DANGEROUS, false);
+   }
+
+   public boolean isDangerous() {
+      return this.entityData.get(DATA_DANGEROUS);
+   }
+
+   public void setDangerous(final boolean value) {
+      this.entityData.set(DATA_DANGEROUS, value);
+   }
+
+   @Override
+   protected boolean shouldBurn() {
+      return false;
+   }
+
+   @Override
+   protected void addAdditionalSaveData(final ValueOutput output) {
+      super.addAdditionalSaveData(output);
+      output.putBoolean("dangerous", this.isDangerous());
+   }
+
+   @Override
+   protected void readAdditionalSaveData(final ValueInput input) {
+      super.readAdditionalSaveData(input);
+      this.setDangerous(input.getBooleanOr("dangerous", false));
+   }
 }

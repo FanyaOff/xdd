@@ -14,27 +14,31 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class CollisionBoxRenderer implements DebugRenderer.SimpleDebugRenderer {
-  private final Minecraft minecraft;
-  
-  private double lastUpdateTime = Double.MIN_VALUE;
-  
-  private List<VoxelShape> shapes = Collections.emptyList();
-  
-  public CollisionBoxRenderer(Minecraft minecraft) {
-    this.minecraft = minecraft;
-  }
-  
-  public void emitGizmos(double camX, double camY, double camZ, DebugValueAccess debugValues, Frustum frustum, float partialTicks) {
-    double time = (double)Util.getNanos();
-    if (time - this.lastUpdateTime > 1.0E8D) {
-      this.lastUpdateTime = time;
-      Entity cameraEntity = this.minecraft.getCameraEntity();
-      this.shapes = (List<VoxelShape>)ImmutableList.copyOf(cameraEntity.level().getCollisions(cameraEntity, cameraEntity.getBoundingBox().inflate(6.0D)));
-    } 
-    for (VoxelShape shape : this.shapes) {
-      GizmoStyle style = GizmoStyle.stroke(-1);
-      for (AABB aabb : shape.toAabbs())
-        Gizmos.cuboid(aabb, style); 
-    } 
-  }
+   private final Minecraft minecraft;
+   private double lastUpdateTime = Double.MIN_VALUE;
+   private List<VoxelShape> shapes = Collections.emptyList();
+
+   public CollisionBoxRenderer(final Minecraft minecraft) {
+      this.minecraft = minecraft;
+   }
+
+   @Override
+   public void emitGizmos(
+      final double camX, final double camY, final double camZ, final DebugValueAccess debugValues, final Frustum frustum, final float partialTicks
+   ) {
+      double time = Util.getNanos();
+      if (time - this.lastUpdateTime > 1.0E8) {
+         this.lastUpdateTime = time;
+         Entity cameraEntity = this.minecraft.getCameraEntity();
+         this.shapes = ImmutableList.copyOf(cameraEntity.level().getCollisions(cameraEntity, cameraEntity.getBoundingBox().inflate(6.0)));
+      }
+
+      for (VoxelShape shape : this.shapes) {
+         GizmoStyle style = GizmoStyle.stroke(-1);
+
+         for (AABB aabb : shape.toAabbs()) {
+            Gizmos.cuboid(aabb, style);
+         }
+      }
+   }
 }

@@ -7,11 +7,12 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 
 public class ChestBoat extends AbstractChestBoat {
-  public ChestBoat(EntityType<? extends ChestBoat> type, Level level, Supplier<Item> dropItem) {
-    super((EntityType)type, level, dropItem);
-  }
-  
-  protected double rideHeight(EntityDimensions dimensions) {
-    return (double)(dimensions.height() / 3.0F);
-  }
+   public ChestBoat(final EntityType<? extends ChestBoat> type, final Level level, final Supplier<Item> dropItem) {
+      super(type, level, dropItem);
+   }
+
+   @Override
+   protected double rideHeight(final EntityDimensions dimensions) {
+      return dimensions.height() / 3.0F;
+   }
 }

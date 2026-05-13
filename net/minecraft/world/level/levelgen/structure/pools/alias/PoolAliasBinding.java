@@ -10,38 +10,39 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.worldgen.Pools;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.random.Weighted;
 import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 
 public interface PoolAliasBinding {
-  public static final Codec<PoolAliasBinding> CODEC = BuiltInRegistries.POOL_ALIAS_BINDING_TYPE.byNameCodec().dispatch(PoolAliasBinding::codec, Function.identity());
-  
-  static DirectPoolAlias direct(String id, String target) {
-    return direct(Pools.createKey(id), Pools.createKey(target));
-  }
-  
-  static DirectPoolAlias direct(ResourceKey<StructureTemplatePool> alias, ResourceKey<StructureTemplatePool> target) {
-    return new DirectPoolAlias(alias, target);
-  }
-  
-  static RandomPoolAlias random(String id, WeightedList<String> targets) {
-    WeightedList.Builder<ResourceKey<StructureTemplatePool>> targetPools = WeightedList.builder();
-    targets.unwrap().forEach(wrapper -> targetPools.add(Pools.createKey(wrapper.value()), wrapper.weight()));
-    return random(Pools.createKey(id), targetPools.build());
-  }
-  
-  static RandomPoolAlias random(ResourceKey<StructureTemplatePool> id, WeightedList<ResourceKey<StructureTemplatePool>> targets) {
-    return new RandomPoolAlias(id, targets);
-  }
-  
-  static RandomGroupPoolAlias randomGroup(WeightedList<List<PoolAliasBinding>> combinations) {
-    return new RandomGroupPoolAlias(combinations);
-  }
-  
-  void forEachResolved(RandomSource paramRandomSource, BiConsumer<ResourceKey<StructureTemplatePool>, ResourceKey<StructureTemplatePool>> paramBiConsumer);
-  
-  Stream<ResourceKey<StructureTemplatePool>> allTargets();
-  
-  MapCodec<? extends PoolAliasBinding> codec();
+   Codec<PoolAliasBinding> CODEC = BuiltInRegistries.POOL_ALIAS_BINDING_TYPE.byNameCodec().dispatch(PoolAliasBinding::codec, Function.identity());
+
+   void forEachResolved(
+      final RandomSource random, final BiConsumer<ResourceKey<StructureTemplatePool>, ResourceKey<StructureTemplatePool>> aliasAndTargetConsumer
+   );
+
+   Stream<ResourceKey<StructureTemplatePool>> allTargets();
+
+   static DirectPoolAlias direct(final String id, final String target) {
+      return direct(Pools.createKey(id), Pools.createKey(target));
+   }
+
+   static DirectPoolAlias direct(final ResourceKey<StructureTemplatePool> alias, final ResourceKey<StructureTemplatePool> target) {
+      return new DirectPoolAlias(alias, target);
+   }
+
+   static RandomPoolAlias random(final String id, final WeightedList<String> targets) {
+      WeightedList.Builder<ResourceKey<StructureTemplatePool>> targetPools = WeightedList.builder();
+      targets.unwrap().forEach(wrapper -> targetPools.add(Pools.createKey(wrapper.value()), wrapper.weight()));
+      return random(Pools.createKey(id), targetPools.build());
+   }
+
+   static RandomPoolAlias random(final ResourceKey<StructureTemplatePool> id, final WeightedList<ResourceKey<StructureTemplatePool>> targets) {
+      return new RandomPoolAlias(id, targets);
+   }
+
+   static RandomGroupPoolAlias randomGroup(final WeightedList<List<PoolAliasBinding>> combinations) {
+      return new RandomGroupPoolAlias(combinations);
+   }
+
+   MapCodec<? extends PoolAliasBinding> codec();
 }

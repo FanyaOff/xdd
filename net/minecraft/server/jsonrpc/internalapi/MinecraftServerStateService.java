@@ -6,15 +6,15 @@ import net.minecraft.server.jsonrpc.methods.ClientInfo;
 import net.minecraft.server.level.ServerPlayer;
 
 public interface MinecraftServerStateService {
-  boolean isReady();
-  
-  boolean saveEverything(boolean paramBoolean1, boolean paramBoolean2, boolean paramBoolean3, ClientInfo paramClientInfo);
-  
-  void halt(boolean paramBoolean, ClientInfo paramClientInfo);
-  
-  void sendSystemMessage(Component paramComponent, ClientInfo paramClientInfo);
-  
-  void sendSystemMessage(Component paramComponent, boolean paramBoolean, Collection<ServerPlayer> paramCollection, ClientInfo paramClientInfo);
-  
-  void broadcastSystemMessage(Component paramComponent, boolean paramBoolean, ClientInfo paramClientInfo);
+   boolean isReady();
+
+   boolean saveEverything(boolean suppressLogs, boolean flush, boolean force, ClientInfo clientInfo);
+
+   void halt(boolean waitForShutdown, ClientInfo clientInfo);
+
+   void sendSystemMessage(Component message, ClientInfo clientInfo);
+
+   void sendSystemMessage(Component message, boolean overlay, Collection<ServerPlayer> players, ClientInfo clientInfo);
+
+   void broadcastSystemMessage(Component message, boolean overlay, ClientInfo clientInfo);
 }

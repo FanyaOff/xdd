@@ -1,12 +1,16 @@
 package net.minecraft.client.particle;
 
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.util.RandomSource;
+import org.jspecify.annotations.Nullable;
 
-public interface ParticleProvider<T extends net.minecraft.core.particles.ParticleOptions> {
-  Particle createParticle(T paramT, ClientLevel paramClientLevel, double paramDouble1, double paramDouble2, double paramDouble3, double paramDouble4, double paramDouble5, double paramDouble6, RandomSource paramRandomSource);
-  
-  public static interface Sprite<T extends net.minecraft.core.particles.ParticleOptions> {
-    SingleQuadParticle createParticle(T param1T, ClientLevel param1ClientLevel, double param1Double1, double param1Double2, double param1Double3, double param1Double4, double param1Double5, double param1Double6, RandomSource param1RandomSource);
-  }
+public interface ParticleProvider<T extends ParticleOptions> {
+   @Nullable Particle createParticle(T options, ClientLevel level, double x, double y, double z, double xAux, double yAux, double zAux, RandomSource random);
+
+   interface Sprite<T extends ParticleOptions> {
+      @Nullable SingleQuadParticle createParticle(
+         T options, ClientLevel level, double x, double y, double z, double xAux, double yAux, double zAux, RandomSource random
+      );
+   }
 }

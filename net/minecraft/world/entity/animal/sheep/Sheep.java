@@ -53,230 +53,255 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
+import org.jspecify.annotations.Nullable;
 
 public class Sheep extends Animal implements Shearable {
-  private static final int EAT_ANIMATION_TICKS = 40;
-  
-  private static final EntityDimensions BABY_DIMENSIONS = EntityDimensions.scalable(0.45F, 0.65F)
-    .withEyeHeight(0.65625F)
-    .withAttachments(EntityAttachments.builder()
-      .attach(EntityAttachment.PASSENGER, 0.0F, 0.5625F, 0.0F));
-  
-  private static final EntityDataAccessor<Byte> DATA_WOOL_ID = SynchedEntityData.defineId(Sheep.class, EntityDataSerializers.BYTE);
-  
-  private static final DyeColor DEFAULT_COLOR = DyeColor.WHITE;
-  
-  private static final boolean DEFAULT_SHEARED = false;
-  
-  private int eatAnimationTick;
-  
-  private EatBlockGoal eatBlockGoal;
-  
-  public Sheep(EntityType<? extends Sheep> type, Level level) {
-    super((EntityType)type, level);
-  }
-  
-  protected void registerGoals() {
-    this.eatBlockGoal = new EatBlockGoal(this);
-    this.goalSelector.addGoal(0, new FloatGoal(this));
-    this.goalSelector.addGoal(1, new PanicGoal(this, 1.25D));
-    this.goalSelector.addGoal(2, new BreedGoal(this, 1.0D));
-    this.goalSelector.addGoal(3, new TemptGoal(this, 1.1D, i -> i.is(ItemTags.SHEEP_FOOD), false));
-    this.goalSelector.addGoal(4, new FollowParentGoal(this, 1.1D));
-    this.goalSelector.addGoal(5, this.eatBlockGoal);
-    this.goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 1.0D));
-    this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 6.0F));
-    this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
-  }
-  
-  public boolean isFood(ItemStack itemStack) {
-    return itemStack.is(ItemTags.SHEEP_FOOD);
-  }
-  
-  protected void customServerAiStep(ServerLevel level) {
-    this.eatAnimationTick = this.eatBlockGoal.getEatAnimationTick();
-    super.customServerAiStep(level);
-  }
-  
-  public void aiStep() {
-    if (level().isClientSide())
-      this.eatAnimationTick = Math.max(0, this.eatAnimationTick - 1); 
-    super.aiStep();
-  }
-  
-  public static AttributeSupplier.Builder createAttributes() {
-    return Animal.createAnimalAttributes()
-      .add(Attributes.MAX_HEALTH, 8.0D)
-      .add(Attributes.MOVEMENT_SPEED, 0.23000000417232513D);
-  }
-  
-  protected void defineSynchedData(SynchedEntityData.Builder entityData) {
-    super.defineSynchedData(entityData);
-    entityData.define(DATA_WOOL_ID, Byte.valueOf((byte)0));
-  }
-  
-  public void handleEntityEvent(byte id) {
-    if (id == 10) {
-      this.eatAnimationTick = 40;
-    } else {
-      super.handleEntityEvent(id);
-    } 
-  }
-  
-  public float getHeadEatPositionScale(float a) {
-    if (this.eatAnimationTick <= 0)
-      return 0.0F; 
-    if (this.eatAnimationTick >= 4 && this.eatAnimationTick <= 36)
-      return 1.0F; 
-    if (this.eatAnimationTick < 4)
-      return ((float)this.eatAnimationTick - a) / 4.0F; 
-    return -((float)(this.eatAnimationTick - 40) - a) / 4.0F;
-  }
-  
-  public float getHeadEatAngleScale(float a) {
-    if (this.eatAnimationTick > 4 && this.eatAnimationTick <= 36) {
-      float scale = ((float)(this.eatAnimationTick - 4) - a) / 32.0F;
-      return 0.62831855F + 0.21991149F * Mth.sin((double)(scale * 28.7F));
-    } 
-    if (this.eatAnimationTick > 0)
-      return 0.62831855F; 
-    return getXRot(a) * 0.017453292F;
-  }
-  
-  public InteractionResult mobInteract(Player player, InteractionHand hand) {
-    ItemStack itemStack = player.getItemInHand(hand);
-    if (itemStack.is(Items.SHEARS)) {
-      Level level = level();
-      if (level instanceof ServerLevel) {
-        ServerLevel serverLevel = (ServerLevel)level;
-        if (readyForShearing()) {
-          shear(serverLevel, SoundSource.PLAYERS, itemStack);
-          gameEvent(GameEvent.SHEAR, player);
-          itemStack.hurtAndBreak(1, player, hand.asEquipmentSlot());
-          return InteractionResult.SUCCESS_SERVER;
-        } 
-      } 
-      return InteractionResult.CONSUME;
-    } 
-    return super.mobInteract(player, hand);
-  }
-  
-  public void shear(ServerLevel level, SoundSource soundSource, ItemStack tool) {
-    level.playSound(null, this, SoundEvents.SHEEP_SHEAR, soundSource, 1.0F, 1.0F);
-    dropFromShearingLootTable(level, BuiltInLootTables.SHEAR_SHEEP, tool, (l, drop) -> {
-          for (int i = 0; i < drop.getCount(); i++) {
-            ItemEntity entity = spawnAtLocation(l, drop.copyWithCount(1), 1.0F);
-            if (entity != null)
-              entity.setDeltaMovement(entity.getDeltaMovement().add(
-                    (double)((this.random.nextFloat() - this.random.nextFloat()) * 0.1F), 
-                    (double)(this.random.nextFloat() * 0.05F), 
-                    (double)((this.random.nextFloat() - this.random.nextFloat()) * 0.1F))); 
-          } 
-        });
-    setSheared(true);
-  }
-  
-  public boolean readyForShearing() {
-    return (!isSheared() && !isBaby());
-  }
-  
-  protected void addAdditionalSaveData(ValueOutput output) {
-    super.addAdditionalSaveData(output);
-    output.putBoolean("Sheared", isSheared());
-    output.store("Color", DyeColor.LEGACY_ID_CODEC, getColor());
-  }
-  
-  protected void readAdditionalSaveData(ValueInput input) {
-    super.readAdditionalSaveData(input);
-    setSheared(input.getBooleanOr("Sheared", false));
-    setColor(input.<DyeColor>read("Color", DyeColor.LEGACY_ID_CODEC).orElse(DEFAULT_COLOR));
-  }
-  
-  protected SoundEvent getAmbientSound() {
-    return SoundEvents.SHEEP_AMBIENT;
-  }
-  
-  protected SoundEvent getHurtSound(DamageSource source) {
-    return SoundEvents.SHEEP_HURT;
-  }
-  
-  protected SoundEvent getDeathSound() {
-    return SoundEvents.SHEEP_DEATH;
-  }
-  
-  protected void playStepSound(BlockPos pos, BlockState blockState) {
-    playSound(SoundEvents.SHEEP_STEP, 0.15F, 1.0F);
-  }
-  
-  public DyeColor getColor() {
-    return DyeColor.byId(this.entityData.get(DATA_WOOL_ID) & 0xF);
-  }
-  
-  public void setColor(DyeColor color) {
-    byte current = this.entityData.get(DATA_WOOL_ID);
-    this.entityData.set(DATA_WOOL_ID, Byte.valueOf((byte)(current & 0xF0 | color.getId() & 0xF)));
-  }
-  
-  public <T> T get(DataComponentType<? extends T> type) {
-    if (type == DataComponents.SHEEP_COLOR)
-      return castComponentValue(type, getColor()); 
-    return super.get(type);
-  }
-  
-  protected void applyImplicitComponents(DataComponentGetter components) {
-    applyImplicitComponentIfPresent(components, DataComponents.SHEEP_COLOR);
-    super.applyImplicitComponents(components);
-  }
-  
-  protected <T> boolean applyImplicitComponent(DataComponentType<T> type, T value) {
-    if (type == DataComponents.SHEEP_COLOR) {
-      setColor(Sheep.<DyeColor>castComponentValue(DataComponents.SHEEP_COLOR, value));
-      return true;
-    } 
-    return super.applyImplicitComponent(type, value);
-  }
-  
-  public boolean isSheared() {
-    return ((this.entityData.get(DATA_WOOL_ID) & 0x10) != 0);
-  }
-  
-  public void setSheared(boolean value) {
-    byte current = this.entityData.get(DATA_WOOL_ID);
-    if (value) {
-      this.entityData.set(DATA_WOOL_ID, Byte.valueOf((byte)(current | 0x10)));
-    } else {
-      this.entityData.set(DATA_WOOL_ID, Byte.valueOf((byte)(current & 0xFFFFFFEF)));
-    } 
-  }
-  
-  public static DyeColor getRandomSheepColor(ServerLevelAccessor level, BlockPos pos) {
-    Holder<Biome> biome = level.getBiome(pos);
-    return SheepColorSpawnRules.getSheepColor(biome, level.getRandom());
-  }
-  
-  public EntityDimensions getDefaultDimensions(Pose pose) {
-    return isBaby() ? BABY_DIMENSIONS : super.getDefaultDimensions(pose);
-  }
-  
-  public Sheep getBreedOffspring(ServerLevel level, AgeableMob partner) {
-    Sheep sheep = EntityTypes.SHEEP.create(level, EntitySpawnReason.BREEDING);
-    if (sheep != null) {
-      DyeColor parent1DyeColor = getColor();
-      DyeColor parent2DyeColor = ((Sheep)partner).getColor();
-      sheep.setColor(DyeColor.getMixedColor(level, parent1DyeColor, parent2DyeColor));
-    } 
-    return sheep;
-  }
-  
-  public void ate() {
-    super.ate();
-    setSheared(false);
-    if (canAgeUp())
-      ageUp(60); 
-  }
-  
-  public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, SpawnGroupData groupData) {
-    setColor(getRandomSheepColor(level, blockPosition()));
-    return super.finalizeSpawn(level, difficulty, spawnReason, groupData);
-  }
+   private static final int EAT_ANIMATION_TICKS = 40;
+   private static final EntityDimensions BABY_DIMENSIONS = EntityDimensions.scalable(0.45F, 0.65F)
+      .withEyeHeight(0.65625F)
+      .withAttachments(EntityAttachments.builder().attach(EntityAttachment.PASSENGER, 0.0F, 0.5625F, 0.0F));
+   private static final EntityDataAccessor<Byte> DATA_WOOL_ID = SynchedEntityData.defineId(Sheep.class, EntityDataSerializers.BYTE);
+   private static final DyeColor DEFAULT_COLOR = DyeColor.WHITE;
+   private static final boolean DEFAULT_SHEARED = false;
+   private int eatAnimationTick;
+   private EatBlockGoal eatBlockGoal;
+
+   public Sheep(final EntityType<? extends Sheep> type, final Level level) {
+      super(type, level);
+   }
+
+   @Override
+   protected void registerGoals() {
+      this.eatBlockGoal = new EatBlockGoal(this);
+      this.goalSelector.addGoal(0, new FloatGoal(this));
+      this.goalSelector.addGoal(1, new PanicGoal(this, 1.25));
+      this.goalSelector.addGoal(2, new BreedGoal(this, 1.0));
+      this.goalSelector.addGoal(3, new TemptGoal(this, 1.1, i -> i.is(ItemTags.SHEEP_FOOD), false));
+      this.goalSelector.addGoal(4, new FollowParentGoal(this, 1.1));
+      this.goalSelector.addGoal(5, this.eatBlockGoal);
+      this.goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 1.0));
+      this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 6.0F));
+      this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
+   }
+
+   @Override
+   public boolean isFood(final ItemStack itemStack) {
+      return itemStack.is(ItemTags.SHEEP_FOOD);
+   }
+
+   @Override
+   protected void customServerAiStep(final ServerLevel level) {
+      this.eatAnimationTick = this.eatBlockGoal.getEatAnimationTick();
+      super.customServerAiStep(level);
+   }
+
+   @Override
+   public void aiStep() {
+      if (this.level().isClientSide()) {
+         this.eatAnimationTick = Math.max(0, this.eatAnimationTick - 1);
+      }
+
+      super.aiStep();
+   }
+
+   public static AttributeSupplier.Builder createAttributes() {
+      return Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 8.0).add(Attributes.MOVEMENT_SPEED, 0.23F);
+   }
+
+   @Override
+   protected void defineSynchedData(final SynchedEntityData.Builder entityData) {
+      super.defineSynchedData(entityData);
+      entityData.define(DATA_WOOL_ID, (byte)0);
+   }
+
+   @Override
+   public void handleEntityEvent(final byte id) {
+      if (id == 10) {
+         this.eatAnimationTick = 40;
+      } else {
+         super.handleEntityEvent(id);
+      }
+   }
+
+   public float getHeadEatPositionScale(final float a) {
+      if (this.eatAnimationTick <= 0) {
+         return 0.0F;
+      } else if (this.eatAnimationTick >= 4 && this.eatAnimationTick <= 36) {
+         return 1.0F;
+      } else {
+         return this.eatAnimationTick < 4 ? (this.eatAnimationTick - a) / 4.0F : -(this.eatAnimationTick - 40 - a) / 4.0F;
+      }
+   }
+
+   public float getHeadEatAngleScale(final float a) {
+      if (this.eatAnimationTick > 4 && this.eatAnimationTick <= 36) {
+         float scale = (this.eatAnimationTick - 4 - a) / 32.0F;
+         return (float) (Math.PI / 5) + 0.21991149F * Mth.sin(scale * 28.7F);
+      } else {
+         return this.eatAnimationTick > 0 ? (float) (Math.PI / 5) : this.getXRot(a) * (float) (Math.PI / 180.0);
+      }
+   }
+
+   @Override
+   public InteractionResult mobInteract(final Player player, final InteractionHand hand) {
+      ItemStack itemStack = player.getItemInHand(hand);
+      if (itemStack.is(Items.SHEARS)) {
+         if (this.level() instanceof ServerLevel level && this.readyForShearing()) {
+            this.shear(level, SoundSource.PLAYERS, itemStack);
+            this.gameEvent(GameEvent.SHEAR, player);
+            itemStack.hurtAndBreak(1, player, hand.asEquipmentSlot());
+            return InteractionResult.SUCCESS_SERVER;
+         } else {
+            return InteractionResult.CONSUME;
+         }
+      } else {
+         return super.mobInteract(player, hand);
+      }
+   }
+
+   @Override
+   public void shear(final ServerLevel level, final SoundSource soundSource, final ItemStack tool) {
+      level.playSound(null, this, SoundEvents.SHEEP_SHEAR, soundSource, 1.0F, 1.0F);
+      this.dropFromShearingLootTable(
+         level,
+         BuiltInLootTables.SHEAR_SHEEP,
+         tool,
+         (l, drop) -> {
+            for (int i = 0; i < drop.getCount(); i++) {
+               ItemEntity entity = this.spawnAtLocation(l, drop.copyWithCount(1), 1.0F);
+               if (entity != null) {
+                  entity.setDeltaMovement(
+                     entity.getDeltaMovement()
+                        .add(
+                           (this.random.nextFloat() - this.random.nextFloat()) * 0.1F,
+                           this.random.nextFloat() * 0.05F,
+                           (this.random.nextFloat() - this.random.nextFloat()) * 0.1F
+                        )
+                  );
+               }
+            }
+         }
+      );
+      this.setSheared(true);
+   }
+
+   @Override
+   public boolean readyForShearing() {
+      return !this.isSheared() && !this.isBaby();
+   }
+
+   @Override
+   protected void addAdditionalSaveData(final ValueOutput output) {
+      super.addAdditionalSaveData(output);
+      output.putBoolean("Sheared", this.isSheared());
+      output.store("Color", DyeColor.LEGACY_ID_CODEC, this.getColor());
+   }
+
+   @Override
+   protected void readAdditionalSaveData(final ValueInput input) {
+      super.readAdditionalSaveData(input);
+      this.setSheared(input.getBooleanOr("Sheared", false));
+      this.setColor(input.<DyeColor>read("Color", DyeColor.LEGACY_ID_CODEC).orElse(DEFAULT_COLOR));
+   }
+
+   @Override
+   protected SoundEvent getAmbientSound() {
+      return SoundEvents.SHEEP_AMBIENT;
+   }
+
+   @Override
+   protected SoundEvent getHurtSound(final DamageSource source) {
+      return SoundEvents.SHEEP_HURT;
+   }
+
+   @Override
+   protected SoundEvent getDeathSound() {
+      return SoundEvents.SHEEP_DEATH;
+   }
+
+   @Override
+   protected void playStepSound(final BlockPos pos, final BlockState blockState) {
+      this.playSound(SoundEvents.SHEEP_STEP, 0.15F, 1.0F);
+   }
+
+   public DyeColor getColor() {
+      return DyeColor.byId(this.entityData.get(DATA_WOOL_ID) & 15);
+   }
+
+   public void setColor(final DyeColor color) {
+      byte current = this.entityData.get(DATA_WOOL_ID);
+      this.entityData.set(DATA_WOOL_ID, (byte)(current & 240 | color.getId() & 15));
+   }
+
+   @Override
+   public <T> @Nullable T get(final DataComponentType<? extends T> type) {
+      return type == DataComponents.SHEEP_COLOR ? castComponentValue((DataComponentType<T>)type, this.getColor()) : super.get(type);
+   }
+
+   @Override
+   protected void applyImplicitComponents(final DataComponentGetter components) {
+      this.applyImplicitComponentIfPresent(components, DataComponents.SHEEP_COLOR);
+      super.applyImplicitComponents(components);
+   }
+
+   @Override
+   protected <T> boolean applyImplicitComponent(final DataComponentType<T> type, final T value) {
+      if (type == DataComponents.SHEEP_COLOR) {
+         this.setColor(castComponentValue(DataComponents.SHEEP_COLOR, value));
+         return true;
+      } else {
+         return super.applyImplicitComponent(type, value);
+      }
+   }
+
+   public boolean isSheared() {
+      return (this.entityData.get(DATA_WOOL_ID) & 16) != 0;
+   }
+
+   public void setSheared(final boolean value) {
+      byte current = this.entityData.get(DATA_WOOL_ID);
+      if (value) {
+         this.entityData.set(DATA_WOOL_ID, (byte)(current | 16));
+      } else {
+         this.entityData.set(DATA_WOOL_ID, (byte)(current & -17));
+      }
+   }
+
+   public static DyeColor getRandomSheepColor(final ServerLevelAccessor level, final BlockPos pos) {
+      Holder<Biome> biome = level.getBiome(pos);
+      return SheepColorSpawnRules.getSheepColor(biome, level.getRandom());
+   }
+
+   @Override
+   public EntityDimensions getDefaultDimensions(final Pose pose) {
+      return this.isBaby() ? BABY_DIMENSIONS : super.getDefaultDimensions(pose);
+   }
+
+   public @Nullable Sheep getBreedOffspring(final ServerLevel level, final AgeableMob partner) {
+      Sheep sheep = EntityTypes.SHEEP.create(level, EntitySpawnReason.BREEDING);
+      if (sheep != null) {
+         DyeColor parent1DyeColor = this.getColor();
+         DyeColor parent2DyeColor = ((Sheep)partner).getColor();
+         sheep.setColor(DyeColor.getMixedColor(level, parent1DyeColor, parent2DyeColor));
+      }
+
+      return sheep;
+   }
+
+   @Override
+   public void ate() {
+      super.ate();
+      this.setSheared(false);
+      if (this.canAgeUp()) {
+         this.ageUp(60);
+      }
+   }
+
+   @Override
+   public @Nullable SpawnGroupData finalizeSpawn(
+      final ServerLevelAccessor level, final DifficultyInstance difficulty, final EntitySpawnReason spawnReason, final @Nullable SpawnGroupData groupData
+   ) {
+      this.setColor(getRandomSheepColor(level, this.blockPosition()));
+      return super.finalizeSpawn(level, difficulty, spawnReason, groupData);
+   }
 }

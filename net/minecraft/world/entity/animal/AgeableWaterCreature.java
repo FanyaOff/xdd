@@ -14,55 +14,67 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.pathfinder.PathType;
 
 public abstract class AgeableWaterCreature extends AgeableMob {
-  protected AgeableWaterCreature(EntityType<? extends AgeableWaterCreature> type, Level level) {
-    super((EntityType)type, level);
-    setPathfindingMalus(PathType.WATER, 0.0F);
-  }
-  
-  public boolean checkSpawnObstruction(LevelReader level) {
-    return level.isUnobstructed(this);
-  }
-  
-  public int getAmbientSoundInterval() {
-    return 120;
-  }
-  
-  public int getBaseExperienceReward(ServerLevel level) {
-    return 1 + this.random.nextInt(3);
-  }
-  
-  protected void handleAirSupply(int preTickAirSupply) {
-    if (isAlive() && !isInWater()) {
-      setAirSupply(preTickAirSupply - 1);
-      if (shouldTakeDrowningDamage()) {
-        setAirSupply(0);
-        hurt(damageSources().drown(), 2.0F);
-      } 
-    } else {
-      setAirSupply(300);
-    } 
-  }
-  
-  public void baseTick() {
-    int airSupply = getAirSupply();
-    super.baseTick();
-    handleAirSupply(airSupply);
-  }
-  
-  public boolean isPushedByFluid() {
-    return false;
-  }
-  
-  public boolean canBeLeashed() {
-    return false;
-  }
-  
-  public static boolean checkSurfaceAgeableWaterCreatureSpawnRules(EntityType<? extends AgeableWaterCreature> type, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random) {
-    int seaLevel = level.getSeaLevel();
-    int minSpawnLevel = seaLevel - 13;
-    return (pos.getY() >= minSpawnLevel && 
-      pos.getY() <= seaLevel && 
-      level.getFluidState(pos.below()).is(FluidTags.WATER) && 
-      level.getBlockState(pos.above()).is(Blocks.WATER));
-  }
+   protected AgeableWaterCreature(final EntityType<? extends AgeableWaterCreature> type, final Level level) {
+      super(type, level);
+      this.setPathfindingMalus(PathType.WATER, 0.0F);
+   }
+
+   @Override
+   public boolean checkSpawnObstruction(final LevelReader level) {
+      return level.isUnobstructed(this);
+   }
+
+   @Override
+   public int getAmbientSoundInterval() {
+      return 120;
+   }
+
+   @Override
+   public int getBaseExperienceReward(final ServerLevel level) {
+      return 1 + this.random.nextInt(3);
+   }
+
+   protected void handleAirSupply(final int preTickAirSupply) {
+      if (this.isAlive() && !this.isInWater()) {
+         this.setAirSupply(preTickAirSupply - 1);
+         if (this.shouldTakeDrowningDamage()) {
+            this.setAirSupply(0);
+            this.hurt(this.damageSources().drown(), 2.0F);
+         }
+      } else {
+         this.setAirSupply(300);
+      }
+   }
+
+   @Override
+   public void baseTick() {
+      int airSupply = this.getAirSupply();
+      super.baseTick();
+      this.handleAirSupply(airSupply);
+   }
+
+   @Override
+   public boolean isPushedByFluid() {
+      return false;
+   }
+
+   @Override
+   public boolean canBeLeashed() {
+      return false;
+   }
+
+   public static boolean checkSurfaceAgeableWaterCreatureSpawnRules(
+      final EntityType<? extends AgeableWaterCreature> type,
+      final LevelAccessor level,
+      final EntitySpawnReason spawnReason,
+      final BlockPos pos,
+      final RandomSource random
+   ) {
+      int seaLevel = level.getSeaLevel();
+      int minSpawnLevel = seaLevel - 13;
+      return pos.getY() >= minSpawnLevel
+         && pos.getY() <= seaLevel
+         && level.getFluidState(pos.below()).is(FluidTags.WATER)
+         && level.getBlockState(pos.above()).is(Blocks.WATER);
+   }
 }

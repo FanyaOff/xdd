@@ -16,48 +16,52 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
 
 public class InstrumentItem extends Item {
-  public InstrumentItem(Item.Properties properties) {
-    super(properties);
-  }
-  
-  public static ItemStack create(Item item, Holder<Instrument> instrument) {
-    ItemStack itemStack = new ItemStack(item);
-    itemStack.set(DataComponents.INSTRUMENT, new InstrumentComponent(instrument));
-    return itemStack;
-  }
-  
-  public InteractionResult use(Level level, Player player, InteractionHand hand) {
-    ItemStack itemStack = player.getItemInHand(hand);
-    Optional<? extends Holder<Instrument>> instrumentHolder = getInstrument(itemStack);
-    if (instrumentHolder.isPresent()) {
-      Instrument instrument = instrumentHolder.get().value();
-      player.startUsingItem(hand);
-      play(level, player, instrument);
-      player.getCooldowns().addCooldown(itemStack, Mth.floor(instrument.useDuration() * 20.0F));
-      player.awardStat(Stats.ITEM_USED.get(this));
-      return InteractionResult.CONSUME;
-    } 
-    return InteractionResult.FAIL;
-  }
-  
-  public int getUseDuration(ItemStack itemStack, LivingEntity user) {
-    Optional<Holder<Instrument>> instrument = getInstrument(itemStack);
-    return instrument.map(instrumentHolder -> Mth.floor(instrumentHolder.value().useDuration() * 20.0F)).orElse(Integer.valueOf(0));
-  }
-  
-  private static Optional<Holder<Instrument>> getInstrument(ItemStack itemStack) {
-    InstrumentComponent instrument = itemStack.<InstrumentComponent>get(DataComponents.INSTRUMENT);
-    return (instrument != null) ? Optional.<Holder<Instrument>>of(instrument.instrument()) : Optional.<Holder<Instrument>>empty();
-  }
-  
-  public ItemUseAnimation getUseAnimation(ItemStack itemStack) {
-    return ItemUseAnimation.TOOT_HORN;
-  }
-  
-  private static void play(Level level, Player player, Instrument instrument) {
-    SoundEvent soundEvent = instrument.soundEvent().value();
-    float volume = instrument.range() / 16.0F;
-    level.playSound(player, player, soundEvent, SoundSource.RECORDS, volume, 1.0F);
-    level.gameEvent(GameEvent.INSTRUMENT_PLAY, player.position(), GameEvent.Context.of(player));
-  }
+   public InstrumentItem(final Item.Properties properties) {
+      super(properties);
+   }
+
+   public static ItemStack create(final Item item, final Holder<Instrument> instrument) {
+      ItemStack itemStack = new ItemStack(item);
+      itemStack.set(DataComponents.INSTRUMENT, new InstrumentComponent(instrument));
+      return itemStack;
+   }
+
+   @Override
+   public InteractionResult use(final Level level, final Player player, final InteractionHand hand) {
+      ItemStack itemStack = player.getItemInHand(hand);
+      Optional<? extends Holder<Instrument>> instrumentHolder = getInstrument(itemStack);
+      if (instrumentHolder.isPresent()) {
+         Instrument instrument = instrumentHolder.get().value();
+         player.startUsingItem(hand);
+         play(level, player, instrument);
+         player.getCooldowns().addCooldown(itemStack, Mth.floor(instrument.useDuration() * 20.0F));
+         player.awardStat(Stats.ITEM_USED.get(this));
+         return InteractionResult.CONSUME;
+      } else {
+         return InteractionResult.FAIL;
+      }
+   }
+
+   @Override
+   public int getUseDuration(final ItemStack itemStack, final LivingEntity user) {
+      Optional<Holder<Instrument>> instrument = getInstrument(itemStack);
+      return instrument.<Integer>map(instrumentHolder -> Mth.floor(instrumentHolder.value().useDuration() * 20.0F)).orElse(0);
+   }
+
+   private static Optional<Holder<Instrument>> getInstrument(final ItemStack itemStack) {
+      InstrumentComponent instrument = itemStack.get(DataComponents.INSTRUMENT);
+      return instrument != null ? Optional.of(instrument.instrument()) : Optional.empty();
+   }
+
+   @Override
+   public ItemUseAnimation getUseAnimation(final ItemStack itemStack) {
+      return ItemUseAnimation.TOOT_HORN;
+   }
+
+   private static void play(final Level level, final Player player, final Instrument instrument) {
+      SoundEvent soundEvent = instrument.soundEvent().value();
+      float volume = instrument.range() / 16.0F;
+      level.playSound(player, player, soundEvent, SoundSource.RECORDS, volume, 1.0F);
+      level.gameEvent(GameEvent.INSTRUMENT_PLAY, player.position(), GameEvent.Context.of(player));
+   }
 }

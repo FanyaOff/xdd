@@ -8,15 +8,18 @@ import java.util.function.Supplier;
 import net.minecraft.util.datafix.fixes.References;
 
 public class V3813 extends NamespacedSchema {
-  public V3813(int versionKey, Schema parent) {
-    super(versionKey, parent);
-  }
-  
-  public void registerTypes(Schema schema, Map<String, Supplier<TypeTemplate>> entityTypes, Map<String, Supplier<TypeTemplate>> blockEntityTypes) {
-    super.registerTypes(schema, entityTypes, blockEntityTypes);
-    schema.registerType(false, References.SAVED_DATA_MAP_DATA, () -> DSL.optionalFields("data", 
-          DSL.optionalFields("banners", 
-            DSL.list(DSL.optionalFields("name", 
-                References.TEXT_COMPONENT.in(schema))))));
-  }
+   public V3813(final int versionKey, final Schema parent) {
+      super(versionKey, parent);
+   }
+
+   public void registerTypes(
+      final Schema schema, final Map<String, Supplier<TypeTemplate>> entityTypes, final Map<String, Supplier<TypeTemplate>> blockEntityTypes
+   ) {
+      super.registerTypes(schema, entityTypes, blockEntityTypes);
+      schema.registerType(
+         false,
+         References.SAVED_DATA_MAP_DATA,
+         () -> DSL.optionalFields("data", DSL.optionalFields("banners", DSL.list(DSL.optionalFields("name", References.TEXT_COMPONENT.in(schema)))))
+      );
+   }
 }

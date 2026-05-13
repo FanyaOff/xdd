@@ -9,33 +9,36 @@ import net.minecraft.server.packs.resources.IoSupplier;
 import org.apache.commons.lang3.ArrayUtils;
 
 public enum IconSet {
-  RELEASE(new String[] { "icons" }),
-  SNAPSHOT(new String[] { "icons", "snapshot" });
-  
-  private final String[] path;
-  
-  IconSet(String... path) {
-    this.path = path;
-  }
-  
-  public List<IoSupplier<InputStream>> getStandardIcons(PackResources resources) throws IOException {
-    return List.of(
-        getFile(resources, "icon_16x16.png"), 
-        getFile(resources, "icon_32x32.png"), 
-        getFile(resources, "icon_48x48.png"), 
-        getFile(resources, "icon_128x128.png"), 
-        getFile(resources, "icon_256x256.png"));
-  }
-  
-  public IoSupplier<InputStream> getMacIcon(PackResources resources) throws IOException {
-    return getFile(resources, "minecraft.icns");
-  }
-  
-  private IoSupplier<InputStream> getFile(PackResources resources, String fileName) throws IOException {
-    String[] fullPath = ArrayUtils.<String>add(this.path, fileName);
-    IoSupplier<InputStream> resource = resources.getRootResource(fullPath);
-    if (resource == null)
-      throw new FileNotFoundException(String.join("/", fullPath)); 
-    return resource;
-  }
+   RELEASE("icons"),
+   SNAPSHOT("icons", "snapshot");
+
+   private final String[] path;
+
+   IconSet(final String... path) {
+      this.path = path;
+   }
+
+   public List<IoSupplier<InputStream>> getStandardIcons(final PackResources resources) throws IOException {
+      return List.of(
+         this.getFile(resources, "icon_16x16.png"),
+         this.getFile(resources, "icon_32x32.png"),
+         this.getFile(resources, "icon_48x48.png"),
+         this.getFile(resources, "icon_128x128.png"),
+         this.getFile(resources, "icon_256x256.png")
+      );
+   }
+
+   public IoSupplier<InputStream> getMacIcon(final PackResources resources) throws IOException {
+      return this.getFile(resources, "minecraft.icns");
+   }
+
+   private IoSupplier<InputStream> getFile(final PackResources resources, final String fileName) throws IOException {
+      String[] fullPath = (String[])ArrayUtils.add(this.path, fileName);
+      IoSupplier<InputStream> resource = resources.getRootResource(fullPath);
+      if (resource == null) {
+         throw new FileNotFoundException(String.join("/", fullPath));
+      } else {
+         return resource;
+      }
+   }
 }

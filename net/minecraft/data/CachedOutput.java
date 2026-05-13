@@ -7,10 +7,10 @@ import java.nio.file.Path;
 import net.minecraft.util.FileUtil;
 
 public interface CachedOutput {
-  public static final CachedOutput NO_CACHE = (path, input, hash) -> {
+   CachedOutput NO_CACHE = (path, input, hash) -> {
       FileUtil.createDirectoriesSafe(path.getParent());
       Files.write(path, input);
-    };
-  
-  void writeIfNeeded(Path paramPath, byte[] paramArrayOfbyte, HashCode paramHashCode) throws IOException;
+   };
+
+   void writeIfNeeded(Path path, byte[] input, HashCode hash) throws IOException;
 }

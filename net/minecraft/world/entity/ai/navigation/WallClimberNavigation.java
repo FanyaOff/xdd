@@ -5,43 +5,58 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.Path;
+import org.jspecify.annotations.Nullable;
 
 public class WallClimberNavigation extends GroundPathNavigation {
-  private BlockPos pathToPosition;
-  
-  public WallClimberNavigation(Mob mob, Level level) {
-    super(mob, level);
-  }
-  
-  public Path createPath(BlockPos pos, int reachRange) {
-    this.pathToPosition = pos;
-    return super.createPath(pos, reachRange);
-  }
-  
-  public Path createPath(Entity target, int reachRange) {
-    this.pathToPosition = target.blockPosition();
-    return super.createPath(target, reachRange);
-  }
-  
-  public boolean moveTo(Entity target, double speedModifier) {
-    Path newPath = createPath(target, 0);
-    if (newPath != null)
-      return moveTo(newPath, speedModifier); 
-    this.pathToPosition = target.blockPosition();
-    this.speedModifier = speedModifier;
-    return true;
-  }
-  
-  public void tick() {
-    if (isDone()) {
-      if (this.pathToPosition != null)
-        if (this.pathToPosition.closerToCenterThan(this.mob.position(), (double)this.mob.getBbWidth()) || (this.mob.getY() > (double)this.pathToPosition.getY() && BlockPos.containing((double)this.pathToPosition.getX(), this.mob.getY(), (double)this.pathToPosition.getZ()).closerToCenterThan(this.mob.position(), (double)this.mob.getBbWidth()))) {
-          this.pathToPosition = null;
-        } else {
-          this.mob.getMoveControl().setWantedPosition((double)this.pathToPosition.getX(), (double)this.pathToPosition.getY(), (double)this.pathToPosition.getZ(), this.speedModifier);
-        }  
-      return;
-    } 
-    super.tick();
-  }
+   private @Nullable BlockPos pathToPosition;
+
+   public WallClimberNavigation(final Mob mob, final Level level) {
+      super(mob, level);
+   }
+
+   @Override
+   public Path createPath(final BlockPos pos, final int reachRange) {
+      this.pathToPosition = pos;
+      return super.createPath(pos, reachRange);
+   }
+
+   @Override
+   public Path createPath(final Entity target, final int reachRange) {
+      this.pathToPosition = target.blockPosition();
+      return super.createPath(target, reachRange);
+   }
+
+   @Override
+   public boolean moveTo(final Entity target, final double speedModifier) {
+      Path newPath = this.createPath(target, 0);
+      if (newPath != null) {
+         return this.moveTo(newPath, speedModifier);
+      }
+
+      this.pathToPosition = target.blockPosition();
+      this.speedModifier = speedModifier;
+      return true;
+   }
+
+   @Override
+   public void tick() {
+      if (!this.isDone()) {
+         super.tick();
+      } else {
+         if (this.pathToPosition != null) {
+            if (!this.pathToPosition.closerToCenterThan(this.mob.position(), this.mob.getBbWidth())
+               && (
+                  !(this.mob.getY() > this.pathToPosition.getY())
+                     || !BlockPos.containing(this.pathToPosition.getX(), this.mob.getY(), this.pathToPosition.getZ())
+                        .closerToCenterThan(this.mob.position(), this.mob.getBbWidth())
+               )) {
+               this.mob
+                  .getMoveControl()
+                  .setWantedPosition(this.pathToPosition.getX(), this.pathToPosition.getY(), this.pathToPosition.getZ(), this.speedModifier);
+            } else {
+               this.pathToPosition = null;
+            }
+         }
+      }
+   }
 }

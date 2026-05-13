@@ -11,24 +11,34 @@ import net.minecraft.world.level.ChunkPos;
 import org.apache.commons.io.FileUtils;
 
 public class RecreatingSimpleRegionStorage extends SimpleRegionStorage {
-  private final IOWorker writeWorker;
-  
-  private final Path writeFolder;
-  
-  public RecreatingSimpleRegionStorage(RegionStorageInfo readInfo, Path readFolder, RegionStorageInfo writeInfo, Path writeFolder, DataFixer fixerUpper, boolean syncWrites, DataFixTypes dataFixType) {
-    super(readInfo, readFolder, fixerUpper, syncWrites, dataFixType);
-    this.writeFolder = writeFolder;
-    this.writeWorker = new IOWorker(writeInfo, writeFolder, syncWrites);
-  }
-  
-  public CompletableFuture<Void> write(ChunkPos pos, Supplier<CompoundTag> supplier) {
-    return this.writeWorker.store(pos, supplier);
-  }
-  
-  public void close() throws IOException {
-    super.close();
-    this.writeWorker.close();
-    if (this.writeFolder.toFile().exists())
-      FileUtils.deleteDirectory(this.writeFolder.toFile()); 
-  }
+   private final IOWorker writeWorker;
+   private final Path writeFolder;
+
+   public RecreatingSimpleRegionStorage(
+      final RegionStorageInfo readInfo,
+      final Path readFolder,
+      final RegionStorageInfo writeInfo,
+      final Path writeFolder,
+      final DataFixer fixerUpper,
+      final boolean syncWrites,
+      final DataFixTypes dataFixType
+   ) {
+      super(readInfo, readFolder, fixerUpper, syncWrites, dataFixType);
+      this.writeFolder = writeFolder;
+      this.writeWorker = new IOWorker(writeInfo, writeFolder, syncWrites);
+   }
+
+   @Override
+   public CompletableFuture<Void> write(final ChunkPos pos, final Supplier<CompoundTag> supplier) {
+      return this.writeWorker.store(pos, supplier);
+   }
+
+   @Override
+   public void close() throws IOException {
+      super.close();
+      this.writeWorker.close();
+      if (this.writeFolder.toFile().exists()) {
+         FileUtils.deleteDirectory(this.writeFolder.toFile());
+      }
+   }
 }

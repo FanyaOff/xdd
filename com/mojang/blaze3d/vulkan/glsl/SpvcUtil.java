@@ -1,25 +1,19 @@
 package com.mojang.blaze3d.vulkan.glsl;
 
 class SpvcUtil {
-  public static String imageDimensionToString(int dimension) {
-    switch (dimension) {
-      case 0:
-      
-      case 1:
-      
-      case 2:
-      
-      case 3:
-      
-      case 4:
-      
-      case 5:
-      
-      case 6:
-      
-      default:
-        break;
-    } 
-    return "0x" + Integer.toHexString(dimension);
-  }
+   private SpvcUtil() {
+   }
+
+   public static String imageDimensionToString(final int dimension) {
+      return switch (dimension) {
+         case 0 -> "1D";
+         case 1 -> "2D";
+         case 2 -> "3D";
+         case 3 -> "Cube";
+         case 4 -> "Rect";
+         case 5 -> "Buffer";
+         case 6 -> "SubpassData";
+         default -> "0x" + Integer.toHexString(dimension);
+      };
+   }
 }

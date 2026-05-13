@@ -12,19 +12,21 @@ import java.util.Collections;
 import org.slf4j.Logger;
 
 public class FileSystemUtil {
-  private static final Logger LOGGER = LogUtils.getLogger();
-  
-  public static Path safeGetPath(URI probeUri) throws IOException {
-    try {
+   private static final Logger LOGGER = LogUtils.getLogger();
+
+   public static Path safeGetPath(final URI probeUri) throws IOException {
+      try {
+         return Paths.get(probeUri);
+      } catch (FileSystemNotFoundException var3) {
+      } catch (Throwable t) {
+         LOGGER.warn("Unable to get path for: {}", probeUri, t);
+      }
+
+      try {
+         FileSystems.newFileSystem(probeUri, Collections.emptyMap());
+      } catch (FileSystemAlreadyExistsException var2) {
+      }
+
       return Paths.get(probeUri);
-    } catch (FileSystemNotFoundException e) {
-    
-    } catch (Throwable t) {
-      LOGGER.warn("Unable to get path for: {}", probeUri, t);
-    } 
-    try {
-      FileSystems.newFileSystem(probeUri, Collections.emptyMap());
-    } catch (FileSystemAlreadyExistsException e) {}
-    return Paths.get(probeUri);
-  }
+   }
 }

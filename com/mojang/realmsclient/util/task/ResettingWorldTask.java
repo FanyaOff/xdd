@@ -8,48 +8,58 @@ import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
 
 public abstract class ResettingWorldTask extends LongRunningTask {
-  private static final Logger LOGGER = LogUtils.getLogger();
-  
-  private final long serverId;
-  
-  private final Component title;
-  
-  private final Runnable callback;
-  
-  public ResettingWorldTask(long serverId, Component title, Runnable callback) {
-    this.serverId = serverId;
-    this.title = title;
-    this.callback = callback;
-  }
-  
-  protected abstract void sendResetRequest(RealmsClient paramRealmsClient, long paramLong) throws RealmsServiceException;
-  
-  public void run() {
-    RealmsClient client = RealmsClient.getOrCreate();
-    for (int i = 0; i < 25; i++) {
-      try {
-        if (aborted())
-          return; 
-        sendResetRequest(client, this.serverId);
-        if (aborted())
-          return; 
-        this.callback.run();
-        return;
-      } catch (RetryCallException e) {
-        if (aborted())
-          return; 
-        pause((long)e.delaySeconds);
-      } catch (Exception e) {
-        if (aborted())
-          return; 
-        LOGGER.error("Couldn't reset world");
-        error(e);
-        return;
-      } 
-    } 
-  }
-  
-  public Component getTitle() {
-    return this.title;
-  }
+   private static final Logger LOGGER = LogUtils.getLogger();
+   private final long serverId;
+   private final Component title;
+   private final Runnable callback;
+
+   public ResettingWorldTask(final long serverId, final Component title, final Runnable callback) {
+      this.serverId = serverId;
+      this.title = title;
+      this.callback = callback;
+   }
+
+   protected abstract void sendResetRequest(final RealmsClient client, final long serverId) throws RealmsServiceException;
+
+   @Override
+   public void run() {
+      RealmsClient client = RealmsClient.getOrCreate();
+      int i = 0;
+
+      while (i < 25) {
+         try {
+            if (this.aborted()) {
+               return;
+            }
+
+            this.sendResetRequest(client, this.serverId);
+            if (this.aborted()) {
+               return;
+            }
+
+            this.callback.run();
+            return;
+         } catch (RetryCallException e) {
+            if (this.aborted()) {
+               return;
+            }
+
+            pause(e.delaySeconds);
+            i++;
+         } catch (Exception e) {
+            if (this.aborted()) {
+               return;
+            }
+
+            LOGGER.error("Couldn't reset world");
+            this.error(e);
+            return;
+         }
+      }
+   }
+
+   @Override
+   public Component getTitle() {
+      return this.title;
+   }
 }

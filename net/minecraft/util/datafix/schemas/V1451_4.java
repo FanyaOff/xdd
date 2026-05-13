@@ -8,12 +8,14 @@ import java.util.function.Supplier;
 import net.minecraft.util.datafix.fixes.References;
 
 public class V1451_4 extends NamespacedSchema {
-  public V1451_4(int versionKey, Schema parent) {
-    super(versionKey, parent);
-  }
-  
-  public void registerTypes(Schema schema, Map<String, Supplier<TypeTemplate>> entityTypes, Map<String, Supplier<TypeTemplate>> blockEntityTypes) {
-    super.registerTypes(schema, entityTypes, blockEntityTypes);
-    schema.registerType(false, References.BLOCK_NAME, () -> DSL.constType(namespacedString()));
-  }
+   public V1451_4(final int versionKey, final Schema parent) {
+      super(versionKey, parent);
+   }
+
+   public void registerTypes(
+      final Schema schema, final Map<String, Supplier<TypeTemplate>> entityTypes, final Map<String, Supplier<TypeTemplate>> blockEntityTypes
+   ) {
+      super.registerTypes(schema, entityTypes, blockEntityTypes);
+      schema.registerType(false, References.BLOCK_NAME, () -> DSL.constType(namespacedString()));
+   }
 }

@@ -4,5 +4,5 @@ import net.minecraft.world.entity.Entity;
 
 @FunctionalInterface
 public interface PartialTickSupplier {
-  float apply(Entity paramEntity);
+   float apply(Entity entity);
 }

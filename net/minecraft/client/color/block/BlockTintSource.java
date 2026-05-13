@@ -7,17 +7,17 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 
 public interface BlockTintSource {
-  int color(BlockState paramBlockState);
-  
-  default int colorInWorld(BlockState state, BlockAndTintGetter level, BlockPos pos) {
-    return color(state);
-  }
-  
-  default int colorAsTerrainParticle(BlockState state, BlockAndTintGetter level, BlockPos pos) {
-    return colorInWorld(state, level, pos);
-  }
-  
-  default Set<Property<?>> relevantProperties() {
-    return Set.of();
-  }
+   int color(BlockState state);
+
+   default int colorInWorld(final BlockState state, final BlockAndTintGetter level, final BlockPos pos) {
+      return this.color(state);
+   }
+
+   default int colorAsTerrainParticle(final BlockState state, final BlockAndTintGetter level, final BlockPos pos) {
+      return this.colorInWorld(state, level, pos);
+   }
+
+   default Set<Property<?>> relevantProperties() {
+      return Set.of();
+   }
 }

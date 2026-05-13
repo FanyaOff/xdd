@@ -10,58 +10,68 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import org.jspecify.annotations.Nullable;
 
 public class ItemModelResolver {
-  private final ModelManager modelManager;
-  
-  public ItemModelResolver(ModelManager modelManager) {
-    this.modelManager = modelManager;
-  }
-  
-  private ClientItem.Properties getItemProperties(Identifier modelId) {
-    return this.modelManager.getItemProperties(modelId);
-  }
-  
-  private ItemModel getItemModel(Identifier modelId) {
-    return this.modelManager.getItemModel(modelId);
-  }
-  
-  public void updateForLiving(ItemStackRenderState output, ItemStack item, ItemDisplayContext displayContext, LivingEntity entity) {
-    updateForTopItem(output, item, displayContext, entity.level(), entity, entity.getId() + displayContext.ordinal());
-  }
-  
-  public void updateForNonLiving(ItemStackRenderState output, ItemStack item, ItemDisplayContext displayContext, Entity entity) {
-    updateForTopItem(output, item, displayContext, entity.level(), entity, entity.getId());
-  }
-  
-  public void updateForTopItem(ItemStackRenderState output, ItemStack item, ItemDisplayContext displayContext, Level level, ItemOwner owner, int seed) {
-    output.clear();
-    if (!item.isEmpty()) {
-      output.displayContext = displayContext;
-      appendItemLayers(output, item, displayContext, level, owner, seed);
-    } 
-  }
-  
-  public void appendItemLayers(ItemStackRenderState output, ItemStack item, ItemDisplayContext displayContext, Level level, ItemOwner owner, int seed) {
-    Identifier modelId = item.<Identifier>get(DataComponents.ITEM_MODEL);
-    if (modelId == null)
-      return; 
-    output.setOversizedInGui(getItemProperties(modelId).oversizedInGui());
-    ClientLevel clientLevel = (ClientLevel)level;
-    getItemModel(modelId).update(output, item, this, displayContext, (level instanceof ClientLevel) ? clientLevel : null, owner, seed);
-  }
-  
-  public boolean shouldPlaySwapAnimation(ItemStack stack) {
-    Identifier modelId = stack.<Identifier>get(DataComponents.ITEM_MODEL);
-    if (modelId == null)
-      return true; 
-    return getItemProperties(modelId).handAnimationOnSwap();
-  }
-  
-  public float swapAnimationScale(ItemStack stack) {
-    Identifier modelId = stack.<Identifier>get(DataComponents.ITEM_MODEL);
-    if (modelId == null)
-      return 1.0F; 
-    return getItemProperties(modelId).swapAnimationScale();
-  }
+   private final ModelManager modelManager;
+
+   public ItemModelResolver(final ModelManager modelManager) {
+      this.modelManager = modelManager;
+   }
+
+   private ClientItem.Properties getItemProperties(final Identifier modelId) {
+      return this.modelManager.getItemProperties(modelId);
+   }
+
+   private ItemModel getItemModel(final Identifier modelId) {
+      return this.modelManager.getItemModel(modelId);
+   }
+
+   public void updateForLiving(final ItemStackRenderState output, final ItemStack item, final ItemDisplayContext displayContext, final LivingEntity entity) {
+      this.updateForTopItem(output, item, displayContext, entity.level(), entity, entity.getId() + displayContext.ordinal());
+   }
+
+   public void updateForNonLiving(final ItemStackRenderState output, final ItemStack item, final ItemDisplayContext displayContext, final Entity entity) {
+      this.updateForTopItem(output, item, displayContext, entity.level(), entity, entity.getId());
+   }
+
+   public void updateForTopItem(
+      final ItemStackRenderState output,
+      final ItemStack item,
+      final ItemDisplayContext displayContext,
+      final @Nullable Level level,
+      final @Nullable ItemOwner owner,
+      final int seed
+   ) {
+      output.clear();
+      if (!item.isEmpty()) {
+         output.displayContext = displayContext;
+         this.appendItemLayers(output, item, displayContext, level, owner, seed);
+      }
+   }
+
+   public void appendItemLayers(
+      final ItemStackRenderState output,
+      final ItemStack item,
+      final ItemDisplayContext displayContext,
+      final @Nullable Level level,
+      final @Nullable ItemOwner owner,
+      final int seed
+   ) {
+      Identifier modelId = item.get(DataComponents.ITEM_MODEL);
+      if (modelId != null) {
+         output.setOversizedInGui(this.getItemProperties(modelId).oversizedInGui());
+         this.getItemModel(modelId).update(output, item, this, displayContext, level instanceof ClientLevel clientLevel ? clientLevel : null, owner, seed);
+      }
+   }
+
+   public boolean shouldPlaySwapAnimation(final ItemStack stack) {
+      Identifier modelId = stack.get(DataComponents.ITEM_MODEL);
+      return modelId == null ? true : this.getItemProperties(modelId).handAnimationOnSwap();
+   }
+
+   public float swapAnimationScale(final ItemStack stack) {
+      Identifier modelId = stack.get(DataComponents.ITEM_MODEL);
+      return modelId == null ? 1.0F : this.getItemProperties(modelId).swapAnimationScale();
+   }
 }

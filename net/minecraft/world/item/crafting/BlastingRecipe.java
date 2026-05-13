@@ -8,40 +8,41 @@ import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 
 public class BlastingRecipe extends AbstractCookingRecipe {
-  public static final MapCodec<BlastingRecipe> MAP_CODEC = cookingMapCodec(BlastingRecipe::new, 100);
-  
-  public static final StreamCodec<RegistryFriendlyByteBuf, BlastingRecipe> STREAM_CODEC = cookingStreamCodec(BlastingRecipe::new);
-  
-  public static final RecipeSerializer<BlastingRecipe> SERIALIZER = new RecipeSerializer<>(MAP_CODEC, STREAM_CODEC);
-  
-  public BlastingRecipe(Recipe.CommonInfo commonInfo, AbstractCookingRecipe.CookingBookInfo bookInfo, Ingredient ingredient, ItemStackTemplate result, float experience, int cookingTime) {
-    super(commonInfo, bookInfo, ingredient, result, experience, cookingTime);
-  }
-  
-  protected Item furnaceIcon() {
-    return Items.BLAST_FURNACE;
-  }
-  
-  public RecipeSerializer<BlastingRecipe> getSerializer() {
-    return SERIALIZER;
-  }
-  
-  public RecipeType<BlastingRecipe> getType() {
-    return RecipeType.BLASTING;
-  }
-  
-  public RecipeBookCategory recipeBookCategory() {
-    switch (category()) {
-      default:
-        throw new MatchException(null, null);
-      case BLOCKS:
-      
-      case FOOD:
-      case MISC:
-        break;
-    } 
-    return 
-      
-      RecipeBookCategories.BLAST_FURNACE_MISC;
-  }
+   public static final MapCodec<BlastingRecipe> MAP_CODEC = cookingMapCodec(BlastingRecipe::new, 100);
+   public static final StreamCodec<RegistryFriendlyByteBuf, BlastingRecipe> STREAM_CODEC = cookingStreamCodec(BlastingRecipe::new);
+   public static final RecipeSerializer<BlastingRecipe> SERIALIZER = new RecipeSerializer<>(MAP_CODEC, STREAM_CODEC);
+
+   public BlastingRecipe(
+      final Recipe.CommonInfo commonInfo,
+      final AbstractCookingRecipe.CookingBookInfo bookInfo,
+      final Ingredient ingredient,
+      final ItemStackTemplate result,
+      final float experience,
+      final int cookingTime
+   ) {
+      super(commonInfo, bookInfo, ingredient, result, experience, cookingTime);
+   }
+
+   @Override
+   protected Item furnaceIcon() {
+      return Items.BLAST_FURNACE;
+   }
+
+   @Override
+   public RecipeSerializer<BlastingRecipe> getSerializer() {
+      return SERIALIZER;
+   }
+
+   @Override
+   public RecipeType<BlastingRecipe> getType() {
+      return RecipeType.BLASTING;
+   }
+
+   @Override
+   public RecipeBookCategory recipeBookCategory() {
+      return switch (this.category()) {
+         case BLOCKS -> RecipeBookCategories.BLAST_FURNACE_BLOCKS;
+         case FOOD, MISC -> RecipeBookCategories.BLAST_FURNACE_MISC;
+      };
+   }
 }

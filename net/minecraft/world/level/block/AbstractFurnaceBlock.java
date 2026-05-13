@@ -11,6 +11,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -19,59 +20,76 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
-import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.BlockHitResult;
+import org.jspecify.annotations.Nullable;
 
 public abstract class AbstractFurnaceBlock extends BaseEntityBlock {
-  public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
-  
-  public static final BooleanProperty LIT = BlockStateProperties.LIT;
-  
-  protected AbstractFurnaceBlock(BlockBehaviour.Properties properties) {
-    super(properties);
-    registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LIT, Boolean.valueOf(false)));
-  }
-  
-  protected abstract MapCodec<? extends AbstractFurnaceBlock> codec();
-  
-  protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-    if (!level.isClientSide())
-      openContainer(level, pos, player); 
-    return InteractionResult.SUCCESS;
-  }
-  
-  protected abstract void openContainer(Level paramLevel, BlockPos paramBlockPos, Player paramPlayer);
-  
-  public BlockState getStateForPlacement(BlockPlaceContext context) {
-    return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
-  }
-  
-  protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
-    Containers.updateNeighboursAfterDestroy(state, level, pos);
-  }
-  
-  protected boolean hasAnalogOutputSignal(BlockState state) {
-    return true;
-  }
-  
-  protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
-    return AbstractContainerMenu.getRedstoneSignalFromBlockEntity(level.getBlockEntity(pos));
-  }
-  
-  protected BlockState rotate(BlockState state, Rotation rotation) {
-    return state.setValue(FACING, rotation.rotate((Direction)state.getValue(FACING)));
-  }
-  
-  protected BlockState mirror(BlockState state, Mirror mirror) {
-    return state.rotate(mirror.getRotation((Direction)state.getValue(FACING)));
-  }
-  
-  protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-    builder.add(FACING, LIT);
-  }
-  
-  protected static <T extends net.minecraft.world.level.block.entity.BlockEntity> BlockEntityTicker<T> createFurnaceTicker(Level level, BlockEntityType<T> actualType, BlockEntityType<? extends AbstractFurnaceBlockEntity> expectedType) {
-    ServerLevel serverLevel = (ServerLevel)level;
-    return (level instanceof ServerLevel) ? AbstractFurnaceBlock.<AbstractFurnaceBlockEntity, T>createTickerHelper(actualType, expectedType, (innerLevel, pos, state, entity) -> AbstractFurnaceBlockEntity.serverTick(serverLevel, pos, state, entity)) : null;
-  }
+   public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
+   public static final BooleanProperty LIT = BlockStateProperties.LIT;
+
+   protected AbstractFurnaceBlock(final BlockBehaviour.Properties properties) {
+      super(properties);
+      this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LIT, false));
+   }
+
+   @Override
+   protected abstract MapCodec<? extends AbstractFurnaceBlock> codec();
+
+   @Override
+   protected InteractionResult useWithoutItem(
+      final BlockState state, final Level level, final BlockPos pos, final Player player, final BlockHitResult hitResult
+   ) {
+      if (!level.isClientSide()) {
+         this.openContainer(level, pos, player);
+      }
+
+      return InteractionResult.SUCCESS;
+   }
+
+   protected abstract void openContainer(final Level level, final BlockPos pos, final Player player);
+
+   @Override
+   public BlockState getStateForPlacement(final BlockPlaceContext context) {
+      return this.defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+   }
+
+   @Override
+   protected void affectNeighborsAfterRemoval(final BlockState state, final ServerLevel level, final BlockPos pos, final boolean movedByPiston) {
+      Containers.updateNeighboursAfterDestroy(state, level, pos);
+   }
+
+   @Override
+   protected boolean hasAnalogOutputSignal(final BlockState state) {
+      return true;
+   }
+
+   @Override
+   protected int getAnalogOutputSignal(final BlockState state, final Level level, final BlockPos pos, final Direction direction) {
+      return AbstractContainerMenu.getRedstoneSignalFromBlockEntity(level.getBlockEntity(pos));
+   }
+
+   @Override
+   protected BlockState rotate(final BlockState state, final Rotation rotation) {
+      return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+   }
+
+   @Override
+   protected BlockState mirror(final BlockState state, final Mirror mirror) {
+      return state.rotate(mirror.getRotation(state.getValue(FACING)));
+   }
+
+   @Override
+   protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
+      builder.add(FACING, LIT);
+   }
+
+   protected static <T extends BlockEntity> @Nullable BlockEntityTicker<T> createFurnaceTicker(
+      final Level level, final BlockEntityType<T> actualType, final BlockEntityType<? extends AbstractFurnaceBlockEntity> expectedType
+   ) {
+      return level instanceof ServerLevel serverLevel
+         ? createTickerHelper(
+            actualType, expectedType, (innerLevel, pos, state, entity) -> AbstractFurnaceBlockEntity.serverTick(serverLevel, pos, state, entity)
+         )
+         : null;
+   }
 }

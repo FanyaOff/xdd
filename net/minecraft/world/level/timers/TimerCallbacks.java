@@ -9,25 +9,18 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ExtraCodecs;
 
 public class TimerCallbacks<C> {
-  public static final TimerCallbacks<MinecraftServer> SERVER_CALLBACKS = (TimerCallbacks)new TimerCallbacks()
-    .register(Identifier.withDefaultNamespace("function"), (MapCodec)FunctionCallback.CODEC)
-    .register(Identifier.withDefaultNamespace("function_tag"), (MapCodec)FunctionTagCallback.CODEC);
-  
-  private final ExtraCodecs.LateBoundIdMapper<Identifier, MapCodec<? extends TimerCallback<C>>> idMapper = new ExtraCodecs.LateBoundIdMapper<>();
-  
-  private final Codec<TimerCallback<C>> codec;
-  
-  @VisibleForTesting
-  public TimerCallbacks() {
-    this.codec = this.idMapper.codec(Identifier.CODEC).dispatch("type", TimerCallback::codec, Function.identity());
-  }
-  
-  public TimerCallbacks<C> register(Identifier id, MapCodec<? extends TimerCallback<C>> codec) {
-    this.idMapper.put(id, codec);
-    return this;
-  }
-  
-  public Codec<TimerCallback<C>> codec() {
-    return this.codec;
-  }
+   public static final TimerCallbacks<MinecraftServer> SERVER_CALLBACKS = new TimerCallbacks<MinecraftServer>()
+      .register(Identifier.withDefaultNamespace("function"), FunctionCallback.CODEC)
+      .register(Identifier.withDefaultNamespace("function_tag"), FunctionTagCallback.CODEC);
+   private final ExtraCodecs.LateBoundIdMapper<Identifier, MapCodec<? extends TimerCallback<C>>> idMapper = new ExtraCodecs.LateBoundIdMapper<>();
+   private final Codec<TimerCallback<C>> codec = this.idMapper.codec(Identifier.CODEC).dispatch("type", TimerCallback::codec, Function.identity());
+
+   public TimerCallbacks<C> register(final Identifier id, final MapCodec<? extends TimerCallback<C>> codec) {
+      this.idMapper.put(id, codec);
+      return this;
+   }
+
+   public Codec<TimerCallback<C>> codec() {
+      return this.codec;
+   }
 }

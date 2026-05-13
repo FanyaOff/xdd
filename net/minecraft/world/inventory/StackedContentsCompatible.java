@@ -4,5 +4,5 @@ import net.minecraft.world.entity.player.StackedItemContents;
 
 @FunctionalInterface
 public interface StackedContentsCompatible {
-  void fillStackedContents(StackedItemContents paramStackedItemContents);
+   void fillStackedContents(StackedItemContents contents);
 }

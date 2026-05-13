@@ -6,14 +6,15 @@ import com.mojang.realmsclient.exception.RealmsServiceException;
 import net.minecraft.network.chat.Component;
 
 public class ResettingTemplateWorldTask extends ResettingWorldTask {
-  private final WorldTemplate template;
-  
-  public ResettingTemplateWorldTask(WorldTemplate template, long serverId, Component title, Runnable callback) {
-    super(serverId, title, callback);
-    this.template = template;
-  }
-  
-  protected void sendResetRequest(RealmsClient client, long serverId) throws RealmsServiceException {
-    client.resetWorldWithTemplate(serverId, this.template.id());
-  }
+   private final WorldTemplate template;
+
+   public ResettingTemplateWorldTask(final WorldTemplate template, final long serverId, final Component title, final Runnable callback) {
+      super(serverId, title, callback);
+      this.template = template;
+   }
+
+   @Override
+   protected void sendResetRequest(final RealmsClient client, final long serverId) throws RealmsServiceException {
+      client.resetWorldWithTemplate(serverId, this.template.id());
+   }
 }

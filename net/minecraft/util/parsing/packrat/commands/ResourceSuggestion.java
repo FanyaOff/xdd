@@ -7,9 +7,10 @@ import net.minecraft.util.parsing.packrat.ParseState;
 import net.minecraft.util.parsing.packrat.SuggestionSupplier;
 
 public interface ResourceSuggestion extends SuggestionSupplier<StringReader> {
-  Stream<Identifier> possibleResources();
-  
-  default Stream<String> possibleValues(ParseState<StringReader> state) {
-    return possibleResources().map(Identifier::toString);
-  }
+   Stream<Identifier> possibleResources();
+
+   @Override
+   default Stream<String> possibleValues(final ParseState<StringReader> state) {
+      return this.possibleResources().map(Identifier::toString);
+   }
 }

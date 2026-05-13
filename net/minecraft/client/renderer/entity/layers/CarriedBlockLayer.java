@@ -7,28 +7,33 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.BlockModelRenderState;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.state.EndermanRenderState;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import org.joml.Quaternionfc;
 
 public class CarriedBlockLayer extends RenderLayer<EndermanRenderState, EndermanModel<EndermanRenderState>> {
-  public CarriedBlockLayer(RenderLayerParent<EndermanRenderState, EndermanModel<EndermanRenderState>> renderer) {
-    super(renderer);
-  }
-  
-  public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, EndermanRenderState state, float yRot, float xRot) {
-    BlockModelRenderState carriedBlock = state.carriedBlock;
-    if (carriedBlock.isEmpty())
-      return; 
-    poseStack.pushPose();
-    poseStack.translate(0.0F, 0.6875F, -0.75F);
-    poseStack.mulPose((Quaternionfc)Axis.XP.rotationDegrees(20.0F));
-    poseStack.mulPose((Quaternionfc)Axis.YP.rotationDegrees(45.0F));
-    poseStack.translate(0.25F, 0.1875F, 0.25F);
-    float s = 0.5F;
-    poseStack.scale(-0.5F, -0.5F, 0.5F);
-    poseStack.mulPose((Quaternionfc)Axis.YP.rotationDegrees(90.0F));
-    carriedBlock.submit(poseStack, submitNodeCollector, lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
-    poseStack.popPose();
-  }
+   public CarriedBlockLayer(final RenderLayerParent<EndermanRenderState, EndermanModel<EndermanRenderState>> renderer) {
+      super(renderer);
+   }
+
+   public void submit(
+      final PoseStack poseStack,
+      final SubmitNodeCollector submitNodeCollector,
+      final int lightCoords,
+      final EndermanRenderState state,
+      final float yRot,
+      final float xRot
+   ) {
+      BlockModelRenderState carriedBlock = state.carriedBlock;
+      if (!carriedBlock.isEmpty()) {
+         poseStack.pushPose();
+         poseStack.translate(0.0F, 0.6875F, -0.75F);
+         poseStack.mulPose(Axis.XP.rotationDegrees(20.0F));
+         poseStack.mulPose(Axis.YP.rotationDegrees(45.0F));
+         poseStack.translate(0.25F, 0.1875F, 0.25F);
+         float s = 0.5F;
+         poseStack.scale(-0.5F, -0.5F, 0.5F);
+         poseStack.mulPose(Axis.YP.rotationDegrees(90.0F));
+         carriedBlock.submit(poseStack, submitNodeCollector, lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
+         poseStack.popPose();
+      }
+   }
 }

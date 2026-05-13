@@ -8,12 +8,13 @@ import net.minecraft.server.dialog.Dialog;
 import net.minecraft.tags.DialogTags;
 
 public class DialogTagsProvider extends TagsProvider<Dialog> {
-  public DialogTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider) {
-    super(output, Registries.DIALOG, lookupProvider);
-  }
-  
-  protected void addTags(HolderLookup.Provider registries) {
-    tag(DialogTags.PAUSE_SCREEN_ADDITIONS);
-    tag(DialogTags.QUICK_ACTIONS);
-  }
+   public DialogTagsProvider(final PackOutput output, final CompletableFuture<HolderLookup.Provider> lookupProvider) {
+      super(output, Registries.DIALOG, lookupProvider);
+   }
+
+   @Override
+   protected void addTags(final HolderLookup.Provider registries) {
+      this.tag(DialogTags.PAUSE_SCREEN_ADDITIONS);
+      this.tag(DialogTags.QUICK_ACTIONS);
+   }
 }

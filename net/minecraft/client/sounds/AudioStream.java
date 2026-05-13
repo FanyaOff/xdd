@@ -6,7 +6,7 @@ import java.nio.ByteBuffer;
 import javax.sound.sampled.AudioFormat;
 
 public interface AudioStream extends Closeable {
-  AudioFormat getFormat();
-  
-  ByteBuffer read(int paramInt) throws IOException;
+   AudioFormat getFormat();
+
+   ByteBuffer read(final int expectedSize) throws IOException;
 }

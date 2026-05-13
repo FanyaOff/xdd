@@ -10,27 +10,29 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 
 public class LlamaSpitModel extends EntityModel<EntityRenderState> {
-  private static final String MAIN = "main";
-  
-  public LlamaSpitModel(ModelPart root) {
-    super(root);
-  }
-  
-  public static LayerDefinition createBodyLayer() {
-    MeshDefinition mesh = new MeshDefinition();
-    PartDefinition root = mesh.getRoot();
-    int edge = 2;
-    root.addOrReplaceChild("main", 
-        CubeListBuilder.create()
-        .texOffs(0, 0)
-        .addBox(-4.0F, 0.0F, 0.0F, 2.0F, 2.0F, 2.0F)
-        .addBox(0.0F, -4.0F, 0.0F, 2.0F, 2.0F, 2.0F)
-        .addBox(0.0F, 0.0F, -4.0F, 2.0F, 2.0F, 2.0F)
-        
-        .addBox(0.0F, 0.0F, 0.0F, 2.0F, 2.0F, 2.0F)
-        .addBox(2.0F, 0.0F, 0.0F, 2.0F, 2.0F, 2.0F)
-        .addBox(0.0F, 2.0F, 0.0F, 2.0F, 2.0F, 2.0F)
-        .addBox(0.0F, 0.0F, 2.0F, 2.0F, 2.0F, 2.0F), PartPose.ZERO);
-    return LayerDefinition.create(mesh, 64, 32);
-  }
+   private static final String MAIN = "main";
+
+   public LlamaSpitModel(final ModelPart root) {
+      super(root);
+   }
+
+   public static LayerDefinition createBodyLayer() {
+      MeshDefinition mesh = new MeshDefinition();
+      PartDefinition root = mesh.getRoot();
+      int edge = 2;
+      root.addOrReplaceChild(
+         "main",
+         CubeListBuilder.create()
+            .texOffs(0, 0)
+            .addBox(-4.0F, 0.0F, 0.0F, 2.0F, 2.0F, 2.0F)
+            .addBox(0.0F, -4.0F, 0.0F, 2.0F, 2.0F, 2.0F)
+            .addBox(0.0F, 0.0F, -4.0F, 2.0F, 2.0F, 2.0F)
+            .addBox(0.0F, 0.0F, 0.0F, 2.0F, 2.0F, 2.0F)
+            .addBox(2.0F, 0.0F, 0.0F, 2.0F, 2.0F, 2.0F)
+            .addBox(0.0F, 2.0F, 0.0F, 2.0F, 2.0F, 2.0F)
+            .addBox(0.0F, 0.0F, 2.0F, 2.0F, 2.0F, 2.0F),
+         PartPose.ZERO
+      );
+      return LayerDefinition.create(mesh, 64, 32);
+   }
 }

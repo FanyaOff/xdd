@@ -1,11 +1,11 @@
 package net.minecraft.gametest.framework;
 
 public interface GameTestListener {
-  void testStructureLoaded(GameTestInfo paramGameTestInfo);
-  
-  void testPassed(GameTestInfo paramGameTestInfo, GameTestRunner paramGameTestRunner);
-  
-  void testFailed(GameTestInfo paramGameTestInfo, GameTestRunner paramGameTestRunner);
-  
-  void testAddedForRerun(GameTestInfo paramGameTestInfo1, GameTestInfo paramGameTestInfo2, GameTestRunner paramGameTestRunner);
+   void testStructureLoaded(GameTestInfo testInfo);
+
+   void testPassed(GameTestInfo testInfo, GameTestRunner runner);
+
+   void testFailed(GameTestInfo testInfo, GameTestRunner runner);
+
+   void testAddedForRerun(GameTestInfo original, GameTestInfo copy, GameTestRunner runner);
 }

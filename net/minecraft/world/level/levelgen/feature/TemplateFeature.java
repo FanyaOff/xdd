@@ -14,26 +14,27 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
 public class TemplateFeature extends Feature<TemplateFeatureConfiguration> {
-  public TemplateFeature(Codec<TemplateFeatureConfiguration> codec) {
-    super(codec);
-  }
-  
-  public boolean place(FeaturePlaceContext<TemplateFeatureConfiguration> context) {
-    RandomSource random = context.random();
-    WorldGenLevel level = context.level();
-    TemplateFeatureConfiguration config = context.config();
-    TemplateFeatureConfiguration.TemplateEntry templateEntry = config.templates().getRandomOrThrow(random);
-    Rotation rotation = Util.<Rotation>getRandom(templateEntry.rotations(), random);
-    StructureTemplateManager structureTemplateManager = level.getLevel().getServer().getStructureManager();
-    StructureTemplate template = structureTemplateManager.getOrCreate(templateEntry.template());
-    Vec3i offsetX = getRotatedOffset(rotation, Direction.Axis.X, template);
-    Vec3i offsetZ = getRotatedOffset(rotation, Direction.Axis.Z, template);
-    BlockPos pos = context.origin().offset(offsetX).offset(offsetZ);
-    StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(rotation).setRandom(random);
-    return template.placeInWorld(level, pos, pos, settings, random, 3);
-  }
-  
-  private Vec3i getRotatedOffset(Rotation rotation, Direction.Axis axis, StructureTemplate template) {
-    return rotation.rotate(axis.getNegative()).getUnitVec3i().multiply(template.getSize().get(axis) / 2);
-  }
+   public TemplateFeature(final Codec<TemplateFeatureConfiguration> codec) {
+      super(codec);
+   }
+
+   @Override
+   public boolean place(final FeaturePlaceContext<TemplateFeatureConfiguration> context) {
+      RandomSource random = context.random();
+      WorldGenLevel level = context.level();
+      TemplateFeatureConfiguration config = context.config();
+      TemplateFeatureConfiguration.TemplateEntry templateEntry = config.templates().getRandomOrThrow(random);
+      Rotation rotation = Util.getRandom(templateEntry.rotations(), random);
+      StructureTemplateManager structureTemplateManager = level.getLevel().getServer().getStructureManager();
+      StructureTemplate template = structureTemplateManager.getOrCreate(templateEntry.template());
+      Vec3i offsetX = this.getRotatedOffset(rotation, Direction.Axis.X, template);
+      Vec3i offsetZ = this.getRotatedOffset(rotation, Direction.Axis.Z, template);
+      BlockPos pos = context.origin().offset(offsetX).offset(offsetZ);
+      StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(rotation).setRandom(random);
+      return template.placeInWorld(level, pos, pos, settings, random, 3);
+   }
+
+   private Vec3i getRotatedOffset(final Rotation rotation, final Direction.Axis axis, final StructureTemplate template) {
+      return rotation.rotate(axis.getNegative()).getUnitVec3i().multiply(template.getSize().get(axis) / 2);
+   }
 }

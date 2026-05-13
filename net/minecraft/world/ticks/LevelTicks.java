@@ -5,6 +5,7 @@ import it.unimi.dsi.fastutil.longs.Long2LongMaps;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2LongMap.Entry;
 import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import it.unimi.dsi.fastutil.objects.ObjectOpenCustomHashSet;
 import java.util.ArrayDeque;
@@ -12,7 +13,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.LongSummaryStatistics;
-import java.util.Objects;
 import java.util.PriorityQueue;
 import java.util.Queue;
 import java.util.Set;
@@ -29,253 +29,255 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 public class LevelTicks<T> implements LevelTickAccess<T> {
-  private static final Comparator<LevelChunkTicks<?>> CONTAINER_DRAIN_ORDER = (o1, o2) -> ScheduledTick.INTRA_TICK_DRAIN_ORDER.compare(o1.peek(), o2.peek());
-  
-  private final LongPredicate tickCheck;
-  
-  private final Long2ObjectMap<LevelChunkTicks<T>> allContainers = new Long2ObjectOpenHashMap();
-  
-  private final Long2LongMap nextTickForContainer;
-  
-  private final Queue<LevelChunkTicks<T>> containersToTick;
-  
-  private final Queue<ScheduledTick<T>> toRunThisTick;
-  
-  private final List<ScheduledTick<T>> alreadyRunThisTick;
-  
-  private final Set<ScheduledTick<?>> toRunThisTickSet;
-  
-  private final BiConsumer<LevelChunkTicks<T>, ScheduledTick<T>> chunkScheduleUpdater;
-  
-  public LevelTicks(LongPredicate tickCheck) {
-    this.nextTickForContainer = (Long2LongMap)Util.make(new Long2LongOpenHashMap(), m -> m.defaultReturnValue(Long.MAX_VALUE));
-    this.containersToTick = new PriorityQueue<>(CONTAINER_DRAIN_ORDER);
-    this.toRunThisTick = new ArrayDeque<>();
-    this.alreadyRunThisTick = new ArrayList<>();
-    this.toRunThisTickSet = new ObjectOpenCustomHashSet(ScheduledTick.UNIQUE_TICK_HASH);
-    this.chunkScheduleUpdater = ((container, newTick) -> {
-        if (newTick.equals(container.peek()))
-          updateContainerScheduling(newTick); 
-      });
-    this.tickCheck = tickCheck;
-  }
-  
-  public void addContainer(ChunkPos pos, LevelChunkTicks<T> container) {
-    long posKey = pos.pack();
-    this.allContainers.put(posKey, container);
-    ScheduledTick<T> nextTick = container.peek();
-    if (nextTick != null)
-      this.nextTickForContainer.put(posKey, nextTick.triggerTick()); 
-    container.setOnTickAdded(this.chunkScheduleUpdater);
-  }
-  
-  public void removeContainer(ChunkPos pos) {
-    long chunkKey = pos.pack();
-    LevelChunkTicks<T> removedContainer = (LevelChunkTicks<T>)this.allContainers.remove(chunkKey);
-    this.nextTickForContainer.remove(chunkKey);
-    if (removedContainer != null)
-      removedContainer.setOnTickAdded(null); 
-  }
-  
-  public void schedule(ScheduledTick<T> tick) {
-    long chunkKey = ChunkPos.pack(tick.pos());
-    LevelChunkTicks<T> tickContainer = (LevelChunkTicks<T>)this.allContainers.get(chunkKey);
-    if (tickContainer == null) {
-      Util.logAndPauseIfInIde("Trying to schedule tick in not loaded position " + String.valueOf(tick.pos()));
-      return;
-    } 
-    tickContainer.schedule(tick);
-  }
-  
-  public void tick(long currentTick, int maxTicksToProcess, BiConsumer<BlockPos, T> output) {
-    ProfilerFiller profiler = Profiler.get();
-    profiler.push("collect");
-    collectTicks(currentTick, maxTicksToProcess, profiler);
-    profiler.popPush("run");
-    profiler.incrementCounter("ticksToRun", this.toRunThisTick.size());
-    runCollectedTicks(output);
-    profiler.popPush("cleanup");
-    cleanupAfterTick();
-    profiler.pop();
-  }
-  
-  private void collectTicks(long currentTick, int maxTicksToProcess, ProfilerFiller profiler) {
-    sortContainersToTick(currentTick);
-    profiler.incrementCounter("containersToTick", this.containersToTick.size());
-    drainContainers(currentTick, maxTicksToProcess);
-    rescheduleLeftoverContainers();
-  }
-  
-  private void sortContainersToTick(long currentTick) {
-    ObjectIterator<Long2LongMap.Entry> it = Long2LongMaps.fastIterator(this.nextTickForContainer);
-    while (it.hasNext()) {
-      Long2LongMap.Entry entry = (Long2LongMap.Entry)it.next();
-      long chunkPos = entry.getLongKey();
-      long nextTick = entry.getLongValue();
-      if (nextTick <= currentTick) {
-        LevelChunkTicks<T> candidateContainer = (LevelChunkTicks<T>)this.allContainers.get(chunkPos);
-        if (candidateContainer == null) {
-          it.remove();
-          continue;
-        } 
-        ScheduledTick<T> scheduledTick = candidateContainer.peek();
-        if (scheduledTick == null) {
-          it.remove();
-          continue;
-        } 
-        if (scheduledTick.triggerTick() > currentTick) {
-          entry.setValue(scheduledTick.triggerTick());
-          continue;
-        } 
-        if (this.tickCheck.test(chunkPos)) {
-          it.remove();
-          this.containersToTick.add(candidateContainer);
-        } 
-      } 
-    } 
-  }
-  
-  private void drainContainers(long currentTick, int maxTicksToProcess) {
-    LevelChunkTicks<T> topContainer;
-    while (canScheduleMoreTicks(maxTicksToProcess) && (topContainer = this.containersToTick.poll()) != null) {
-      ScheduledTick<T> tick = topContainer.poll();
-      scheduleForThisTick(tick);
-      drainFromCurrentContainer(this.containersToTick, topContainer, currentTick, maxTicksToProcess);
-      ScheduledTick<T> nextTick = topContainer.peek();
+   private static final Comparator<LevelChunkTicks<?>> CONTAINER_DRAIN_ORDER = (o1, o2) -> ScheduledTick.INTRA_TICK_DRAIN_ORDER.compare(o1.peek(), o2.peek());
+   private final LongPredicate tickCheck;
+   private final Long2ObjectMap<LevelChunkTicks<T>> allContainers = new Long2ObjectOpenHashMap();
+   private final Long2LongMap nextTickForContainer = Util.make(new Long2LongOpenHashMap(), m -> m.defaultReturnValue(Long.MAX_VALUE));
+   private final Queue<LevelChunkTicks<T>> containersToTick = new PriorityQueue<>(CONTAINER_DRAIN_ORDER);
+   private final Queue<ScheduledTick<T>> toRunThisTick = new ArrayDeque<>();
+   private final List<ScheduledTick<T>> alreadyRunThisTick = new ArrayList<>();
+   private final Set<ScheduledTick<?>> toRunThisTickSet = new ObjectOpenCustomHashSet(ScheduledTick.UNIQUE_TICK_HASH);
+   private final BiConsumer<LevelChunkTicks<T>, ScheduledTick<T>> chunkScheduleUpdater = (container, newTick) -> {
+      if (newTick.equals(container.peek())) {
+         this.updateContainerScheduling(newTick);
+      }
+   };
+
+   public LevelTicks(final LongPredicate tickCheck) {
+      this.tickCheck = tickCheck;
+   }
+
+   public void addContainer(final ChunkPos pos, final LevelChunkTicks<T> container) {
+      long posKey = pos.pack();
+      this.allContainers.put(posKey, container);
+      ScheduledTick<T> nextTick = container.peek();
       if (nextTick != null) {
-        if (nextTick.triggerTick() <= currentTick && canScheduleMoreTicks(maxTicksToProcess)) {
-          this.containersToTick.add(topContainer);
-          continue;
-        } 
-        updateContainerScheduling(nextTick);
-      } 
-    } 
-  }
-  
-  private void rescheduleLeftoverContainers() {
-    for (LevelChunkTicks<T> container : this.containersToTick)
-      updateContainerScheduling(container.peek()); 
-  }
-  
-  private void updateContainerScheduling(ScheduledTick<T> nextTick) {
-    this.nextTickForContainer.put(ChunkPos.pack(nextTick.pos()), nextTick.triggerTick());
-  }
-  
-  private void drainFromCurrentContainer(Queue<LevelChunkTicks<T>> containersToTick, LevelChunkTicks<T> currentContainer, long currentTick, int maxTicksToProcess) {
-    if (!canScheduleMoreTicks(maxTicksToProcess))
-      return; 
-    LevelChunkTicks<T> nextBestContainer = containersToTick.peek();
-    ScheduledTick<T> nextFromNextContainer = (nextBestContainer != null) ? nextBestContainer.peek() : null;
-    while (canScheduleMoreTicks(maxTicksToProcess)) {
-      ScheduledTick<T> nextFromCurrentContainer = currentContainer.peek();
-      if (nextFromCurrentContainer == null || nextFromCurrentContainer.triggerTick() > currentTick)
-        break; 
-      if (nextFromNextContainer != null && ScheduledTick.INTRA_TICK_DRAIN_ORDER.compare(nextFromCurrentContainer, nextFromNextContainer) > 0)
-        break; 
-      currentContainer.poll();
-      scheduleForThisTick(nextFromCurrentContainer);
-    } 
-  }
-  
-  private void scheduleForThisTick(ScheduledTick<T> tick) {
-    this.toRunThisTick.add(tick);
-  }
-  
-  private boolean canScheduleMoreTicks(int maxTicksToProcess) {
-    return (this.toRunThisTick.size() < maxTicksToProcess);
-  }
-  
-  private void runCollectedTicks(BiConsumer<BlockPos, T> output) {
-    while (!this.toRunThisTick.isEmpty()) {
-      ScheduledTick<T> entry = this.toRunThisTick.poll();
-      if (!this.toRunThisTickSet.isEmpty())
-        this.toRunThisTickSet.remove(entry); 
-      this.alreadyRunThisTick.add(entry);
-      output.accept(entry.pos(), entry.type());
-    } 
-  }
-  
-  private void cleanupAfterTick() {
-    this.toRunThisTick.clear();
-    this.containersToTick.clear();
-    this.alreadyRunThisTick.clear();
-    this.toRunThisTickSet.clear();
-  }
-  
-  public boolean hasScheduledTick(BlockPos pos, T block) {
-    LevelChunkTicks<T> tickContainer = (LevelChunkTicks<T>)this.allContainers.get(ChunkPos.pack(pos));
-    return (tickContainer != null && tickContainer.hasScheduledTick(pos, block));
-  }
-  
-  public boolean willTickThisTick(BlockPos pos, T type) {
-    calculateTickSetIfNeeded();
-    return this.toRunThisTickSet.contains(ScheduledTick.probe(type, pos));
-  }
-  
-  private void calculateTickSetIfNeeded() {
-    if (this.toRunThisTickSet.isEmpty() && !this.toRunThisTick.isEmpty())
-      this.toRunThisTickSet.addAll(this.toRunThisTick); 
-  }
-  
-  private void forContainersInArea(BoundingBox bb, PosAndContainerConsumer<T> ouput) {
-    int xMin = SectionPos.posToSectionCoord((double)bb.minX());
-    int zMin = SectionPos.posToSectionCoord((double)bb.minZ());
-    int xMax = SectionPos.posToSectionCoord((double)bb.maxX());
-    int zMax = SectionPos.posToSectionCoord((double)bb.maxZ());
-    for (int x = xMin; x <= xMax; x++) {
-      for (int z = zMin; z <= zMax; z++) {
-        long containerPos = ChunkPos.pack(x, z);
-        LevelChunkTicks<T> container = (LevelChunkTicks<T>)this.allContainers.get(containerPos);
-        if (container != null)
-          ouput.accept(containerPos, container); 
-      } 
-    } 
-  }
-  
-  public void clearArea(BoundingBox area) {
-    Predicate<ScheduledTick<T>> tickInsideBB = t -> area.isInside(t.pos());
-    forContainersInArea(area, (pos, container) -> {
-          ScheduledTick<T> previousTop = container.peek();
-          container.removeIf(tickInsideBB);
-          ScheduledTick<T> newTop = container.peek();
-          if (newTop != previousTop)
-            if (newTop != null) {
-              updateContainerScheduling(newTop);
+         this.nextTickForContainer.put(posKey, nextTick.triggerTick());
+      }
+
+      container.setOnTickAdded(this.chunkScheduleUpdater);
+   }
+
+   public void removeContainer(final ChunkPos pos) {
+      long chunkKey = pos.pack();
+      LevelChunkTicks<T> removedContainer = (LevelChunkTicks<T>)this.allContainers.remove(chunkKey);
+      this.nextTickForContainer.remove(chunkKey);
+      if (removedContainer != null) {
+         removedContainer.setOnTickAdded(null);
+      }
+   }
+
+   @Override
+   public void schedule(final ScheduledTick<T> tick) {
+      long chunkKey = ChunkPos.pack(tick.pos());
+      LevelChunkTicks<T> tickContainer = (LevelChunkTicks<T>)this.allContainers.get(chunkKey);
+      if (tickContainer == null) {
+         Util.logAndPauseIfInIde("Trying to schedule tick in not loaded position " + tick.pos());
+      } else {
+         tickContainer.schedule(tick);
+      }
+   }
+
+   public void tick(final long currentTick, final int maxTicksToProcess, final BiConsumer<BlockPos, T> output) {
+      ProfilerFiller profiler = Profiler.get();
+      profiler.push("collect");
+      this.collectTicks(currentTick, maxTicksToProcess, profiler);
+      profiler.popPush("run");
+      profiler.incrementCounter("ticksToRun", this.toRunThisTick.size());
+      this.runCollectedTicks(output);
+      profiler.popPush("cleanup");
+      this.cleanupAfterTick();
+      profiler.pop();
+   }
+
+   private void collectTicks(final long currentTick, final int maxTicksToProcess, final ProfilerFiller profiler) {
+      this.sortContainersToTick(currentTick);
+      profiler.incrementCounter("containersToTick", this.containersToTick.size());
+      this.drainContainers(currentTick, maxTicksToProcess);
+      this.rescheduleLeftoverContainers();
+   }
+
+   private void sortContainersToTick(final long currentTick) {
+      ObjectIterator<Entry> it = Long2LongMaps.fastIterator(this.nextTickForContainer);
+
+      while (it.hasNext()) {
+         Entry entry = (Entry)it.next();
+         long chunkPos = entry.getLongKey();
+         long nextTick = entry.getLongValue();
+         if (nextTick <= currentTick) {
+            LevelChunkTicks<T> candidateContainer = (LevelChunkTicks<T>)this.allContainers.get(chunkPos);
+            if (candidateContainer == null) {
+               it.remove();
             } else {
-              this.nextTickForContainer.remove(pos);
-            }  
-        });
-    this.alreadyRunThisTick.removeIf(tickInsideBB);
-    this.toRunThisTick.removeIf(tickInsideBB);
-  }
-  
-  public void copyArea(BoundingBox area, Vec3i offset) {
-    copyAreaFrom(this, area, offset);
-  }
-  
-  public void copyAreaFrom(LevelTicks<T> source, BoundingBox area, Vec3i offset) {
-    List<ScheduledTick<T>> ticksToAdd = new ArrayList<>();
-    Predicate<ScheduledTick<T>> tickInsideBB = t -> area.isInside(t.pos());
-    Objects.requireNonNull(ticksToAdd);
-    source.alreadyRunThisTick.stream().filter(tickInsideBB).forEach(ticksToAdd::add);
-    Objects.requireNonNull(ticksToAdd);
-    source.toRunThisTick.stream().filter(tickInsideBB).forEach(ticksToAdd::add);
-    source.forContainersInArea(area, (pos, container) -> {
-          Objects.requireNonNull(ticksToAdd);
-          container.getAll().filter(tickInsideBB).forEach(ticksToAdd::add);
-        });
-    LongSummaryStatistics info = ticksToAdd.stream().mapToLong(ScheduledTick::subTickOrder).summaryStatistics();
-    long minSubTick = info.getMin();
-    long maxSubTick = info.getMax();
-    ticksToAdd.forEach(tick -> schedule(new ScheduledTick<>(tick.type(), tick.pos().offset(offset), tick.triggerTick(), tick.priority(), tick.subTickOrder() - minSubTick + maxSubTick + 1L)));
-  }
-  
-  public int count() {
-    return this.allContainers.values().stream().mapToInt(TickAccess::count).sum();
-  }
-  
-  @FunctionalInterface
-  private static interface PosAndContainerConsumer<T> {
-    void accept(long param1Long, LevelChunkTicks<T> param1LevelChunkTicks);
-  }
+               ScheduledTick<T> scheduledTick = candidateContainer.peek();
+               if (scheduledTick == null) {
+                  it.remove();
+               } else if (scheduledTick.triggerTick() > currentTick) {
+                  entry.setValue(scheduledTick.triggerTick());
+               } else if (this.tickCheck.test(chunkPos)) {
+                  it.remove();
+                  this.containersToTick.add(candidateContainer);
+               }
+            }
+         }
+      }
+   }
+
+   private void drainContainers(final long currentTick, final int maxTicksToProcess) {
+      LevelChunkTicks<T> topContainer;
+      while (this.canScheduleMoreTicks(maxTicksToProcess) && (topContainer = this.containersToTick.poll()) != null) {
+         ScheduledTick<T> tick = topContainer.poll();
+         this.scheduleForThisTick(tick);
+         this.drainFromCurrentContainer(this.containersToTick, topContainer, currentTick, maxTicksToProcess);
+         ScheduledTick<T> nextTick = topContainer.peek();
+         if (nextTick != null) {
+            if (nextTick.triggerTick() <= currentTick && this.canScheduleMoreTicks(maxTicksToProcess)) {
+               this.containersToTick.add(topContainer);
+            } else {
+               this.updateContainerScheduling(nextTick);
+            }
+         }
+      }
+   }
+
+   private void rescheduleLeftoverContainers() {
+      for (LevelChunkTicks<T> container : this.containersToTick) {
+         this.updateContainerScheduling(container.peek());
+      }
+   }
+
+   private void updateContainerScheduling(final ScheduledTick<T> nextTick) {
+      this.nextTickForContainer.put(ChunkPos.pack(nextTick.pos()), nextTick.triggerTick());
+   }
+
+   private void drainFromCurrentContainer(
+      final Queue<LevelChunkTicks<T>> containersToTick, final LevelChunkTicks<T> currentContainer, final long currentTick, final int maxTicksToProcess
+   ) {
+      if (this.canScheduleMoreTicks(maxTicksToProcess)) {
+         LevelChunkTicks<T> nextBestContainer = containersToTick.peek();
+         ScheduledTick<T> nextFromNextContainer = nextBestContainer != null ? nextBestContainer.peek() : null;
+
+         while (this.canScheduleMoreTicks(maxTicksToProcess)) {
+            ScheduledTick<T> nextFromCurrentContainer = currentContainer.peek();
+            if (nextFromCurrentContainer == null
+               || nextFromCurrentContainer.triggerTick() > currentTick
+               || nextFromNextContainer != null && ScheduledTick.INTRA_TICK_DRAIN_ORDER.compare(nextFromCurrentContainer, nextFromNextContainer) > 0) {
+               break;
+            }
+
+            currentContainer.poll();
+            this.scheduleForThisTick(nextFromCurrentContainer);
+         }
+      }
+   }
+
+   private void scheduleForThisTick(final ScheduledTick<T> tick) {
+      this.toRunThisTick.add(tick);
+   }
+
+   private boolean canScheduleMoreTicks(final int maxTicksToProcess) {
+      return this.toRunThisTick.size() < maxTicksToProcess;
+   }
+
+   private void runCollectedTicks(final BiConsumer<BlockPos, T> output) {
+      while (!this.toRunThisTick.isEmpty()) {
+         ScheduledTick<T> entry = this.toRunThisTick.poll();
+         if (!this.toRunThisTickSet.isEmpty()) {
+            this.toRunThisTickSet.remove(entry);
+         }
+
+         this.alreadyRunThisTick.add(entry);
+         output.accept(entry.pos(), entry.type());
+      }
+   }
+
+   private void cleanupAfterTick() {
+      this.toRunThisTick.clear();
+      this.containersToTick.clear();
+      this.alreadyRunThisTick.clear();
+      this.toRunThisTickSet.clear();
+   }
+
+   @Override
+   public boolean hasScheduledTick(final BlockPos pos, final T block) {
+      LevelChunkTicks<T> tickContainer = (LevelChunkTicks<T>)this.allContainers.get(ChunkPos.pack(pos));
+      return tickContainer != null && tickContainer.hasScheduledTick(pos, block);
+   }
+
+   @Override
+   public boolean willTickThisTick(final BlockPos pos, final T type) {
+      this.calculateTickSetIfNeeded();
+      return this.toRunThisTickSet.contains(ScheduledTick.probe(type, pos));
+   }
+
+   private void calculateTickSetIfNeeded() {
+      if (this.toRunThisTickSet.isEmpty() && !this.toRunThisTick.isEmpty()) {
+         this.toRunThisTickSet.addAll(this.toRunThisTick);
+      }
+   }
+
+   private void forContainersInArea(final BoundingBox bb, final LevelTicks.PosAndContainerConsumer<T> ouput) {
+      int xMin = SectionPos.posToSectionCoord(bb.minX());
+      int zMin = SectionPos.posToSectionCoord(bb.minZ());
+      int xMax = SectionPos.posToSectionCoord(bb.maxX());
+      int zMax = SectionPos.posToSectionCoord(bb.maxZ());
+
+      for (int x = xMin; x <= xMax; x++) {
+         for (int z = zMin; z <= zMax; z++) {
+            long containerPos = ChunkPos.pack(x, z);
+            LevelChunkTicks<T> container = (LevelChunkTicks<T>)this.allContainers.get(containerPos);
+            if (container != null) {
+               ouput.accept(containerPos, container);
+            }
+         }
+      }
+   }
+
+   public void clearArea(final BoundingBox area) {
+      Predicate<ScheduledTick<T>> tickInsideBB = t -> area.isInside(t.pos());
+      this.forContainersInArea(area, (pos, container) -> {
+         ScheduledTick<T> previousTop = container.peek();
+         container.removeIf(tickInsideBB);
+         ScheduledTick<T> newTop = container.peek();
+         if (newTop != previousTop) {
+            if (newTop != null) {
+               this.updateContainerScheduling(newTop);
+            } else {
+               this.nextTickForContainer.remove(pos);
+            }
+         }
+      });
+      this.alreadyRunThisTick.removeIf(tickInsideBB);
+      this.toRunThisTick.removeIf(tickInsideBB);
+   }
+
+   public void copyArea(final BoundingBox area, final Vec3i offset) {
+      this.copyAreaFrom(this, area, offset);
+   }
+
+   public void copyAreaFrom(final LevelTicks<T> source, final BoundingBox area, final Vec3i offset) {
+      List<ScheduledTick<T>> ticksToAdd = new ArrayList<>();
+      Predicate<ScheduledTick<T>> tickInsideBB = t -> area.isInside(t.pos());
+      source.alreadyRunThisTick.stream().filter(tickInsideBB).forEach(ticksToAdd::add);
+      source.toRunThisTick.stream().filter(tickInsideBB).forEach(ticksToAdd::add);
+      source.forContainersInArea(area, (pos, container) -> container.getAll().filter(tickInsideBB).forEach(ticksToAdd::add));
+      LongSummaryStatistics info = ticksToAdd.stream().mapToLong(ScheduledTick::subTickOrder).summaryStatistics();
+      long minSubTick = info.getMin();
+      long maxSubTick = info.getMax();
+      ticksToAdd.forEach(
+         tick -> this.schedule(
+            new ScheduledTick<>(tick.type(), tick.pos().offset(offset), tick.triggerTick(), tick.priority(), tick.subTickOrder() - minSubTick + maxSubTick + 1L)
+         )
+      );
+   }
+
+   @Override
+   public int count() {
+      return this.allContainers.values().stream().mapToInt(TickAccess::count).sum();
+   }
+
+   @FunctionalInterface
+   private interface PosAndContainerConsumer<T> {
+      void accept(long pos, LevelChunkTicks<T> container);
+   }
 }

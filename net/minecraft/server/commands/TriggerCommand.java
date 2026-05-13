@@ -5,7 +5,6 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
-import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.brigadier.suggestion.Suggestions;
@@ -26,76 +25,108 @@ import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.world.scores.criteria.ObjectiveCriteria;
 
 public class TriggerCommand {
-  private static final SimpleCommandExceptionType ERROR_NOT_PRIMED = new SimpleCommandExceptionType(Component.translatable("commands.trigger.failed.unprimed"));
-  
-  private static final SimpleCommandExceptionType ERROR_INVALID_OBJECTIVE = new SimpleCommandExceptionType(Component.translatable("commands.trigger.failed.invalid"));
-  
-  public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-    dispatcher.register(
-        (LiteralArgumentBuilder)Commands.literal("trigger")
-        .then((
-          (RequiredArgumentBuilder)((RequiredArgumentBuilder)Commands.argument("objective", ObjectiveArgument.objective())
-          .suggests((c, p) -> suggestObjectives((CommandSourceStack)c.getSource(), p))
-          .executes(c -> simpleTrigger((CommandSourceStack)c.getSource(), ((CommandSourceStack)c.getSource()).getPlayerOrException(), ObjectiveArgument.getObjective(c, "objective"))))
-          .then(
-            Commands.literal("add")
-            .then(
-              Commands.argument("value", IntegerArgumentType.integer())
-              .executes(c -> addValue((CommandSourceStack)c.getSource(), ((CommandSourceStack)c.getSource()).getPlayerOrException(), ObjectiveArgument.getObjective(c, "objective"), IntegerArgumentType.getInteger(c, "value"))))))
+   private static final SimpleCommandExceptionType ERROR_NOT_PRIMED = new SimpleCommandExceptionType(Component.translatable("commands.trigger.failed.unprimed"));
+   private static final SimpleCommandExceptionType ERROR_INVALID_OBJECTIVE = new SimpleCommandExceptionType(
+      Component.translatable("commands.trigger.failed.invalid")
+   );
 
-          
-          .then(
-            Commands.literal("set")
+   public static void register(final CommandDispatcher<CommandSourceStack> dispatcher) {
+      dispatcher.register(
+         (LiteralArgumentBuilder)Commands.literal("trigger")
             .then(
-              Commands.argument("value", IntegerArgumentType.integer())
-              .executes(c -> setValue((CommandSourceStack)c.getSource(), ((CommandSourceStack)c.getSource()).getPlayerOrException(), ObjectiveArgument.getObjective(c, "objective"), IntegerArgumentType.getInteger(c, "value")))))));
-  }
-  
-  public static CompletableFuture<Suggestions> suggestObjectives(CommandSourceStack source, SuggestionsBuilder builder) {
-    ScoreHolder entity = source.getEntity();
-    List<String> result = Lists.newArrayList();
-    if (entity != null) {
-      Scoreboard scoreboard = source.getServer().getScoreboard();
-      for (Objective objective : scoreboard.getObjectives()) {
-        if (objective.getCriteria() == ObjectiveCriteria.TRIGGER) {
-          ReadOnlyScoreInfo scoreInfo = scoreboard.getPlayerScoreInfo(entity, objective);
-          if (scoreInfo != null && !scoreInfo.isLocked())
-            result.add(objective.getName()); 
-        } 
-      } 
-    } 
-    return SharedSuggestionProvider.suggest(result, builder);
-  }
-  
-  private static int addValue(CommandSourceStack source, ServerPlayer player, Objective objective, int amount) throws CommandSyntaxException {
-    ScoreAccess score = getScore(source.getServer().getScoreboard(), player, objective);
-    int newValue = score.add(amount);
-    source.sendSuccess(() -> Component.translatable("commands.trigger.add.success", new Object[] { objective.getFormattedDisplayName(), amount }), true);
-    return newValue;
-  }
-  
-  private static int setValue(CommandSourceStack source, ServerPlayer player, Objective objective, int amount) throws CommandSyntaxException {
-    ScoreAccess score = getScore(source.getServer().getScoreboard(), player, objective);
-    score.set(amount);
-    source.sendSuccess(() -> Component.translatable("commands.trigger.set.success", new Object[] { objective.getFormattedDisplayName(), amount }), true);
-    return amount;
-  }
-  
-  private static int simpleTrigger(CommandSourceStack source, ServerPlayer player, Objective objective) throws CommandSyntaxException {
-    ScoreAccess score = getScore(source.getServer().getScoreboard(), player, objective);
-    int newValue = score.add(1);
-    source.sendSuccess(() -> Component.translatable("commands.trigger.simple.success", new Object[] { objective.getFormattedDisplayName() }), true);
-    return newValue;
-  }
-  
-  private static ScoreAccess getScore(Scoreboard scoreboard, ScoreHolder scoreHolder, Objective objective) throws CommandSyntaxException {
-    if (objective.getCriteria() != ObjectiveCriteria.TRIGGER)
-      throw ERROR_INVALID_OBJECTIVE.create(); 
-    ReadOnlyScoreInfo scoreInfo = scoreboard.getPlayerScoreInfo(scoreHolder, objective);
-    if (scoreInfo == null || scoreInfo.isLocked())
-      throw ERROR_NOT_PRIMED.create(); 
-    ScoreAccess score = scoreboard.getOrCreatePlayerScore(scoreHolder, objective);
-    score.lock();
-    return score;
-  }
+               ((RequiredArgumentBuilder)((RequiredArgumentBuilder)Commands.argument("objective", ObjectiveArgument.objective())
+                        .suggests((c, p) -> suggestObjectives((CommandSourceStack)c.getSource(), p))
+                        .executes(
+                           c -> simpleTrigger(
+                              (CommandSourceStack)c.getSource(),
+                              ((CommandSourceStack)c.getSource()).getPlayerOrException(),
+                              ObjectiveArgument.getObjective(c, "objective")
+                           )
+                        ))
+                     .then(
+                        Commands.literal("add")
+                           .then(
+                              Commands.argument("value", IntegerArgumentType.integer())
+                                 .executes(
+                                    c -> addValue(
+                                       (CommandSourceStack)c.getSource(),
+                                       ((CommandSourceStack)c.getSource()).getPlayerOrException(),
+                                       ObjectiveArgument.getObjective(c, "objective"),
+                                       IntegerArgumentType.getInteger(c, "value")
+                                    )
+                                 )
+                           )
+                     ))
+                  .then(
+                     Commands.literal("set")
+                        .then(
+                           Commands.argument("value", IntegerArgumentType.integer())
+                              .executes(
+                                 c -> setValue(
+                                    (CommandSourceStack)c.getSource(),
+                                    ((CommandSourceStack)c.getSource()).getPlayerOrException(),
+                                    ObjectiveArgument.getObjective(c, "objective"),
+                                    IntegerArgumentType.getInteger(c, "value")
+                                 )
+                              )
+                        )
+                  )
+            )
+      );
+   }
+
+   public static CompletableFuture<Suggestions> suggestObjectives(final CommandSourceStack source, final SuggestionsBuilder builder) {
+      ScoreHolder entity = source.getEntity();
+      List<String> result = Lists.newArrayList();
+      if (entity != null) {
+         Scoreboard scoreboard = source.getServer().getScoreboard();
+
+         for (Objective objective : scoreboard.getObjectives()) {
+            if (objective.getCriteria() == ObjectiveCriteria.TRIGGER) {
+               ReadOnlyScoreInfo scoreInfo = scoreboard.getPlayerScoreInfo(entity, objective);
+               if (scoreInfo != null && !scoreInfo.isLocked()) {
+                  result.add(objective.getName());
+               }
+            }
+         }
+      }
+
+      return SharedSuggestionProvider.suggest(result, builder);
+   }
+
+   private static int addValue(final CommandSourceStack source, final ServerPlayer player, final Objective objective, final int amount) throws CommandSyntaxException {
+      ScoreAccess score = getScore(source.getServer().getScoreboard(), player, objective);
+      int newValue = score.add(amount);
+      source.sendSuccess(() -> Component.translatable("commands.trigger.add.success", objective.getFormattedDisplayName(), amount), true);
+      return newValue;
+   }
+
+   private static int setValue(final CommandSourceStack source, final ServerPlayer player, final Objective objective, final int amount) throws CommandSyntaxException {
+      ScoreAccess score = getScore(source.getServer().getScoreboard(), player, objective);
+      score.set(amount);
+      source.sendSuccess(() -> Component.translatable("commands.trigger.set.success", objective.getFormattedDisplayName(), amount), true);
+      return amount;
+   }
+
+   private static int simpleTrigger(final CommandSourceStack source, final ServerPlayer player, final Objective objective) throws CommandSyntaxException {
+      ScoreAccess score = getScore(source.getServer().getScoreboard(), player, objective);
+      int newValue = score.add(1);
+      source.sendSuccess(() -> Component.translatable("commands.trigger.simple.success", objective.getFormattedDisplayName()), true);
+      return newValue;
+   }
+
+   private static ScoreAccess getScore(final Scoreboard scoreboard, final ScoreHolder scoreHolder, final Objective objective) throws CommandSyntaxException {
+      if (objective.getCriteria() != ObjectiveCriteria.TRIGGER) {
+         throw ERROR_INVALID_OBJECTIVE.create();
+      } else {
+         ReadOnlyScoreInfo scoreInfo = scoreboard.getPlayerScoreInfo(scoreHolder, objective);
+         if (scoreInfo != null && !scoreInfo.isLocked()) {
+            ScoreAccess score = scoreboard.getOrCreatePlayerScore(scoreHolder, objective);
+            score.lock();
+            return score;
+         } else {
+            throw ERROR_NOT_PRIMED.create();
+         }
+      }
+   }
 }

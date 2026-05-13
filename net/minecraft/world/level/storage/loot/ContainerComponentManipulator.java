@@ -7,44 +7,44 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.slot.SlotCollection;
 
 public interface ContainerComponentManipulator<T> {
-  default void setContents(ItemStack itemStack, T defaultValue, Stream<ItemStack> newContents) {
-    T currentValue = itemStack.getOrDefault(type(), defaultValue);
-    T newValue = setContents(currentValue, newContents);
-    itemStack.set(type(), newValue);
-  }
-  
-  default void setContents(ItemStack itemStack, Stream<ItemStack> newContents) {
-    setContents(itemStack, empty(), newContents);
-  }
-  
-  default void modifyItems(ItemStack itemStack, UnaryOperator<ItemStack> modifier) {
-    T contents = itemStack.get(type());
-    if (contents != null) {
-      UnaryOperator<ItemStack> nonEmptyModifier = currentItemStack -> {
-          if (currentItemStack.isEmpty())
-            return currentItemStack; 
-          ItemStack newItemStack = modifier.apply(currentItemStack);
-          newItemStack.limitSize(newItemStack.getMaxStackSize());
-          return newItemStack;
-        };
-      setContents(itemStack, getContents(contents).map(nonEmptyModifier));
-    } 
-  }
-  
-  default SlotCollection getSlots(ItemStack itemStack) {
-    return () -> {
-        T contents = itemStack.get(type());
-        if (contents != null)
-          return getContents(contents).filter(stack -> !stack.isEmpty()); 
-        return Stream.empty();
+   DataComponentType<T> type();
+
+   T empty();
+
+   T setContents(T component, Stream<ItemStack> newContents);
+
+   Stream<ItemStack> getContents(T component);
+
+   default void setContents(final ItemStack itemStack, final T defaultValue, final Stream<ItemStack> newContents) {
+      T currentValue = itemStack.getOrDefault(this.type(), defaultValue);
+      T newValue = this.setContents(currentValue, newContents);
+      itemStack.set(this.type(), newValue);
+   }
+
+   default void setContents(final ItemStack itemStack, final Stream<ItemStack> newContents) {
+      this.setContents(itemStack, this.empty(), newContents);
+   }
+
+   default void modifyItems(final ItemStack itemStack, final UnaryOperator<ItemStack> modifier) {
+      T contents = itemStack.get(this.type());
+      if (contents != null) {
+         UnaryOperator<ItemStack> nonEmptyModifier = currentItemStack -> {
+            if (currentItemStack.isEmpty()) {
+               return currentItemStack;
+            }
+
+            ItemStack newItemStack = modifier.apply(currentItemStack);
+            newItemStack.limitSize(newItemStack.getMaxStackSize());
+            return newItemStack;
+         };
+         this.setContents(itemStack, this.getContents(contents).map(nonEmptyModifier));
+      }
+   }
+
+   default SlotCollection getSlots(final ItemStack itemStack) {
+      return () -> {
+         T contents = itemStack.get(this.type());
+         return contents != null ? this.getContents(contents).filter(stack -> !stack.isEmpty()) : Stream.empty();
       };
-  }
-  
-  DataComponentType<T> type();
-  
-  T empty();
-  
-  T setContents(T paramT, Stream<ItemStack> paramStream);
-  
-  Stream<ItemStack> getContents(T paramT);
+   }
 }

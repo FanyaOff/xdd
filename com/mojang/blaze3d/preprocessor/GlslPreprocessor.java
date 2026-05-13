@@ -9,114 +9,131 @@ import java.util.regex.Pattern;
 import net.minecraft.client.renderer.ShaderDefines;
 import net.minecraft.util.FileUtil;
 import net.minecraft.util.StringUtil;
+import org.jspecify.annotations.Nullable;
 
 public abstract class GlslPreprocessor {
-  private static final String C_COMMENT = "/\\*(?:[^*]|\\*+[^*/])*\\*+/";
-  
-  private static final String LINE_COMMENT = "//[^\\v]*";
-  
-  private static final Pattern REGEX_MOJ_IMPORT = Pattern.compile("(#(?:/\\*(?:[^*]|\\*+[^*/])*\\*+/|\\h)*moj_import(?:/\\*(?:[^*]|\\*+[^*/])*\\*+/|\\h)*(?:\"(.*)\"|<(.*)>))");
-  
-  private static final Pattern REGEX_VERSION = Pattern.compile("(#(?:/\\*(?:[^*]|\\*+[^*/])*\\*+/|\\h)*version(?:/\\*(?:[^*]|\\*+[^*/])*\\*+/|\\h)*(\\d+))\\b");
-  
-  private static final Pattern REGEX_ENDS_WITH_WHITESPACE = Pattern.compile("(?:^|\\v)(?:\\s|/\\*(?:[^*]|\\*+[^*/])*\\*+/|(//[^\\v]*))*\\z");
-  
-  public List<String> process(String source) {
-    Context context = new Context();
-    List<String> sourceList = processImports(source, context, "");
-    sourceList.set(0, setVersion(sourceList.get(0), context.glslVersion));
-    return sourceList;
-  }
-  
-  private List<String> processImports(String source, Context context, String parentPath) {
-    int thisSourceId = context.sourceId;
-    int previousMatchEnd = 0;
-    String lineMacro = "";
-    List<String> sourceList = Lists.newArrayList();
-    Matcher matcher = REGEX_MOJ_IMPORT.matcher(source);
-    while (matcher.find()) {
-      if (isDirectiveDisabled(source, matcher, previousMatchEnd))
-        continue; 
-      String path = matcher.group(2);
-      boolean isRelative = (path != null);
-      if (!isRelative)
-        path = matcher.group(3); 
-      if (path == null)
-        continue; 
-      String sourceBeforeImport = source.substring(previousMatchEnd, matcher.start(1));
-      String importPath = parentPath + parentPath;
-      String contents = applyImport(isRelative, importPath);
-      if (!Strings.isNullOrEmpty(contents)) {
-        if (!StringUtil.endsWithNewLine(contents))
-          contents = contents + contents; 
-        int importSourceId = ++context.sourceId;
-        List<String> importedSources = processImports(contents, context, isRelative ? FileUtil.getFullResourcePath(importPath) : "");
-        importedSources.set(0, String.format(Locale.ROOT, "#line %d %d\n%s", 0, importSourceId, processVersions(importedSources.get(0), context)));
-        if (!StringUtil.isBlank(sourceBeforeImport))
-          sourceList.add(sourceBeforeImport); 
-        sourceList.addAll(importedSources);
+   private static final String C_COMMENT = "/\\*(?:[^*]|\\*+[^*/])*\\*+/";
+   private static final String LINE_COMMENT = "//[^\\v]*";
+   private static final Pattern REGEX_MOJ_IMPORT = Pattern.compile(
+      "(#(?:/\\*(?:[^*]|\\*+[^*/])*\\*+/|\\h)*moj_import(?:/\\*(?:[^*]|\\*+[^*/])*\\*+/|\\h)*(?:\"(.*)\"|<(.*)>))"
+   );
+   private static final Pattern REGEX_VERSION = Pattern.compile("(#(?:/\\*(?:[^*]|\\*+[^*/])*\\*+/|\\h)*version(?:/\\*(?:[^*]|\\*+[^*/])*\\*+/|\\h)*(\\d+))\\b");
+   private static final Pattern REGEX_ENDS_WITH_WHITESPACE = Pattern.compile("(?:^|\\v)(?:\\s|/\\*(?:[^*]|\\*+[^*/])*\\*+/|(//[^\\v]*))*\\z");
+
+   public List<String> process(final String source) {
+      GlslPreprocessor.Context context = new GlslPreprocessor.Context();
+      List<String> sourceList = this.processImports(source, context, "");
+      sourceList.set(0, this.setVersion(sourceList.get(0), context.glslVersion));
+      return sourceList;
+   }
+
+   private List<String> processImports(final String source, final GlslPreprocessor.Context context, final String parentPath) {
+      int thisSourceId = context.sourceId;
+      int previousMatchEnd = 0;
+      String lineMacro = "";
+      List<String> sourceList = Lists.newArrayList();
+      Matcher matcher = REGEX_MOJ_IMPORT.matcher(source);
+
+      while (matcher.find()) {
+         if (!isDirectiveDisabled(source, matcher, previousMatchEnd)) {
+            String path = matcher.group(2);
+            boolean isRelative = path != null;
+            if (!isRelative) {
+               path = matcher.group(3);
+            }
+
+            if (path != null) {
+               String sourceBeforeImport = source.substring(previousMatchEnd, matcher.start(1));
+               String importPath = parentPath + path;
+               String contents = this.applyImport(isRelative, importPath);
+               if (!Strings.isNullOrEmpty(contents)) {
+                  if (!StringUtil.endsWithNewLine(contents)) {
+                     contents = contents + System.lineSeparator();
+                  }
+
+                  context.sourceId++;
+                  int importSourceId = context.sourceId;
+                  List<String> importedSources = this.processImports(contents, context, isRelative ? FileUtil.getFullResourcePath(importPath) : "");
+                  importedSources.set(
+                     0, String.format(Locale.ROOT, "#line %d %d\n%s", 0, importSourceId, this.processVersions(importedSources.get(0), context))
+                  );
+                  if (!StringUtil.isBlank(sourceBeforeImport)) {
+                     sourceList.add(sourceBeforeImport);
+                  }
+
+                  sourceList.addAll(importedSources);
+               } else {
+                  String disabledImport = isRelative
+                     ? String.format(Locale.ROOT, "/*#moj_import \"%s\"*/", path)
+                     : String.format(Locale.ROOT, "/*#moj_import <%s>*/", path);
+                  sourceList.add(lineMacro + sourceBeforeImport + disabledImport);
+               }
+
+               int lineCount = StringUtil.lineCount(source.substring(0, matcher.end(1)));
+               lineMacro = String.format(Locale.ROOT, "#line %d %d", lineCount, thisSourceId);
+               previousMatchEnd = matcher.end(1);
+            }
+         }
+      }
+
+      String remaining = source.substring(previousMatchEnd);
+      if (!StringUtil.isBlank(remaining)) {
+         sourceList.add(lineMacro + remaining);
+      }
+
+      return sourceList;
+   }
+
+   private String processVersions(final String source, final GlslPreprocessor.Context context) {
+      Matcher matcher = REGEX_VERSION.matcher(source);
+      if (matcher.find() && isDirectiveEnabled(source, matcher)) {
+         context.glslVersion = Math.max(context.glslVersion, Integer.parseInt(matcher.group(2)));
+         return source.substring(0, matcher.start(1)) + "/*" + source.substring(matcher.start(1), matcher.end(1)) + "*/" + source.substring(matcher.end(1));
       } else {
-        String disabledImport = isRelative ? String.format(Locale.ROOT, "/*#moj_import \"%s\"*/", path) : String.format(Locale.ROOT, "/*#moj_import <%s>*/", path);
-        sourceList.add(lineMacro + lineMacro + sourceBeforeImport);
-      } 
-      int lineCount = StringUtil.lineCount(source.substring(0, matcher.end(1)));
-      lineMacro = String.format(Locale.ROOT, "#line %d %d", lineCount, thisSourceId);
-      previousMatchEnd = matcher.end(1);
-    } 
-    String remaining = source.substring(previousMatchEnd);
-    if (!StringUtil.isBlank(remaining))
-      sourceList.add(lineMacro + lineMacro); 
-    return sourceList;
-  }
-  
-  private String processVersions(String source, Context context) {
-    Matcher matcher = REGEX_VERSION.matcher(source);
-    if (matcher.find() && isDirectiveEnabled(source, matcher)) {
-      context.glslVersion = Math.max(context.glslVersion, Integer.parseInt(matcher.group(2)));
-      return source.substring(0, matcher.start(1)) + "/*" + source.substring(0, matcher.start(1)) + "*/" + 
-        
-        source.substring(matcher.start(1), matcher.end(1));
-    } 
-    return source;
-  }
-  
-  private String setVersion(String source, int version) {
-    Matcher matcher = REGEX_VERSION.matcher(source);
-    if (matcher.find() && isDirectiveEnabled(source, matcher))
-      return source.substring(0, matcher.start(2)) + source.substring(0, matcher.start(2)) + 
-        Math.max(version, Integer.parseInt(matcher.group(2))); 
-    return source;
-  }
-  
-  private static boolean isDirectiveEnabled(String source, Matcher matcher) {
-    return !isDirectiveDisabled(source, matcher, 0);
-  }
-  
-  private static boolean isDirectiveDisabled(String source, Matcher matcher, int start) {
-    int checkLength = matcher.start() - start;
-    if (checkLength == 0)
-      return false; 
-    Matcher preceedingWhiteSpace = REGEX_ENDS_WITH_WHITESPACE.matcher(source.substring(start, matcher.start()));
-    if (!preceedingWhiteSpace.find())
-      return true; 
-    int lineCommentEnd = preceedingWhiteSpace.end(1);
-    return (lineCommentEnd == matcher.start());
-  }
-  
-  public abstract String applyImport(boolean paramBoolean, String paramString);
-  
-  public static String injectDefines(String source, ShaderDefines defines) {
-    if (defines.isEmpty())
-      return source; 
-    int versionLineEnd = source.indexOf('\n');
-    int injectIndex = versionLineEnd + 1;
-    return source.substring(0, injectIndex) + source.substring(0, injectIndex) + "#line 1 0\n" + 
-      defines.asSourceDirectives();
-  }
-  
-  private static final class Context {
-    private int glslVersion;
-    
-    private int sourceId;
-  }
+         return source;
+      }
+   }
+
+   private String setVersion(final String source, final int version) {
+      Matcher matcher = REGEX_VERSION.matcher(source);
+      return matcher.find() && isDirectiveEnabled(source, matcher)
+         ? source.substring(0, matcher.start(2)) + Math.max(version, Integer.parseInt(matcher.group(2))) + source.substring(matcher.end(2))
+         : source;
+   }
+
+   private static boolean isDirectiveEnabled(final String source, final Matcher matcher) {
+      return !isDirectiveDisabled(source, matcher, 0);
+   }
+
+   private static boolean isDirectiveDisabled(final String source, final Matcher matcher, final int start) {
+      int checkLength = matcher.start() - start;
+      if (checkLength == 0) {
+         return false;
+      }
+
+      Matcher preceedingWhiteSpace = REGEX_ENDS_WITH_WHITESPACE.matcher(source.substring(start, matcher.start()));
+      if (!preceedingWhiteSpace.find()) {
+         return true;
+      }
+
+      int lineCommentEnd = preceedingWhiteSpace.end(1);
+      return lineCommentEnd == matcher.start();
+   }
+
+   public abstract @Nullable String applyImport(boolean isRelative, String path);
+
+   public static String injectDefines(final String source, final ShaderDefines defines) {
+      if (defines.isEmpty()) {
+         return source;
+      }
+
+      int versionLineEnd = source.indexOf(10);
+      int injectIndex = versionLineEnd + 1;
+      return source.substring(0, injectIndex) + defines.asSourceDirectives() + "#line 1 0\n" + source.substring(injectIndex);
+   }
+
+   private static final class Context {
+      private int glslVersion;
+      private int sourceId;
+   }
 }

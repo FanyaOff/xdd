@@ -14,97 +14,124 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SpeleothemThickness;
 
 public class SpeleothemUtils {
-  protected static double getSpeleothemHeight(double xzDistanceFromCenter, double speleothemRadius, double scale, double bluntness) {
-    if (xzDistanceFromCenter < bluntness)
-      xzDistanceFromCenter = bluntness; 
-    double cutoff = 0.384D;
-    double r = xzDistanceFromCenter / speleothemRadius * 0.384D;
-    double part1 = 0.75D * Math.pow(r, 1.3333333333333333D);
-    double part2 = Math.pow(r, 0.6666666666666666D);
-    double part3 = 0.3333333333333333D * Math.log(r);
-    double heightRelativeToMaxRadius = scale * (part1 - part2 - part3);
-    heightRelativeToMaxRadius = Math.max(heightRelativeToMaxRadius, 0.0D);
-    return heightRelativeToMaxRadius / 0.384D * speleothemRadius;
-  }
-  
-  protected static boolean isCircleMostlyEmbeddedInStone(WorldGenLevel level, BlockPos center, int xzRadius) {
-    if (isEmptyOrWaterOrLava(level, center))
-      return false; 
-    float arcLength = 6.0F;
-    float angleIncrement = 6.0F / (float)xzRadius;
-    for (float angle = 0.0F; angle < 6.2831855F; angle += angleIncrement) {
-      int dx = (int)(Mth.cos((double)angle) * (float)xzRadius);
-      int dz = (int)(Mth.sin((double)angle) * (float)xzRadius);
-      if (isEmptyOrWaterOrLava(level, center.offset(dx, 0, dz)))
-        return false; 
-    } 
-    return true;
-  }
-  
-  protected static boolean isEmptyOrWater(LevelAccessor level, BlockPos pos) {
-    return level.isStateAtPosition(pos, SpeleothemUtils::isEmptyOrWater);
-  }
-  
-  protected static boolean isEmptyOrWaterOrLava(LevelAccessor level, BlockPos pos) {
-    return level.isStateAtPosition(pos, SpeleothemUtils::isEmptyOrWaterOrLava);
-  }
-  
-  protected static void buildBaseToTipColumn(Direction direction, int totalLength, boolean mergedTip, Consumer<BlockState> consumer, Block pointedBlock) {
-    if (totalLength >= 3) {
-      consumer.accept(createPointedBlock(direction, SpeleothemThickness.BASE, pointedBlock));
-      for (int i = 0; i < totalLength - 3; i++)
-        consumer.accept(createPointedBlock(direction, SpeleothemThickness.MIDDLE, pointedBlock)); 
-    } 
-    if (totalLength >= 2)
-      consumer.accept(createPointedBlock(direction, SpeleothemThickness.FRUSTUM, pointedBlock)); 
-    if (totalLength >= 1)
-      consumer.accept(createPointedBlock(direction, mergedTip ? SpeleothemThickness.TIP_MERGE : SpeleothemThickness.TIP, pointedBlock)); 
-  }
-  
-  protected static void growSpeleothem(LevelAccessor level, BlockPos startPos, Direction tipDirection, int height, boolean mergedTip, Block baseBlock, Block pointedBlock, HolderSet<Block> replaceableBlocks) {
-    if (!isBase(level.getBlockState(startPos.relative(tipDirection.getOpposite())), baseBlock, replaceableBlocks))
-      return; 
-    BlockPos.MutableBlockPos pos = startPos.mutable();
-    buildBaseToTipColumn(tipDirection, height, mergedTip, state -> {
-          if (state.is(pointedBlock))
-            state = state.setValue(PointedDripstoneBlock.WATERLOGGED, Boolean.valueOf(level.isWaterAt(pos))); 
-          level.setBlock(pos, state, 2);
-          pos.move(tipDirection);
-        }, pointedBlock);
-  }
-  
-  protected static boolean placeBaseBlockIfPossible(LevelAccessor level, BlockPos pos, Block baseBlock, HolderSet<Block> replaceableBlocks) {
-    BlockState state = level.getBlockState(pos);
-    if (state.is(replaceableBlocks)) {
-      level.setBlock(pos, baseBlock.defaultBlockState(), 2);
+   protected static double getSpeleothemHeight(double xzDistanceFromCenter, final double speleothemRadius, final double scale, final double bluntness) {
+      if (xzDistanceFromCenter < bluntness) {
+         xzDistanceFromCenter = bluntness;
+      }
+
+      double cutoff = 0.384;
+      double r = xzDistanceFromCenter / speleothemRadius * 0.384;
+      double part1 = 0.75 * Math.pow(r, 1.3333333333333333);
+      double part2 = Math.pow(r, 0.6666666666666666);
+      double part3 = 0.3333333333333333 * Math.log(r);
+      double heightRelativeToMaxRadius = scale * (part1 - part2 - part3);
+      heightRelativeToMaxRadius = Math.max(heightRelativeToMaxRadius, 0.0);
+      return heightRelativeToMaxRadius / 0.384 * speleothemRadius;
+   }
+
+   protected static boolean isCircleMostlyEmbeddedInStone(final WorldGenLevel level, final BlockPos center, final int xzRadius) {
+      if (isEmptyOrWaterOrLava(level, center)) {
+         return false;
+      }
+
+      float arcLength = 6.0F;
+      float angleIncrement = 6.0F / xzRadius;
+
+      for (float angle = 0.0F; angle < (float) (Math.PI * 2); angle += angleIncrement) {
+         int dx = (int)(Mth.cos(angle) * xzRadius);
+         int dz = (int)(Mth.sin(angle) * xzRadius);
+         if (isEmptyOrWaterOrLava(level, center.offset(dx, 0, dz))) {
+            return false;
+         }
+      }
+
       return true;
-    } 
-    return false;
-  }
-  
-  private static BlockState createPointedBlock(Direction direction, SpeleothemThickness thickness, Block pointedBlock) {
-    return pointedBlock.defaultBlockState()
-      .setValue(PointedDripstoneBlock.TIP_DIRECTION, direction)
-      .setValue(PointedDripstoneBlock.THICKNESS, thickness);
-  }
-  
-  public static boolean isBaseOrLava(BlockState state, Block baseBlock, HolderSet<Block> replaceableBlocks) {
-    return (isBase(state, baseBlock, replaceableBlocks) || state.is(Blocks.LAVA));
-  }
-  
-  public static boolean isBase(BlockState state, Block baseBlock, HolderSet<Block> replaceableBlocks) {
-    return (state.is(baseBlock) || state.is(replaceableBlocks));
-  }
-  
-  public static boolean isEmptyOrWater(BlockState state) {
-    return (state.isAir() || state.is(Blocks.WATER));
-  }
-  
-  public static boolean isNeitherEmptyNorWater(BlockState state) {
-    return (!state.isAir() && !state.is(Blocks.WATER));
-  }
-  
-  public static boolean isEmptyOrWaterOrLava(BlockState state) {
-    return (state.isAir() || state.is(Blocks.WATER) || state.is(Blocks.LAVA));
-  }
+   }
+
+   protected static boolean isEmptyOrWater(final LevelAccessor level, final BlockPos pos) {
+      return level.isStateAtPosition(pos, SpeleothemUtils::isEmptyOrWater);
+   }
+
+   protected static boolean isEmptyOrWaterOrLava(final LevelAccessor level, final BlockPos pos) {
+      return level.isStateAtPosition(pos, SpeleothemUtils::isEmptyOrWaterOrLava);
+   }
+
+   protected static void buildBaseToTipColumn(
+      final Direction direction, final int totalLength, final boolean mergedTip, final Consumer<BlockState> consumer, final Block pointedBlock
+   ) {
+      if (totalLength >= 3) {
+         consumer.accept(createPointedBlock(direction, SpeleothemThickness.BASE, pointedBlock));
+
+         for (int i = 0; i < totalLength - 3; i++) {
+            consumer.accept(createPointedBlock(direction, SpeleothemThickness.MIDDLE, pointedBlock));
+         }
+      }
+
+      if (totalLength >= 2) {
+         consumer.accept(createPointedBlock(direction, SpeleothemThickness.FRUSTUM, pointedBlock));
+      }
+
+      if (totalLength >= 1) {
+         consumer.accept(createPointedBlock(direction, mergedTip ? SpeleothemThickness.TIP_MERGE : SpeleothemThickness.TIP, pointedBlock));
+      }
+   }
+
+   protected static void growSpeleothem(
+      final LevelAccessor level,
+      final BlockPos startPos,
+      final Direction tipDirection,
+      final int height,
+      final boolean mergedTip,
+      final Block baseBlock,
+      final Block pointedBlock,
+      final HolderSet<Block> replaceableBlocks
+   ) {
+      if (isBase(level.getBlockState(startPos.relative(tipDirection.getOpposite())), baseBlock, replaceableBlocks)) {
+         BlockPos.MutableBlockPos pos = startPos.mutable();
+         buildBaseToTipColumn(tipDirection, height, mergedTip, state -> {
+            if (state.is(pointedBlock)) {
+               state = state.setValue(PointedDripstoneBlock.WATERLOGGED, level.isWaterAt(pos));
+            }
+
+            level.setBlock(pos, state, 2);
+            pos.move(tipDirection);
+         }, pointedBlock);
+      }
+   }
+
+   protected static boolean placeBaseBlockIfPossible(
+      final LevelAccessor level, final BlockPos pos, final Block baseBlock, final HolderSet<Block> replaceableBlocks
+   ) {
+      BlockState state = level.getBlockState(pos);
+      if (state.is(replaceableBlocks)) {
+         level.setBlock(pos, baseBlock.defaultBlockState(), 2);
+         return true;
+      } else {
+         return false;
+      }
+   }
+
+   private static BlockState createPointedBlock(final Direction direction, final SpeleothemThickness thickness, final Block pointedBlock) {
+      return pointedBlock.defaultBlockState().setValue(PointedDripstoneBlock.TIP_DIRECTION, direction).setValue(PointedDripstoneBlock.THICKNESS, thickness);
+   }
+
+   public static boolean isBaseOrLava(final BlockState state, final Block baseBlock, final HolderSet<Block> replaceableBlocks) {
+      return isBase(state, baseBlock, replaceableBlocks) || state.is(Blocks.LAVA);
+   }
+
+   public static boolean isBase(final BlockState state, final Block baseBlock, final HolderSet<Block> replaceableBlocks) {
+      return state.is(baseBlock) || state.is(replaceableBlocks);
+   }
+
+   public static boolean isEmptyOrWater(final BlockState state) {
+      return state.isAir() || state.is(Blocks.WATER);
+   }
+
+   public static boolean isNeitherEmptyNorWater(final BlockState state) {
+      return !state.isAir() && !state.is(Blocks.WATER);
+   }
+
+   public static boolean isEmptyOrWaterOrLava(final BlockState state) {
+      return state.isAir() || state.is(Blocks.WATER) || state.is(Blocks.LAVA);
+   }
 }

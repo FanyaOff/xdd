@@ -13,34 +13,44 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
+import org.jspecify.annotations.Nullable;
 
 public interface SimpleWaterloggedBlock extends BucketPickup, LiquidBlockContainer {
-  default boolean canPlaceLiquid(LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, Fluid type) {
-    return (type == Fluids.WATER);
-  }
-  
-  default boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluidState) {
-    if (!((Boolean)state.getValue(BlockStateProperties.WATERLOGGED)) && fluidState.is(Fluids.WATER)) {
-      if (!level.isClientSide()) {
-        level.setBlock(pos, state.setValue(BlockStateProperties.WATERLOGGED, Boolean.valueOf(true)), 3);
-        level.scheduleTick(pos, fluidState.getType(), fluidState.getType().getTickDelay(level));
-      } 
-      return true;
-    } 
-    return false;
-  }
-  
-  default ItemStack pickupBlock(LivingEntity user, LevelAccessor level, BlockPos pos, BlockState state) {
-    if ((Boolean)state.getValue(BlockStateProperties.WATERLOGGED)) {
-      level.setBlock(pos, state.setValue(BlockStateProperties.WATERLOGGED, Boolean.valueOf(false)), 3);
-      if (!state.canSurvive(level, pos))
-        level.destroyBlock(pos, true); 
-      return new ItemStack(Items.WATER_BUCKET);
-    } 
-    return ItemStack.EMPTY;
-  }
-  
-  default Optional<SoundEvent> getPickupSound() {
-    return Fluids.WATER.getPickupSound();
-  }
+   @Override
+   default boolean canPlaceLiquid(final @Nullable LivingEntity user, final BlockGetter level, final BlockPos pos, final BlockState state, final Fluid type) {
+      return type == Fluids.WATER;
+   }
+
+   @Override
+   default boolean placeLiquid(final LevelAccessor level, final BlockPos pos, final BlockState state, final FluidState fluidState) {
+      if (!state.getValue(BlockStateProperties.WATERLOGGED) && fluidState.is(Fluids.WATER)) {
+         if (!level.isClientSide()) {
+            level.setBlock(pos, state.setValue(BlockStateProperties.WATERLOGGED, true), 3);
+            level.scheduleTick(pos, fluidState.getType(), fluidState.getType().getTickDelay(level));
+         }
+
+         return true;
+      } else {
+         return false;
+      }
+   }
+
+   @Override
+   default ItemStack pickupBlock(final @Nullable LivingEntity user, final LevelAccessor level, final BlockPos pos, final BlockState state) {
+      if (state.getValue(BlockStateProperties.WATERLOGGED)) {
+         level.setBlock(pos, state.setValue(BlockStateProperties.WATERLOGGED, false), 3);
+         if (!state.canSurvive(level, pos)) {
+            level.destroyBlock(pos, true);
+         }
+
+         return new ItemStack(Items.WATER_BUCKET);
+      } else {
+         return ItemStack.EMPTY;
+      }
+   }
+
+   @Override
+   default Optional<SoundEvent> getPickupSound() {
+      return Fluids.WATER.getPickupSound();
+   }
 }

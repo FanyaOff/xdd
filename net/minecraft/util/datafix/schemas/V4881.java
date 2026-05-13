@@ -6,19 +6,19 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 public class V4881 extends NamespacedSchema {
-  public V4881(int versionKey, Schema parent) {
-    super(versionKey, parent);
-  }
-  
-  public Map<String, Supplier<TypeTemplate>> registerEntities(Schema schema) {
-    Map<String, Supplier<TypeTemplate>> map = super.registerEntities(schema);
-    schema.registerSimple(map, "minecraft:sulfur_cube");
-    return map;
-  }
-  
-  public Map<String, Supplier<TypeTemplate>> registerBlockEntities(Schema schema) {
-    Map<String, Supplier<TypeTemplate>> map = super.registerBlockEntities(schema);
-    schema.registerSimple(map, "minecraft:potent_sulfur");
-    return map;
-  }
+   public V4881(final int versionKey, final Schema parent) {
+      super(versionKey, parent);
+   }
+
+   public Map<String, Supplier<TypeTemplate>> registerEntities(final Schema schema) {
+      Map<String, Supplier<TypeTemplate>> map = super.registerEntities(schema);
+      schema.registerSimple(map, "minecraft:sulfur_cube");
+      return map;
+   }
+
+   public Map<String, Supplier<TypeTemplate>> registerBlockEntities(final Schema schema) {
+      Map<String, Supplier<TypeTemplate>> map = super.registerBlockEntities(schema);
+      schema.registerSimple(map, "minecraft:potent_sulfur");
+      return map;
+   }
 }

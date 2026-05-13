@@ -5,29 +5,29 @@ import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.block.state.BlockState;
 
 public interface HangingSignBlock {
-  Attachment attachmentPoint(BlockState paramBlockState);
-  
-  static Attachment getAttachmentPoint(BlockState blockState) {
-    Block block = blockState.getBlock();
-    HangingSignBlock hangingSignBlock = (HangingSignBlock)block;
-    return (block instanceof HangingSignBlock) ? hangingSignBlock.attachmentPoint(blockState) : Attachment.CEILING;
-  }
-  
-  public enum Attachment implements StringRepresentable {
-    WALL("wall"),
-    CEILING("ceiling"),
-    CEILING_MIDDLE("ceiling_middle");
-    
-    public static final Codec<Attachment> CODEC = StringRepresentable.fromEnum(Attachment::values);
-    
-    private final String name;
-    
-    Attachment(String name) {
-      this.name = name;
-    }
-    
-    public String getSerializedName() {
-      return this.name;
-    }
-  }
+   HangingSignBlock.Attachment attachmentPoint(BlockState state);
+
+   static HangingSignBlock.Attachment getAttachmentPoint(final BlockState blockState) {
+      return blockState.getBlock() instanceof HangingSignBlock hangingSignBlock
+         ? hangingSignBlock.attachmentPoint(blockState)
+         : HangingSignBlock.Attachment.CEILING;
+   }
+
+   enum Attachment implements StringRepresentable {
+      WALL("wall"),
+      CEILING("ceiling"),
+      CEILING_MIDDLE("ceiling_middle");
+
+      public static final Codec<HangingSignBlock.Attachment> CODEC = StringRepresentable.fromEnum(HangingSignBlock.Attachment::values);
+      private final String name;
+
+      Attachment(final String name) {
+         this.name = name;
+      }
+
+      @Override
+      public String getSerializedName() {
+         return this.name;
+      }
+   }
 }

@@ -22,48 +22,53 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
 
 public class MinecartChest extends AbstractMinecartContainer {
-  public MinecartChest(EntityType<? extends MinecartChest> type, Level level) {
-    super(type, level);
-  }
-  
-  protected Item getDropItem() {
-    return Items.CHEST_MINECART;
-  }
-  
-  public ItemStack getPickResult() {
-    return new ItemStack(Items.CHEST_MINECART);
-  }
-  
-  public int getContainerSize() {
-    return 27;
-  }
-  
-  public BlockState getDefaultDisplayBlockState() {
-    return Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.NORTH);
-  }
-  
-  public int getDefaultDisplayOffset() {
-    return 8;
-  }
-  
-  public AbstractContainerMenu createMenu(int containerId, Inventory inventory) {
-    return ChestMenu.threeRows(containerId, inventory, this);
-  }
-  
-  public void stopOpen(ContainerUser containerUser) {
-    level().gameEvent(GameEvent.CONTAINER_CLOSE, position(), GameEvent.Context.of(containerUser.getLivingEntity()));
-  }
-  
-  public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
-    InteractionResult result = interactWithContainerVehicle(player);
-    if (result.consumesAction()) {
-      Level level = player.level();
-      if (level instanceof ServerLevel) {
-        ServerLevel serverLevel = (ServerLevel)level;
-        gameEvent(GameEvent.CONTAINER_OPEN, player);
-        PiglinAi.angerNearbyPiglins(serverLevel, player, true);
-      } 
-    } 
-    return result;
-  }
+   public MinecartChest(final EntityType<? extends MinecartChest> type, final Level level) {
+      super(type, level);
+   }
+
+   @Override
+   protected Item getDropItem() {
+      return Items.CHEST_MINECART;
+   }
+
+   @Override
+   public ItemStack getPickResult() {
+      return new ItemStack(Items.CHEST_MINECART);
+   }
+
+   @Override
+   public int getContainerSize() {
+      return 27;
+   }
+
+   @Override
+   public BlockState getDefaultDisplayBlockState() {
+      return Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.NORTH);
+   }
+
+   @Override
+   public int getDefaultDisplayOffset() {
+      return 8;
+   }
+
+   @Override
+   public AbstractContainerMenu createMenu(final int containerId, final Inventory inventory) {
+      return ChestMenu.threeRows(containerId, inventory, this);
+   }
+
+   @Override
+   public void stopOpen(final ContainerUser containerUser) {
+      this.level().gameEvent(GameEvent.CONTAINER_CLOSE, this.position(), GameEvent.Context.of(containerUser.getLivingEntity()));
+   }
+
+   @Override
+   public InteractionResult interact(final Player player, final InteractionHand hand, final Vec3 location) {
+      InteractionResult result = this.interactWithContainerVehicle(player);
+      if (result.consumesAction() && player.level() instanceof ServerLevel serverLevel) {
+         this.gameEvent(GameEvent.CONTAINER_OPEN, player);
+         PiglinAi.angerNearbyPiglins(serverLevel, player, true);
+      }
+
+      return result;
+   }
 }

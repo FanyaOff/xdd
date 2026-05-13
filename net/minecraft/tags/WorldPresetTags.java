@@ -5,11 +5,13 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.levelgen.presets.WorldPreset;
 
 public class WorldPresetTags {
-  public static final TagKey<WorldPreset> NORMAL = create("normal");
-  
-  public static final TagKey<WorldPreset> EXTENDED = create("extended");
-  
-  private static TagKey<WorldPreset> create(String name) {
-    return TagKey.create(Registries.WORLD_PRESET, Identifier.withDefaultNamespace(name));
-  }
+   public static final TagKey<WorldPreset> NORMAL = create("normal");
+   public static final TagKey<WorldPreset> EXTENDED = create("extended");
+
+   private WorldPresetTags() {
+   }
+
+   private static TagKey<WorldPreset> create(final String name) {
+      return TagKey.create(Registries.WORLD_PRESET, Identifier.withDefaultNamespace(name));
+   }
 }

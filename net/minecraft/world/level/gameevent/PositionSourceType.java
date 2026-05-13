@@ -7,15 +7,14 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 
 public interface PositionSourceType<T extends PositionSource> {
-  public static final PositionSourceType<BlockPositionSource> BLOCK = register("block", new BlockPositionSource.Type());
-  
-  public static final PositionSourceType<EntityPositionSource> ENTITY = register("entity", new EntityPositionSource.Type());
-  
-  MapCodec<T> codec();
-  
-  StreamCodec<? super RegistryFriendlyByteBuf, T> streamCodec();
-  
-  static <S extends PositionSourceType<T>, T extends PositionSource> S register(String name, S serializer) {
-    return Registry.<S>register(BuiltInRegistries.POSITION_SOURCE_TYPE, name, serializer);
-  }
+   PositionSourceType<BlockPositionSource> BLOCK = register("block", new BlockPositionSource.Type());
+   PositionSourceType<EntityPositionSource> ENTITY = register("entity", new EntityPositionSource.Type());
+
+   MapCodec<T> codec();
+
+   StreamCodec<? super RegistryFriendlyByteBuf, T> streamCodec();
+
+   static <S extends PositionSourceType<T>, T extends PositionSource> S register(final String name, final S serializer) {
+      return Registry.register(BuiltInRegistries.POSITION_SOURCE_TYPE, name, serializer);
+   }
 }

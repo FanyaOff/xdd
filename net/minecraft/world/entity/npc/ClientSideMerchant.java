@@ -7,59 +7,72 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.trading.Merchant;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
+import org.jspecify.annotations.Nullable;
 
 public class ClientSideMerchant implements Merchant {
-  private final Player source;
-  
-  private MerchantOffers offers = new MerchantOffers();
-  
-  private int xp;
-  
-  public ClientSideMerchant(Player source) {
-    this.source = source;
-  }
-  
-  public Player getTradingPlayer() {
-    return this.source;
-  }
-  
-  public void setTradingPlayer(Player player) {}
-  
-  public MerchantOffers getOffers() {
-    return this.offers;
-  }
-  
-  public void overrideOffers(MerchantOffers offers) {
-    this.offers = offers;
-  }
-  
-  public void notifyTrade(MerchantOffer offer) {
-    offer.increaseUses();
-  }
-  
-  public void notifyTradeUpdated(ItemStack itemStack) {}
-  
-  public boolean isClientSide() {
-    return this.source.level().isClientSide();
-  }
-  
-  public boolean stillValid(Player player) {
-    return (this.source == player);
-  }
-  
-  public int getVillagerXp() {
-    return this.xp;
-  }
-  
-  public void overrideXp(int xp) {
-    this.xp = xp;
-  }
-  
-  public boolean showProgressBar() {
-    return true;
-  }
-  
-  public SoundEvent getNotifyTradeSound() {
-    return SoundEvents.VILLAGER_YES;
-  }
+   private final Player source;
+   private MerchantOffers offers = new MerchantOffers();
+   private int xp;
+
+   public ClientSideMerchant(final Player source) {
+      this.source = source;
+   }
+
+   @Override
+   public Player getTradingPlayer() {
+      return this.source;
+   }
+
+   @Override
+   public void setTradingPlayer(final @Nullable Player player) {
+   }
+
+   @Override
+   public MerchantOffers getOffers() {
+      return this.offers;
+   }
+
+   @Override
+   public void overrideOffers(final MerchantOffers offers) {
+      this.offers = offers;
+   }
+
+   @Override
+   public void notifyTrade(final MerchantOffer offer) {
+      offer.increaseUses();
+   }
+
+   @Override
+   public void notifyTradeUpdated(final ItemStack itemStack) {
+   }
+
+   @Override
+   public boolean isClientSide() {
+      return this.source.level().isClientSide();
+   }
+
+   @Override
+   public boolean stillValid(final Player player) {
+      return this.source == player;
+   }
+
+   @Override
+   public int getVillagerXp() {
+      return this.xp;
+   }
+
+   @Override
+   public void overrideXp(final int xp) {
+      this.xp = xp;
+   }
+
+   @Override
+   public boolean showProgressBar() {
+      return true;
+   }
+
+   @Override
+   public SoundEvent getNotifyTradeSound() {
+      return SoundEvents.VILLAGER_YES;
+   }
 }

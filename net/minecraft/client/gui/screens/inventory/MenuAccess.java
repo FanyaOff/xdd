@@ -1,5 +1,7 @@
 package net.minecraft.client.gui.screens.inventory;
 
-public interface MenuAccess<T extends net.minecraft.world.inventory.AbstractContainerMenu> {
-  T getMenu();
+import net.minecraft.world.inventory.AbstractContainerMenu;
+
+public interface MenuAccess<T extends AbstractContainerMenu> {
+   T getMenu();
 }

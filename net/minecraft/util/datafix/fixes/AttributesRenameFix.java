@@ -7,65 +7,84 @@ import com.mojang.datafixers.TypeRewriteRule;
 import com.mojang.datafixers.Typed;
 import com.mojang.datafixers.schemas.Schema;
 import com.mojang.serialization.Dynamic;
-import java.util.Objects;
 import java.util.function.UnaryOperator;
-import java.util.stream.Stream;
 import net.minecraft.util.datafix.ExtraDataFixUtils;
 
 public class AttributesRenameFix extends DataFix {
-  private final String name;
-  
-  private final UnaryOperator<String> renames;
-  
-  private final boolean oldDataComponentFormat;
-  
-  public AttributesRenameFix(Schema outputSchema, String name, UnaryOperator<String> renames) {
-    this(outputSchema, name, renames, false);
-  }
-  
-  public AttributesRenameFix(Schema outputSchema, String name, UnaryOperator<String> renames, boolean oldDataComponentFormat) {
-    super(outputSchema, false);
-    this.name = name;
-    this.renames = renames;
-    this.oldDataComponentFormat = oldDataComponentFormat;
-  }
-  
-  protected TypeRewriteRule makeRule() {
-    return TypeRewriteRule.seq(
-        fixTypeEverywhereTyped(this.name + " (Components)", getInputSchema().getType(References.DATA_COMPONENTS), this.oldDataComponentFormat ? this::fixDataComponentsOld : this::fixDataComponents), new TypeRewriteRule[] { fixTypeEverywhereTyped(this.name + " (Entity)", getInputSchema().getType(References.ENTITY), this::fixEntity), 
-          fixTypeEverywhereTyped(this.name + " (Player)", getInputSchema().getType(References.PLAYER), this::fixEntity) });
-  }
-  
-  private Typed<?> fixDataComponents(Typed<?> components) {
-    return components.update(DSL.remainderFinder(), componentData -> 
-        componentData.update("minecraft:attribute_modifiers", attributeModifiers -> {
-            Objects.requireNonNull(attributeModifiers);
-            return DataFixUtils.orElse(attributeModifiers.asStreamOpt().result().map(modifierStream -> modifierStream.map(this::fixTypeField)).map(attributeModifiers::createList), attributeModifiers);
-          }));
-  }
-  
-  private Typed<?> fixDataComponentsOld(Typed<?> components) {
-    return components.update(DSL.remainderFinder(), componentData -> 
-        componentData.update("minecraft:attribute_modifiers", attributeModifiers -> 
-          attributeModifiers.update("modifiers", modifiers -> {
-              Objects.requireNonNull(modifiers);
-              return DataFixUtils.orElse(modifiers.asStreamOpt().result().map(modifierStream -> modifierStream.map(this::fixTypeField)).map(modifiers::createList), modifiers);
-            })));
-  }
-  
-  private Typed<?> fixEntity(Typed<?> entity) {
-    return entity.update(DSL.remainderFinder(), tag -> 
-        tag.update("attributes", attributeList -> {
-            Objects.requireNonNull(attributeList);
-            return DataFixUtils.orElse(attributeList.asStreamOpt().result().map(s -> s.map(this::fixIdField)).map(attributeList::createList), attributeList);
-          }));
-  }
-  
-  private Dynamic<?> fixIdField(Dynamic<?> dynamic) {
-    return ExtraDataFixUtils.fixStringField(dynamic, "id", this.renames);
-  }
-  
-  private Dynamic<?> fixTypeField(Dynamic<?> dynamic) {
-    return ExtraDataFixUtils.fixStringField(dynamic, "type", this.renames);
-  }
+   private final String name;
+   private final UnaryOperator<String> renames;
+   private final boolean oldDataComponentFormat;
+
+   public AttributesRenameFix(final Schema outputSchema, final String name, final UnaryOperator<String> renames) {
+      this(outputSchema, name, renames, false);
+   }
+
+   public AttributesRenameFix(final Schema outputSchema, final String name, final UnaryOperator<String> renames, final boolean oldDataComponentFormat) {
+      super(outputSchema, false);
+      this.name = name;
+      this.renames = renames;
+      this.oldDataComponentFormat = oldDataComponentFormat;
+   }
+
+   protected TypeRewriteRule makeRule() {
+      return TypeRewriteRule.seq(
+         this.fixTypeEverywhereTyped(
+            this.name + " (Components)",
+            this.getInputSchema().getType(References.DATA_COMPONENTS),
+            this.oldDataComponentFormat ? this::fixDataComponentsOld : this::fixDataComponents
+         ),
+         new TypeRewriteRule[]{
+            this.fixTypeEverywhereTyped(this.name + " (Entity)", this.getInputSchema().getType(References.ENTITY), this::fixEntity),
+            this.fixTypeEverywhereTyped(this.name + " (Player)", this.getInputSchema().getType(References.PLAYER), this::fixEntity)
+         }
+      );
+   }
+
+   private Typed<?> fixDataComponents(final Typed<?> components) {
+      return components.update(
+         DSL.remainderFinder(),
+         componentData -> componentData.update(
+            "minecraft:attribute_modifiers",
+            attributeModifiers -> (Dynamic)DataFixUtils.orElse(
+               attributeModifiers.asStreamOpt().result().map(modifierStream -> modifierStream.map(this::fixTypeField)).map(attributeModifiers::createList),
+               attributeModifiers
+            )
+         )
+      );
+   }
+
+   private Typed<?> fixDataComponentsOld(final Typed<?> components) {
+      return components.update(
+         DSL.remainderFinder(),
+         componentData -> componentData.update(
+            "minecraft:attribute_modifiers",
+            attributeModifiers -> attributeModifiers.update(
+               "modifiers",
+               modifiers -> (Dynamic)DataFixUtils.orElse(
+                  modifiers.asStreamOpt().result().map(modifierStream -> modifierStream.map(this::fixTypeField)).map(modifiers::createList), modifiers
+               )
+            )
+         )
+      );
+   }
+
+   private Typed<?> fixEntity(final Typed<?> entity) {
+      return entity.update(
+         DSL.remainderFinder(),
+         tag -> tag.update(
+            "attributes",
+            attributeList -> (Dynamic)DataFixUtils.orElse(
+               attributeList.asStreamOpt().result().map(s -> s.map(this::fixIdField)).map(attributeList::createList), attributeList
+            )
+         )
+      );
+   }
+
+   private Dynamic<?> fixIdField(final Dynamic<?> dynamic) {
+      return ExtraDataFixUtils.fixStringField(dynamic, "id", this.renames);
+   }
+
+   private Dynamic<?> fixTypeField(final Dynamic<?> dynamic) {
+      return ExtraDataFixUtils.fixStringField(dynamic, "type", this.renames);
+   }
 }

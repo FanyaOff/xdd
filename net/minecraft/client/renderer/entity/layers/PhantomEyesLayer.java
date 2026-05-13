@@ -8,13 +8,14 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 
 public class PhantomEyesLayer extends EyesLayer<PhantomRenderState, PhantomModel> {
-  private static final RenderType PHANTOM_EYES = RenderTypes.eyes(Identifier.withDefaultNamespace("textures/entity/phantom/phantom_eyes.png"));
-  
-  public PhantomEyesLayer(RenderLayerParent<PhantomRenderState, PhantomModel> renderer) {
-    super(renderer);
-  }
-  
-  public RenderType renderType() {
-    return PHANTOM_EYES;
-  }
+   private static final RenderType PHANTOM_EYES = RenderTypes.eyes(Identifier.withDefaultNamespace("textures/entity/phantom/phantom_eyes.png"));
+
+   public PhantomEyesLayer(final RenderLayerParent<PhantomRenderState, PhantomModel> renderer) {
+      super(renderer);
+   }
+
+   @Override
+   public RenderType renderType() {
+      return PHANTOM_EYES;
+   }
 }

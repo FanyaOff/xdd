@@ -9,33 +9,27 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class PlayerEquipmentFix extends DataFix {
-  public PlayerEquipmentFix(Schema outputSchema) {
-    super(outputSchema, true);
-  }
-  
-  private static final Map<Integer, String> SLOT_TRANSLATIONS = Map.of(
-      Integer.valueOf(100), "feet", 
-      Integer.valueOf(101), "legs", 
-      Integer.valueOf(102), "chest", 
-      Integer.valueOf(103), "head", 
-      Integer.valueOf(-106), "offhand");
-  
-  protected TypeRewriteRule makeRule() {
-    Type<?> oldPlayerType = getInputSchema().getTypeRaw(References.PLAYER);
-    Type<?> newPlayerType = getOutputSchema().getTypeRaw(References.PLAYER);
-    return writeFixAndRead("Player Equipment Fix", oldPlayerType, newPlayerType, tag -> {
-          Map<Dynamic<?>, Dynamic<?>> equipment = new HashMap<>();
-          tag = tag.update("Inventory", inventory -> 
-              inventory.createList(inventory.asStream()
-                .filter(item -> {
-                    int inventorySlot = item.get("Slot").asInt(-1);
-                    String equipmentSlot = SLOT_TRANSLATIONS.get(Integer.valueOf(inventorySlot));
-                    if (equipmentSlot != null)
-                      equipment.put(inventory.createString(equipmentSlot), item.remove("Slot")); 
-                    return (equipmentSlot == null);
-                  })));
-          tag = tag.set("equipment", tag.createMap(equipment));
-          return tag;
-        });
-  }
+   private static final Map<Integer, String> SLOT_TRANSLATIONS = Map.of(100, "feet", 101, "legs", 102, "chest", 103, "head", -106, "offhand");
+
+   public PlayerEquipmentFix(final Schema outputSchema) {
+      super(outputSchema, true);
+   }
+
+   protected TypeRewriteRule makeRule() {
+      Type<?> oldPlayerType = this.getInputSchema().getTypeRaw(References.PLAYER);
+      Type<?> newPlayerType = this.getOutputSchema().getTypeRaw(References.PLAYER);
+      return this.writeFixAndRead("Player Equipment Fix", oldPlayerType, newPlayerType, tag -> {
+         Map<Dynamic<?>, Dynamic<?>> equipment = new HashMap<>();
+         tag = tag.update("Inventory", inventory -> inventory.createList(inventory.asStream().filter(item -> {
+            int inventorySlot = item.get("Slot").asInt(-1);
+            String equipmentSlot = SLOT_TRANSLATIONS.get(inventorySlot);
+            if (equipmentSlot != null) {
+               equipment.put(inventory.createString(equipmentSlot), item.remove("Slot"));
+            }
+
+            return equipmentSlot == null;
+         })));
+         return tag.set("equipment", tag.createMap(equipment));
+      });
+   }
 }

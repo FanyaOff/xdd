@@ -4,5 +4,5 @@ import net.minecraft.world.level.biome.Biome;
 
 @FunctionalInterface
 public interface ColorResolver {
-  int getColor(Biome paramBiome, double paramDouble1, double paramDouble2);
+   int getColor(Biome biome, final double x, final double z);
 }

@@ -4,7 +4,7 @@ import net.minecraft.client.gui.font.glyphs.BakedGlyph;
 import net.minecraft.util.RandomSource;
 
 public interface GlyphSource {
-  BakedGlyph getGlyph(int paramInt);
-  
-  BakedGlyph getRandomGlyph(RandomSource paramRandomSource, int paramInt);
+   BakedGlyph getGlyph(int codepoint);
+
+   BakedGlyph getRandomGlyph(RandomSource random, int width);
 }

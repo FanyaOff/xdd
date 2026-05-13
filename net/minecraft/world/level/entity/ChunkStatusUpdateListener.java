@@ -5,5 +5,5 @@ import net.minecraft.world.level.ChunkPos;
 
 @FunctionalInterface
 public interface ChunkStatusUpdateListener {
-  void onChunkStatusChange(ChunkPos paramChunkPos, FullChunkStatus paramFullChunkStatus);
+   void onChunkStatusChange(ChunkPos pos, FullChunkStatus chunkStatus);
 }

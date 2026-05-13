@@ -18,55 +18,61 @@ import net.minecraft.util.Unit;
 import org.slf4j.Logger;
 
 public class ReloadableResourceManager implements AutoCloseable, ResourceManager {
-  private static final Logger LOGGER = LogUtils.getLogger();
-  
-  private CloseableResourceManager resources;
-  
-  private final List<PreparableReloadListener> listeners = Lists.newArrayList();
-  
-  private final PackType type;
-  
-  public ReloadableResourceManager(PackType type) {
-    this.type = type;
-    this.resources = new MultiPackResourceManager(type, List.of());
-  }
-  
-  public void close() {
-    this.resources.close();
-  }
-  
-  public void registerReloadListener(PreparableReloadListener listener) {
-    this.listeners.add(listener);
-  }
-  
-  public ReloadInstance createReload(Executor backgroundExecutor, Executor mainThreadExecutor, CompletableFuture<Unit> initialTask, List<PackResources> resourcePacks) {
-    LOGGER.info("Reloading ResourceManager: {}", LogUtils.defer(() -> resourcePacks.stream().map(PackResources::packId).collect(Collectors.joining(", "))));
-    this.resources.close();
-    this.resources = new MultiPackResourceManager(this.type, resourcePacks);
-    return SimpleReloadInstance.create(this.resources, this.listeners, backgroundExecutor, mainThreadExecutor, initialTask, LOGGER.isDebugEnabled());
-  }
-  
-  public Optional<Resource> getResource(Identifier location) {
-    return this.resources.getResource(location);
-  }
-  
-  public Set<String> getNamespaces() {
-    return this.resources.getNamespaces();
-  }
-  
-  public List<Resource> getResourceStack(Identifier location) {
-    return this.resources.getResourceStack(location);
-  }
-  
-  public Map<Identifier, Resource> listResources(String directory, Predicate<Identifier> filenameFilter) {
-    return this.resources.listResources(directory, filenameFilter);
-  }
-  
-  public Map<Identifier, List<Resource>> listResourceStacks(String directory, Predicate<Identifier> filter) {
-    return this.resources.listResourceStacks(directory, filter);
-  }
-  
-  public Stream<PackResources> listPacks() {
-    return this.resources.listPacks();
-  }
+   private static final Logger LOGGER = LogUtils.getLogger();
+   private CloseableResourceManager resources;
+   private final List<PreparableReloadListener> listeners = Lists.newArrayList();
+   private final PackType type;
+
+   public ReloadableResourceManager(final PackType type) {
+      this.type = type;
+      this.resources = new MultiPackResourceManager(type, List.of());
+   }
+
+   @Override
+   public void close() {
+      this.resources.close();
+   }
+
+   public void registerReloadListener(final PreparableReloadListener listener) {
+      this.listeners.add(listener);
+   }
+
+   public ReloadInstance createReload(
+      final Executor backgroundExecutor, final Executor mainThreadExecutor, final CompletableFuture<Unit> initialTask, final List<PackResources> resourcePacks
+   ) {
+      LOGGER.info("Reloading ResourceManager: {}", LogUtils.defer(() -> resourcePacks.stream().map(PackResources::packId).collect(Collectors.joining(", "))));
+      this.resources.close();
+      this.resources = new MultiPackResourceManager(this.type, resourcePacks);
+      return SimpleReloadInstance.create(this.resources, this.listeners, backgroundExecutor, mainThreadExecutor, initialTask, LOGGER.isDebugEnabled());
+   }
+
+   @Override
+   public Optional<Resource> getResource(final Identifier location) {
+      return this.resources.getResource(location);
+   }
+
+   @Override
+   public Set<String> getNamespaces() {
+      return this.resources.getNamespaces();
+   }
+
+   @Override
+   public List<Resource> getResourceStack(final Identifier location) {
+      return this.resources.getResourceStack(location);
+   }
+
+   @Override
+   public Map<Identifier, Resource> listResources(final String directory, final Predicate<Identifier> filenameFilter) {
+      return this.resources.listResources(directory, filenameFilter);
+   }
+
+   @Override
+   public Map<Identifier, List<Resource>> listResourceStacks(final String directory, final Predicate<Identifier> filter) {
+      return this.resources.listResourceStacks(directory, filter);
+   }
+
+   @Override
+   public Stream<PackResources> listPacks() {
+      return this.resources.listPacks();
+   }
 }

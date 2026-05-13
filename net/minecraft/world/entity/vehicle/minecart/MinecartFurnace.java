@@ -23,121 +23,138 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 public class MinecartFurnace extends AbstractMinecart {
-  private static final EntityDataAccessor<Boolean> DATA_ID_FUEL = SynchedEntityData.defineId(MinecartFurnace.class, EntityDataSerializers.BOOLEAN);
-  
-  private static final int FUEL_TICKS_PER_ITEM = 3600;
-  
-  private static final int MAX_FUEL_TICKS = 32000;
-  
-  private static final short DEFAULT_FUEL = 0;
-  
-  private static final Vec3 DEFAULT_PUSH = Vec3.ZERO;
-  
-  private int fuel = 0;
-  
-  public Vec3 push = DEFAULT_PUSH;
-  
-  public MinecartFurnace(EntityType<? extends MinecartFurnace> type, Level level) {
-    super(type, level);
-  }
-  
-  public boolean isFurnace() {
-    return true;
-  }
-  
-  protected void defineSynchedData(SynchedEntityData.Builder entityData) {
-    super.defineSynchedData(entityData);
-    entityData.define(DATA_ID_FUEL, Boolean.valueOf(false));
-  }
-  
-  public void tick() {
-    super.tick();
-    if (!level().isClientSide()) {
-      if (this.fuel > 0)
-        this.fuel--; 
-      if (this.fuel <= 0)
-        this.push = Vec3.ZERO; 
-      setHasFuel((this.fuel > 0));
-    } 
-    if (hasFuel() && this.random.nextInt(4) == 0)
-      level().addParticle(ParticleTypes.LARGE_SMOKE, getX(), getY() + 0.8D, getZ(), 0.0D, 0.0D, 0.0D); 
-  }
-  
-  protected double getMaxSpeed(ServerLevel level) {
-    return isInWater() ? (super.getMaxSpeed(level) * 0.75D) : (super.getMaxSpeed(level) * 0.5D);
-  }
-  
-  protected Item getDropItem() {
-    return Items.FURNACE_MINECART;
-  }
-  
-  public ItemStack getPickResult() {
-    return new ItemStack(Items.FURNACE_MINECART);
-  }
-  
-  protected Vec3 applyNaturalSlowdown(Vec3 deltaMovement) {
-    Vec3 newDeltaMovement;
-    if (this.push.lengthSqr() > 1.0E-7D) {
-      this.push = calculateNewPushAlong(deltaMovement);
-      newDeltaMovement = deltaMovement.multiply(0.8D, 0.0D, 0.8D).add(this.push);
-      if (isInWater())
-        newDeltaMovement = newDeltaMovement.scale(0.1D); 
-    } else {
-      newDeltaMovement = deltaMovement.multiply(0.98D, 0.0D, 0.98D);
-    } 
-    return super.applyNaturalSlowdown(newDeltaMovement);
-  }
-  
-  private Vec3 calculateNewPushAlong(Vec3 deltaMovement) {
-    double epsilonPushCheck = 1.0E-4D;
-    double epsilonMovementCheck = 0.001D;
-    if (this.push.horizontalDistanceSqr() > 1.0E-4D && deltaMovement.horizontalDistanceSqr() > 0.001D)
-      return this.push.projectedOn(deltaMovement).normalize().scale(this.push.length()); 
-    return this.push;
-  }
-  
-  public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
-    ItemStack itemStack = player.getItemInHand(hand);
-    if (addFuel(player.position(), itemStack))
-      itemStack.consume(1, player); 
-    return InteractionResult.SUCCESS;
-  }
-  
-  public boolean addFuel(Vec3 interactingPos, ItemStack itemStack) {
-    if (itemStack.is(ItemTags.FURNACE_MINECART_FUEL) && this.fuel + 3600 <= 32000) {
-      this.fuel += 3600;
-    } else {
-      return false;
-    } 
-    if (this.fuel > 0)
-      this.push = position().subtract(interactingPos).horizontal(); 
-    return true;
-  }
-  
-  protected void addAdditionalSaveData(ValueOutput output) {
-    super.addAdditionalSaveData(output);
-    output.putDouble("PushX", this.push.x);
-    output.putDouble("PushZ", this.push.z);
-    output.putShort("Fuel", (short)this.fuel);
-  }
-  
-  protected void readAdditionalSaveData(ValueInput input) {
-    super.readAdditionalSaveData(input);
-    double xPush = input.getDoubleOr("PushX", DEFAULT_PUSH.x);
-    double zPush = input.getDoubleOr("PushZ", DEFAULT_PUSH.z);
-    this.push = new Vec3(xPush, 0.0D, zPush);
-    this.fuel = input.getShortOr("Fuel", (short)0);
-  }
-  
-  protected boolean hasFuel() {
-    return this.entityData.get(DATA_ID_FUEL);
-  }
-  
-  protected void setHasFuel(boolean fuel) {
-    this.entityData.set(DATA_ID_FUEL, Boolean.valueOf(fuel));
-  }
-  
-  public BlockState getDefaultDisplayBlockState() {
-    return Blocks.FURNACE.defaultBlockState().setValue(FurnaceBlock.FACING, Direction.NORTH).setValue(FurnaceBlock.LIT, Boolean.valueOf(hasFuel()));
-  }
+   private static final EntityDataAccessor<Boolean> DATA_ID_FUEL = SynchedEntityData.defineId(MinecartFurnace.class, EntityDataSerializers.BOOLEAN);
+   private static final int FUEL_TICKS_PER_ITEM = 3600;
+   private static final int MAX_FUEL_TICKS = 32000;
+   private static final short DEFAULT_FUEL = 0;
+   private static final Vec3 DEFAULT_PUSH = Vec3.ZERO;
+   private int fuel = 0;
+   public Vec3 push = DEFAULT_PUSH;
+
+   public MinecartFurnace(final EntityType<? extends MinecartFurnace> type, final Level level) {
+      super(type, level);
+   }
+
+   @Override
+   public boolean isFurnace() {
+      return true;
+   }
+
+   @Override
+   protected void defineSynchedData(final SynchedEntityData.Builder entityData) {
+      super.defineSynchedData(entityData);
+      entityData.define(DATA_ID_FUEL, false);
+   }
+
+   @Override
+   public void tick() {
+      super.tick();
+      if (!this.level().isClientSide()) {
+         if (this.fuel > 0) {
+            this.fuel--;
+         }
+
+         if (this.fuel <= 0) {
+            this.push = Vec3.ZERO;
+         }
+
+         this.setHasFuel(this.fuel > 0);
+      }
+
+      if (this.hasFuel() && this.random.nextInt(4) == 0) {
+         this.level().addParticle(ParticleTypes.LARGE_SMOKE, this.getX(), this.getY() + 0.8, this.getZ(), 0.0, 0.0, 0.0);
+      }
+   }
+
+   @Override
+   protected double getMaxSpeed(final ServerLevel level) {
+      return this.isInWater() ? super.getMaxSpeed(level) * 0.75 : super.getMaxSpeed(level) * 0.5;
+   }
+
+   @Override
+   protected Item getDropItem() {
+      return Items.FURNACE_MINECART;
+   }
+
+   @Override
+   public ItemStack getPickResult() {
+      return new ItemStack(Items.FURNACE_MINECART);
+   }
+
+   @Override
+   protected Vec3 applyNaturalSlowdown(final Vec3 deltaMovement) {
+      Vec3 newDeltaMovement;
+      if (this.push.lengthSqr() > 1.0E-7) {
+         this.push = this.calculateNewPushAlong(deltaMovement);
+         newDeltaMovement = deltaMovement.multiply(0.8, 0.0, 0.8).add(this.push);
+         if (this.isInWater()) {
+            newDeltaMovement = newDeltaMovement.scale(0.1);
+         }
+      } else {
+         newDeltaMovement = deltaMovement.multiply(0.98, 0.0, 0.98);
+      }
+
+      return super.applyNaturalSlowdown(newDeltaMovement);
+   }
+
+   private Vec3 calculateNewPushAlong(final Vec3 deltaMovement) {
+      double epsilonPushCheck = 1.0E-4;
+      double epsilonMovementCheck = 0.001;
+      return this.push.horizontalDistanceSqr() > 1.0E-4 && deltaMovement.horizontalDistanceSqr() > 0.001
+         ? this.push.projectedOn(deltaMovement).normalize().scale(this.push.length())
+         : this.push;
+   }
+
+   @Override
+   public InteractionResult interact(final Player player, final InteractionHand hand, final Vec3 location) {
+      ItemStack itemStack = player.getItemInHand(hand);
+      if (this.addFuel(player.position(), itemStack)) {
+         itemStack.consume(1, player);
+      }
+
+      return InteractionResult.SUCCESS;
+   }
+
+   public boolean addFuel(final Vec3 interactingPos, final ItemStack itemStack) {
+      if (itemStack.is(ItemTags.FURNACE_MINECART_FUEL) && this.fuel + 3600 <= 32000) {
+         this.fuel += 3600;
+         if (this.fuel > 0) {
+            this.push = this.position().subtract(interactingPos).horizontal();
+         }
+
+         return true;
+      } else {
+         return false;
+      }
+   }
+
+   @Override
+   protected void addAdditionalSaveData(final ValueOutput output) {
+      super.addAdditionalSaveData(output);
+      output.putDouble("PushX", this.push.x);
+      output.putDouble("PushZ", this.push.z);
+      output.putShort("Fuel", (short)this.fuel);
+   }
+
+   @Override
+   protected void readAdditionalSaveData(final ValueInput input) {
+      super.readAdditionalSaveData(input);
+      double xPush = input.getDoubleOr("PushX", DEFAULT_PUSH.x);
+      double zPush = input.getDoubleOr("PushZ", DEFAULT_PUSH.z);
+      this.push = new Vec3(xPush, 0.0, zPush);
+      this.fuel = input.getShortOr("Fuel", (short)0);
+   }
+
+   protected boolean hasFuel() {
+      return this.entityData.get(DATA_ID_FUEL);
+   }
+
+   protected void setHasFuel(final boolean fuel) {
+      this.entityData.set(DATA_ID_FUEL, fuel);
+   }
+
+   @Override
+   public BlockState getDefaultDisplayBlockState() {
+      return Blocks.FURNACE.defaultBlockState().setValue(FurnaceBlock.FACING, Direction.NORTH).setValue(FurnaceBlock.LIT, this.hasFuel());
+   }
 }

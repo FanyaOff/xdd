@@ -10,29 +10,33 @@ import net.minecraft.util.ARGB;
 import net.minecraft.world.level.GameType;
 
 public class PlayerMenuItem implements SpectatorMenuItem {
-  private final PlayerInfo playerInfo;
-  
-  private final Component name;
-  
-  public PlayerMenuItem(PlayerInfo playerInfo) {
-    this.playerInfo = playerInfo;
-    this.name = Component.literal(playerInfo.getProfile().name());
-  }
-  
-  public void selectItem(SpectatorMenu menu) {
-    if (isEnabled())
-      Minecraft.getInstance().getConnection().send(new ServerboundTeleportToEntityPacket(this.playerInfo.getProfile().id())); 
-  }
-  
-  public Component getName() {
-    return this.name;
-  }
-  
-  public void extractIcon(GuiGraphicsExtractor graphics, float brightness, float alpha) {
-    PlayerFaceExtractor.extractRenderState(graphics, this.playerInfo.getSkin(), 2, 2, 12, ARGB.white(alpha));
-  }
-  
-  public boolean isEnabled() {
-    return (this.playerInfo.getGameMode() != GameType.SPECTATOR);
-  }
+   private final PlayerInfo playerInfo;
+   private final Component name;
+
+   public PlayerMenuItem(final PlayerInfo playerInfo) {
+      this.playerInfo = playerInfo;
+      this.name = Component.literal(playerInfo.getProfile().name());
+   }
+
+   @Override
+   public void selectItem(final SpectatorMenu menu) {
+      if (this.isEnabled()) {
+         Minecraft.getInstance().getConnection().send(new ServerboundTeleportToEntityPacket(this.playerInfo.getProfile().id()));
+      }
+   }
+
+   @Override
+   public Component getName() {
+      return this.name;
+   }
+
+   @Override
+   public void extractIcon(final GuiGraphicsExtractor graphics, final float brightness, final float alpha) {
+      PlayerFaceExtractor.extractRenderState(graphics, this.playerInfo.getSkin(), 2, 2, 12, ARGB.white(alpha));
+   }
+
+   @Override
+   public boolean isEnabled() {
+      return this.playerInfo.getGameMode() != GameType.SPECTATOR;
+   }
 }

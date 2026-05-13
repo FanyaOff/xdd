@@ -1,13 +1,10 @@
 package net.minecraft.world.level.block;
 
 import com.google.common.collect.Maps;
-import com.mojang.datafixers.kinds.App;
-import com.mojang.datafixers.kinds.Applicative;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Map;
 import java.util.function.BiConsumer;
-import java.util.function.BiFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -29,7 +26,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.block.state.properties.WoodType;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.pathfinder.PathComputationType;
@@ -39,152 +35,178 @@ import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jspecify.annotations.Nullable;
 
 public class FenceGateBlock extends HorizontalDirectionalBlock {
-  public static final MapCodec<FenceGateBlock> CODEC = RecordCodecBuilder.mapCodec(i -> i.group((App)
-        WoodType.CODEC.fieldOf("wood_type").forGetter(b -> b.type), 
-        (App)propertiesCodec())
-      .apply((Applicative)i, FenceGateBlock::new));
-  
-  public MapCodec<FenceGateBlock> codec() {
-    return CODEC;
-  }
-  
-  public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
-  
-  public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
-  
-  public static final BooleanProperty IN_WALL = BlockStateProperties.IN_WALL;
-  
-  private static final Map<Direction.Axis, VoxelShape> SHAPES = Shapes.rotateHorizontalAxis(Block.cube(16.0D, 16.0D, 4.0D));
-  
-  private static final Map<Direction.Axis, VoxelShape> SHAPES_WALL = Maps.newEnumMap(Util.mapValues(SHAPES, v -> Shapes.join(v, Block.column(16.0D, 13.0D, 16.0D), BooleanOp.ONLY_FIRST)));
-  
-  private static final Map<Direction.Axis, VoxelShape> SHAPE_COLLISION = Shapes.rotateHorizontalAxis(Block.column(16.0D, 4.0D, 0.0D, 24.0D));
-  
-  private static final Map<Direction.Axis, VoxelShape> SHAPE_SUPPORT = Shapes.rotateHorizontalAxis(Block.column(16.0D, 4.0D, 5.0D, 24.0D));
-  
-  private static final Map<Direction.Axis, VoxelShape> SHAPE_OCCLUSION = Shapes.rotateHorizontalAxis(Shapes.or(
-        Block.box(0.0D, 5.0D, 7.0D, 2.0D, 16.0D, 9.0D), 
-        Block.box(14.0D, 5.0D, 7.0D, 16.0D, 16.0D, 9.0D)));
-  
-  private static final Map<Direction.Axis, VoxelShape> SHAPE_OCCLUSION_WALL = Maps.newEnumMap(Util.mapValues(SHAPE_OCCLUSION, v -> v.move(0.0D, -0.1875D, 0.0D).optimize()));
-  
-  private final WoodType type;
-  
-  public FenceGateBlock(WoodType type, BlockBehaviour.Properties properties) {
-    super(properties.sound(type.soundType()));
-    this.type = type;
-    registerDefaultState(this.stateDefinition.any().setValue(OPEN, Boolean.valueOf(false)).setValue(POWERED, Boolean.valueOf(false)).setValue(IN_WALL, Boolean.valueOf(false)));
-  }
-  
-  protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-    Direction.Axis axis = ((Direction)state.getValue(FACING)).getAxis();
-    return ((Boolean)state.getValue(IN_WALL) ? SHAPES_WALL : SHAPES).get(axis);
-  }
-  
-  protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction directionToNeighbour, BlockPos neighbourPos, BlockState neighbourState, RandomSource random) {
-    Direction.Axis axis = directionToNeighbour.getAxis();
-    if (((Direction)state.getValue(FACING)).getClockWise().getAxis() == axis) {
-      boolean inWall = (isWall(neighbourState) || isWall(level.getBlockState(pos.relative(directionToNeighbour.getOpposite()))));
-      return state.setValue(IN_WALL, Boolean.valueOf(inWall));
-    } 
-    return super.updateShape(state, level, ticks, pos, directionToNeighbour, neighbourPos, neighbourState, random);
-  }
-  
-  protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
-    Direction.Axis axis = ((Direction)state.getValue(FACING)).getAxis();
-    return (Boolean)state.getValue(OPEN) ? Shapes.empty() : SHAPE_SUPPORT.get(axis);
-  }
-  
-  protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-    Direction.Axis axis = ((Direction)state.getValue(FACING)).getAxis();
-    return (Boolean)state.getValue(OPEN) ? Shapes.empty() : SHAPE_COLLISION.get(axis);
-  }
-  
-  protected VoxelShape getOcclusionShape(BlockState state) {
-    Direction.Axis axis = ((Direction)state.getValue(FACING)).getAxis();
-    return ((Boolean)state.getValue(IN_WALL) ? SHAPE_OCCLUSION_WALL : SHAPE_OCCLUSION).get(axis);
-  }
-  
-  protected boolean isPathfindable(BlockState state, PathComputationType type) {
-    switch (type) {
-      case LAND:
-      
-      case WATER:
-      
-      case AIR:
-      
-      default:
-        break;
-    } 
-    return 
+   public static final MapCodec<FenceGateBlock> CODEC = RecordCodecBuilder.mapCodec(
+      i -> i.group(WoodType.CODEC.fieldOf("wood_type").forGetter(b -> b.type), propertiesCodec()).apply(i, FenceGateBlock::new)
+   );
+   public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
+   public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
+   public static final BooleanProperty IN_WALL = BlockStateProperties.IN_WALL;
+   private static final Map<Direction.Axis, VoxelShape> SHAPES = Shapes.rotateHorizontalAxis(Block.cube(16.0, 16.0, 4.0));
+   private static final Map<Direction.Axis, VoxelShape> SHAPES_WALL = Maps.newEnumMap(
+      Util.mapValues(SHAPES, v -> Shapes.join(v, Block.column(16.0, 13.0, 16.0), BooleanOp.ONLY_FIRST))
+   );
+   private static final Map<Direction.Axis, VoxelShape> SHAPE_COLLISION = Shapes.rotateHorizontalAxis(Block.column(16.0, 4.0, 0.0, 24.0));
+   private static final Map<Direction.Axis, VoxelShape> SHAPE_SUPPORT = Shapes.rotateHorizontalAxis(Block.column(16.0, 4.0, 5.0, 24.0));
+   private static final Map<Direction.Axis, VoxelShape> SHAPE_OCCLUSION = Shapes.rotateHorizontalAxis(
+      Shapes.or(Block.box(0.0, 5.0, 7.0, 2.0, 16.0, 9.0), Block.box(14.0, 5.0, 7.0, 16.0, 16.0, 9.0))
+   );
+   private static final Map<Direction.Axis, VoxelShape> SHAPE_OCCLUSION_WALL = Maps.newEnumMap(
+      Util.mapValues(SHAPE_OCCLUSION, v -> v.move(0.0, -0.1875, 0.0).optimize())
+   );
+   private final WoodType type;
 
+   @Override
+   public MapCodec<FenceGateBlock> codec() {
+      return CODEC;
+   }
 
-      
-      false;
-  }
-  
-  public BlockState getStateForPlacement(BlockPlaceContext context) {
-    Level level = context.getLevel();
-    BlockPos pos = context.getClickedPos();
-    boolean isOpen = level.hasNeighborSignal(pos);
-    Direction direction = context.getHorizontalDirection();
-    Direction.Axis axis = direction.getAxis();
-    boolean inWall = ((axis == Direction.Axis.Z && (isWall(level.getBlockState(pos.west())) || isWall(level.getBlockState(pos.east())))) || (axis == Direction.Axis.X && (
-      isWall(level.getBlockState(pos.north())) || isWall(level.getBlockState(pos.south())))));
-    return defaultBlockState().setValue(FACING, direction).setValue(OPEN, Boolean.valueOf(isOpen)).setValue(POWERED, Boolean.valueOf(isOpen)).setValue(IN_WALL, Boolean.valueOf(inWall));
-  }
-  
-  private boolean isWall(BlockState state) {
-    return state.is(BlockTags.WALLS);
-  }
-  
-  protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-    if ((Boolean)state.getValue(OPEN)) {
-      state = state.setValue(OPEN, Boolean.valueOf(false));
-      level.setBlock(pos, state, 10);
-    } else {
-      Direction direction = player.getDirection();
-      if (state.getValue(FACING) == direction.getOpposite())
-        state = state.setValue(FACING, direction); 
-      state = state.setValue(OPEN, Boolean.valueOf(true));
-      level.setBlock(pos, state, 10);
-    } 
-    boolean opens = (Boolean)state.getValue(OPEN);
-    level.playSound(player, pos, opens ? this.type.fenceGateOpen() : this.type.fenceGateClose(), SoundSource.BLOCKS, 1.0F, level.getRandom().nextFloat() * 0.1F + 0.9F);
-    level.gameEvent(player, opens ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
-    return InteractionResult.SUCCESS;
-  }
-  
-  protected void onExplosionHit(BlockState state, ServerLevel level, BlockPos pos, Explosion explosion, BiConsumer<ItemStack, BlockPos> onHit) {
-    if (explosion.canTriggerBlocks() && !((Boolean)state.getValue(POWERED))) {
-      boolean open = (Boolean)state.getValue(OPEN);
-      level.setBlockAndUpdate(pos, state.setValue(OPEN, Boolean.valueOf(!open)));
-      level.playSound(null, pos, open ? this.type.fenceGateClose() : this.type.fenceGateOpen(), SoundSource.BLOCKS, 1.0F, level.getRandom().nextFloat() * 0.1F + 0.9F);
-      level.gameEvent(open ? GameEvent.BLOCK_CLOSE : GameEvent.BLOCK_OPEN, pos, GameEvent.Context.of(state));
-    } 
-    super.onExplosionHit(state, level, pos, explosion, onHit);
-  }
-  
-  protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, Orientation orientation, boolean movedByPiston) {
-    if (level.isClientSide())
-      return; 
-    boolean hasPower = level.hasNeighborSignal(pos);
-    if ((Boolean)state.getValue(POWERED) != hasPower) {
-      level.setBlock(pos, state.setValue(POWERED, Boolean.valueOf(hasPower)).setValue(OPEN, Boolean.valueOf(hasPower)), 2);
-      if ((Boolean)state.getValue(OPEN) != hasPower) {
-        level.playSound(null, pos, hasPower ? this.type.fenceGateOpen() : this.type.fenceGateClose(), SoundSource.BLOCKS, 1.0F, level.getRandom().nextFloat() * 0.1F + 0.9F);
-        level.gameEvent(null, hasPower ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
-      } 
-    } 
-  }
-  
-  protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-    builder.add(FACING, OPEN, POWERED, IN_WALL);
-  }
-  
-  public static boolean connectsToDirection(BlockState state, Direction direction) {
-    return (((Direction)state.getValue(FACING)).getAxis() == direction.getClockWise().getAxis());
-  }
+   public FenceGateBlock(final WoodType type, final BlockBehaviour.Properties properties) {
+      super(properties.sound(type.soundType()));
+      this.type = type;
+      this.registerDefaultState(this.stateDefinition.any().setValue(OPEN, false).setValue(POWERED, false).setValue(IN_WALL, false));
+   }
+
+   @Override
+   protected VoxelShape getShape(final BlockState state, final BlockGetter level, final BlockPos pos, final CollisionContext context) {
+      Direction.Axis axis = state.getValue(FACING).getAxis();
+      return (state.getValue(IN_WALL) ? SHAPES_WALL : SHAPES).get(axis);
+   }
+
+   @Override
+   protected BlockState updateShape(
+      final BlockState state,
+      final LevelReader level,
+      final ScheduledTickAccess ticks,
+      final BlockPos pos,
+      final Direction directionToNeighbour,
+      final BlockPos neighbourPos,
+      final BlockState neighbourState,
+      final RandomSource random
+   ) {
+      Direction.Axis axis = directionToNeighbour.getAxis();
+      if (state.getValue(FACING).getClockWise().getAxis() != axis) {
+         return super.updateShape(state, level, ticks, pos, directionToNeighbour, neighbourPos, neighbourState, random);
+      }
+
+      boolean inWall = this.isWall(neighbourState) || this.isWall(level.getBlockState(pos.relative(directionToNeighbour.getOpposite())));
+      return state.setValue(IN_WALL, inWall);
+   }
+
+   @Override
+   protected VoxelShape getBlockSupportShape(final BlockState state, final BlockGetter level, final BlockPos pos) {
+      Direction.Axis axis = state.getValue(FACING).getAxis();
+      return state.getValue(OPEN) ? Shapes.empty() : SHAPE_SUPPORT.get(axis);
+   }
+
+   @Override
+   protected VoxelShape getCollisionShape(final BlockState state, final BlockGetter level, final BlockPos pos, final CollisionContext context) {
+      Direction.Axis axis = state.getValue(FACING).getAxis();
+      return state.getValue(OPEN) ? Shapes.empty() : SHAPE_COLLISION.get(axis);
+   }
+
+   @Override
+   protected VoxelShape getOcclusionShape(final BlockState state) {
+      Direction.Axis axis = state.getValue(FACING).getAxis();
+      return (state.getValue(IN_WALL) ? SHAPE_OCCLUSION_WALL : SHAPE_OCCLUSION).get(axis);
+   }
+
+   @Override
+   protected boolean isPathfindable(final BlockState state, final PathComputationType type) {
+      return switch (type) {
+         case LAND -> state.getValue(OPEN);
+         case WATER -> false;
+         case AIR -> state.getValue(OPEN);
+         default -> false;
+      };
+   }
+
+   @Override
+   public BlockState getStateForPlacement(final BlockPlaceContext context) {
+      Level level = context.getLevel();
+      BlockPos pos = context.getClickedPos();
+      boolean isOpen = level.hasNeighborSignal(pos);
+      Direction direction = context.getHorizontalDirection();
+      Direction.Axis axis = direction.getAxis();
+      boolean inWall = axis == Direction.Axis.Z && (this.isWall(level.getBlockState(pos.west())) || this.isWall(level.getBlockState(pos.east())))
+         || axis == Direction.Axis.X && (this.isWall(level.getBlockState(pos.north())) || this.isWall(level.getBlockState(pos.south())));
+      return this.defaultBlockState().setValue(FACING, direction).setValue(OPEN, isOpen).setValue(POWERED, isOpen).setValue(IN_WALL, inWall);
+   }
+
+   private boolean isWall(final BlockState state) {
+      return state.is(BlockTags.WALLS);
+   }
+
+   @Override
+   protected InteractionResult useWithoutItem(BlockState state, final Level level, final BlockPos pos, final Player player, final BlockHitResult hitResult) {
+      if (state.getValue(OPEN)) {
+         state = state.setValue(OPEN, false);
+         level.setBlock(pos, state, 10);
+      } else {
+         Direction direction = player.getDirection();
+         if (state.getValue(FACING) == direction.getOpposite()) {
+            state = state.setValue(FACING, direction);
+         }
+
+         state = state.setValue(OPEN, true);
+         level.setBlock(pos, state, 10);
+      }
+
+      boolean opens = state.getValue(OPEN);
+      level.playSound(
+         player, pos, opens ? this.type.fenceGateOpen() : this.type.fenceGateClose(), SoundSource.BLOCKS, 1.0F, level.getRandom().nextFloat() * 0.1F + 0.9F
+      );
+      level.gameEvent(player, opens ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
+      return InteractionResult.SUCCESS;
+   }
+
+   @Override
+   protected void onExplosionHit(
+      final BlockState state, final ServerLevel level, final BlockPos pos, final Explosion explosion, final BiConsumer<ItemStack, BlockPos> onHit
+   ) {
+      if (explosion.canTriggerBlocks() && !state.getValue(POWERED)) {
+         boolean open = state.getValue(OPEN);
+         level.setBlockAndUpdate(pos, state.setValue(OPEN, !open));
+         level.playSound(
+            null, pos, open ? this.type.fenceGateClose() : this.type.fenceGateOpen(), SoundSource.BLOCKS, 1.0F, level.getRandom().nextFloat() * 0.1F + 0.9F
+         );
+         level.gameEvent(open ? GameEvent.BLOCK_CLOSE : GameEvent.BLOCK_OPEN, pos, GameEvent.Context.of(state));
+      }
+
+      super.onExplosionHit(state, level, pos, explosion, onHit);
+   }
+
+   @Override
+   protected void neighborChanged(
+      final BlockState state, final Level level, final BlockPos pos, final Block block, final @Nullable Orientation orientation, final boolean movedByPiston
+   ) {
+      if (!level.isClientSide()) {
+         boolean hasPower = level.hasNeighborSignal(pos);
+         if (state.getValue(POWERED) != hasPower) {
+            level.setBlock(pos, state.setValue(POWERED, hasPower).setValue(OPEN, hasPower), 2);
+            if (state.getValue(OPEN) != hasPower) {
+               level.playSound(
+                  null,
+                  pos,
+                  hasPower ? this.type.fenceGateOpen() : this.type.fenceGateClose(),
+                  SoundSource.BLOCKS,
+                  1.0F,
+                  level.getRandom().nextFloat() * 0.1F + 0.9F
+               );
+               level.gameEvent(null, hasPower ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
+            }
+         }
+      }
+   }
+
+   @Override
+   protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
+      builder.add(FACING, OPEN, POWERED, IN_WALL);
+   }
+
+   public static boolean connectsToDirection(final BlockState state, final Direction direction) {
+      return state.getValue(FACING).getAxis() == direction.getClockWise().getAxis();
+   }
 }

@@ -6,9 +6,11 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.RandomSource;
 
 public abstract class PosRuleTest {
-  public static final Codec<PosRuleTest> CODEC = BuiltInRegistries.POS_RULE_TEST.byNameCodec().dispatch("predicate_type", PosRuleTest::getType, PosRuleTestType::codec);
-  
-  public abstract boolean test(BlockPos paramBlockPos1, BlockPos paramBlockPos2, BlockPos paramBlockPos3, RandomSource paramRandomSource);
-  
-  protected abstract PosRuleTestType<?> getType();
+   public static final Codec<PosRuleTest> CODEC = BuiltInRegistries.POS_RULE_TEST
+      .byNameCodec()
+      .dispatch("predicate_type", PosRuleTest::getType, PosRuleTestType::codec);
+
+   public abstract boolean test(final BlockPos inTemplatePos, BlockPos worldPos, BlockPos worldReference, RandomSource random);
+
+   protected abstract PosRuleTestType<?> getType();
 }

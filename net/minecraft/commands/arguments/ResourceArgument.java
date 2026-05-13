@@ -1,8 +1,6 @@
 package net.minecraft.commands.arguments;
 
 import com.google.gson.JsonObject;
-import com.mojang.brigadier.ImmutableStringReader;
-import com.mojang.brigadier.Message;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -37,119 +35,129 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.timeline.Timeline;
 
 public class ResourceArgument<T> implements ArgumentType<Holder.Reference<T>> {
-  private static final Collection<String> EXAMPLES = Arrays.asList("foo", "foo:bar", "012");
-  
-  private static final DynamicCommandExceptionType ERROR_NOT_SUMMONABLE_ENTITY = new DynamicCommandExceptionType(value -> Component.translatableEscape("entity.not_summonable", new Object[] { value }));
-  
-  public static final Dynamic2CommandExceptionType ERROR_UNKNOWN_RESOURCE = new Dynamic2CommandExceptionType((id, registry) -> Component.translatableEscape("argument.resource.not_found", new Object[] { id, registry }));
-  
-  public static final Dynamic3CommandExceptionType ERROR_INVALID_RESOURCE_TYPE = new Dynamic3CommandExceptionType((id, actualRegistry, expectedRegistry) -> Component.translatableEscape("argument.resource.invalid_type", new Object[] { id, actualRegistry, expectedRegistry }));
-  
-  private final ResourceKey<? extends Registry<T>> registryKey;
-  
-  private final HolderLookup<T> registryLookup;
-  
-  public ResourceArgument(CommandBuildContext context, ResourceKey<? extends Registry<T>> registryKey) {
-    this.registryKey = registryKey;
-    this.registryLookup = context.lookupOrThrow(registryKey);
-  }
-  
-  public static <T> ResourceArgument<T> resource(CommandBuildContext context, ResourceKey<? extends Registry<T>> key) {
-    return new ResourceArgument<>(context, key);
-  }
-  
-  public static <T> Holder.Reference<T> getResource(CommandContext<CommandSourceStack> context, String name, ResourceKey<Registry<T>> registryKey) throws CommandSyntaxException {
-    Holder.Reference<T> argument = (Holder.Reference<T>)context.getArgument(name, Holder.Reference.class);
-    ResourceKey<?> argumentKey = argument.key();
-    if (argumentKey.isFor(registryKey))
-      return argument; 
-    throw ERROR_INVALID_RESOURCE_TYPE.create(argumentKey.identifier(), argumentKey.registry(), registryKey.identifier());
-  }
-  
-  public static Holder.Reference<Attribute> getAttribute(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
-    return getResource(context, name, Registries.ATTRIBUTE);
-  }
-  
-  public static Holder.Reference<ConfiguredFeature<?, ?>> getConfiguredFeature(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
-    return getResource(context, name, Registries.CONFIGURED_FEATURE);
-  }
-  
-  public static Holder.Reference<Structure> getStructure(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
-    return getResource(context, name, Registries.STRUCTURE);
-  }
-  
-  public static Holder.Reference<EntityType<?>> getEntityType(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
-    return getResource(context, name, Registries.ENTITY_TYPE);
-  }
-  
-  public static Holder.Reference<EntityType<?>> getSummonableEntityType(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
-    Holder.Reference<EntityType<?>> result = getResource(context, name, Registries.ENTITY_TYPE);
-    if (!result.value().canSummon())
-      throw ERROR_NOT_SUMMONABLE_ENTITY.create(result.key().identifier().toString()); 
-    return result;
-  }
-  
-  public static Holder.Reference<MobEffect> getMobEffect(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
-    return getResource(context, name, Registries.MOB_EFFECT);
-  }
-  
-  public static Holder.Reference<Enchantment> getEnchantment(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
-    return getResource(context, name, Registries.ENCHANTMENT);
-  }
-  
-  public static Holder.Reference<WorldClock> getClock(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
-    return getResource(context, name, Registries.WORLD_CLOCK);
-  }
-  
-  public static Holder.Reference<Timeline> getTimeline(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
-    return getResource(context, name, Registries.TIMELINE);
-  }
-  
-  public Holder.Reference<T> parse(StringReader reader) throws CommandSyntaxException {
-    Identifier resourceId = Identifier.read(reader);
-    ResourceKey<T> keyInRegistry = ResourceKey.create(this.registryKey, resourceId);
-    return (Holder.Reference<T>)this.registryLookup.get(keyInRegistry).orElseThrow(() -> ERROR_UNKNOWN_RESOURCE.createWithContext((ImmutableStringReader)reader, resourceId, this.registryKey.identifier()));
-  }
-  
-  public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
-    return SharedSuggestionProvider.listSuggestions(context, builder, this.registryKey, SharedSuggestionProvider.ElementSuggestionType.ELEMENTS);
-  }
-  
-  public Collection<String> getExamples() {
-    return EXAMPLES;
-  }
-  
-  public static class Info<T> implements ArgumentTypeInfo<ResourceArgument<T>, Info<T>.Template> {
-    public final class Template implements ArgumentTypeInfo.Template<ResourceArgument<T>> {
-      private final ResourceKey<? extends Registry<T>> registryKey;
-      
-      private Template(ResourceKey<? extends Registry<T>> registryKey) {
-        this.registryKey = registryKey;
+   private static final Collection<String> EXAMPLES = Arrays.asList("foo", "foo:bar", "012");
+   private static final DynamicCommandExceptionType ERROR_NOT_SUMMONABLE_ENTITY = new DynamicCommandExceptionType(
+      value -> Component.translatableEscape("entity.not_summonable", value)
+   );
+   public static final Dynamic2CommandExceptionType ERROR_UNKNOWN_RESOURCE = new Dynamic2CommandExceptionType(
+      (id, registry) -> Component.translatableEscape("argument.resource.not_found", id, registry)
+   );
+   public static final Dynamic3CommandExceptionType ERROR_INVALID_RESOURCE_TYPE = new Dynamic3CommandExceptionType(
+      (id, actualRegistry, expectedRegistry) -> Component.translatableEscape("argument.resource.invalid_type", id, actualRegistry, expectedRegistry)
+   );
+   private final ResourceKey<? extends Registry<T>> registryKey;
+   private final HolderLookup<T> registryLookup;
+
+   public ResourceArgument(final CommandBuildContext context, final ResourceKey<? extends Registry<T>> registryKey) {
+      this.registryKey = registryKey;
+      this.registryLookup = context.lookupOrThrow(registryKey);
+   }
+
+   public static <T> ResourceArgument<T> resource(final CommandBuildContext context, final ResourceKey<? extends Registry<T>> key) {
+      return new ResourceArgument<>(context, key);
+   }
+
+   public static <T> Holder.Reference<T> getResource(
+      final CommandContext<CommandSourceStack> context, final String name, final ResourceKey<Registry<T>> registryKey
+   ) throws CommandSyntaxException {
+      Holder.Reference<T> argument = (Holder.Reference<T>)context.getArgument(name, Holder.Reference.class);
+      ResourceKey<?> argumentKey = argument.key();
+      if (argumentKey.isFor(registryKey)) {
+         return argument;
+      } else {
+         throw ERROR_INVALID_RESOURCE_TYPE.create(argumentKey.identifier(), argumentKey.registry(), registryKey.identifier());
       }
-      
-      public ResourceArgument<T> instantiate(CommandBuildContext context) {
-        return new ResourceArgument<>(context, this.registryKey);
+   }
+
+   public static Holder.Reference<Attribute> getAttribute(final CommandContext<CommandSourceStack> context, final String name) throws CommandSyntaxException {
+      return getResource(context, name, Registries.ATTRIBUTE);
+   }
+
+   public static Holder.Reference<ConfiguredFeature<?, ?>> getConfiguredFeature(final CommandContext<CommandSourceStack> context, final String name) throws CommandSyntaxException {
+      return getResource(context, name, Registries.CONFIGURED_FEATURE);
+   }
+
+   public static Holder.Reference<Structure> getStructure(final CommandContext<CommandSourceStack> context, final String name) throws CommandSyntaxException {
+      return getResource(context, name, Registries.STRUCTURE);
+   }
+
+   public static Holder.Reference<EntityType<?>> getEntityType(final CommandContext<CommandSourceStack> context, final String name) throws CommandSyntaxException {
+      return getResource(context, name, Registries.ENTITY_TYPE);
+   }
+
+   public static Holder.Reference<EntityType<?>> getSummonableEntityType(final CommandContext<CommandSourceStack> context, final String name) throws CommandSyntaxException {
+      Holder.Reference<EntityType<?>> result = getResource(context, name, Registries.ENTITY_TYPE);
+      if (!result.value().canSummon()) {
+         throw ERROR_NOT_SUMMONABLE_ENTITY.create(result.key().identifier().toString());
+      } else {
+         return result;
       }
-      
-      public ArgumentTypeInfo<ResourceArgument<T>, ?> type() {
-        return Info.this;
+   }
+
+   public static Holder.Reference<MobEffect> getMobEffect(final CommandContext<CommandSourceStack> context, final String name) throws CommandSyntaxException {
+      return getResource(context, name, Registries.MOB_EFFECT);
+   }
+
+   public static Holder.Reference<Enchantment> getEnchantment(final CommandContext<CommandSourceStack> context, final String name) throws CommandSyntaxException {
+      return getResource(context, name, Registries.ENCHANTMENT);
+   }
+
+   public static Holder.Reference<WorldClock> getClock(final CommandContext<CommandSourceStack> context, final String name) throws CommandSyntaxException {
+      return getResource(context, name, Registries.WORLD_CLOCK);
+   }
+
+   public static Holder.Reference<Timeline> getTimeline(final CommandContext<CommandSourceStack> context, final String name) throws CommandSyntaxException {
+      return getResource(context, name, Registries.TIMELINE);
+   }
+
+   public Holder.Reference<T> parse(final StringReader reader) throws CommandSyntaxException {
+      Identifier resourceId = Identifier.read(reader);
+      ResourceKey<T> keyInRegistry = ResourceKey.create(this.registryKey, resourceId);
+      return this.registryLookup
+         .get(keyInRegistry)
+         .orElseThrow(() -> ERROR_UNKNOWN_RESOURCE.createWithContext(reader, resourceId, this.registryKey.identifier()));
+   }
+
+   public <S> CompletableFuture<Suggestions> listSuggestions(final CommandContext<S> context, final SuggestionsBuilder builder) {
+      return SharedSuggestionProvider.listSuggestions(context, builder, this.registryKey, SharedSuggestionProvider.ElementSuggestionType.ELEMENTS);
+   }
+
+   public Collection<String> getExamples() {
+      return EXAMPLES;
+   }
+
+   public static class Info<T> implements ArgumentTypeInfo<ResourceArgument<T>, ResourceArgument.Info<T>.Template> {
+      public void serializeToNetwork(final ResourceArgument.Info<T>.Template template, final FriendlyByteBuf out) {
+         out.writeResourceKey(template.registryKey);
       }
-    }
-    
-    public void serializeToNetwork(Template template, FriendlyByteBuf out) {
-      out.writeResourceKey(template.registryKey);
-    }
-    
-    public Template deserializeFromNetwork(FriendlyByteBuf in) {
-      return new Template(in.readRegistryKey());
-    }
-    
-    public void serializeToJson(Template template, JsonObject out) {
-      out.addProperty("registry", template.registryKey.identifier().toString());
-    }
-    
-    public Template unpack(ResourceArgument<T> argument) {
-      return new Template(argument.registryKey);
-    }
-  }
+
+      public ResourceArgument.Info<T>.Template deserializeFromNetwork(final FriendlyByteBuf in) {
+         return new ResourceArgument.Info.Template(in.readRegistryKey());
+      }
+
+      public void serializeToJson(final ResourceArgument.Info<T>.Template template, final JsonObject out) {
+         out.addProperty("registry", template.registryKey.identifier().toString());
+      }
+
+      public ResourceArgument.Info<T>.Template unpack(final ResourceArgument<T> argument) {
+         return new ResourceArgument.Info.Template(argument.registryKey);
+      }
+
+      public final class Template implements ArgumentTypeInfo.Template<ResourceArgument<T>> {
+         private final ResourceKey<? extends Registry<T>> registryKey;
+
+         private Template(final ResourceKey<? extends Registry<T>> registryKey) {
+            this.registryKey = registryKey;
+         }
+
+         public ResourceArgument<T> instantiate(final CommandBuildContext context) {
+            return new ResourceArgument<>(context, this.registryKey);
+         }
+
+         @Override
+         public ArgumentTypeInfo<ResourceArgument<T>, ?> type() {
+            return Info.this;
+         }
+      }
+   }
 }

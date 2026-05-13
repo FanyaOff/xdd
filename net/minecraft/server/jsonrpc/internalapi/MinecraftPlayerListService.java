@@ -8,35 +8,37 @@ import net.minecraft.server.jsonrpc.methods.ClientInfo;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.NameAndId;
 import net.minecraft.util.Util;
+import org.jspecify.annotations.Nullable;
 
 public interface MinecraftPlayerListService {
-  default CompletableFuture<Optional<NameAndId>> getUser(Optional<UUID> id, Optional<String> name) {
-    if (id.isPresent()) {
-      Optional<NameAndId> nameAndId = getCachedUserById(id.get());
-      if (nameAndId.isPresent())
-        return CompletableFuture.completedFuture(nameAndId); 
-      return CompletableFuture.supplyAsync(() -> fetchUserById(id.get()), Util.nonCriticalIoPool());
-    } 
-    if (name.isPresent())
-      return CompletableFuture.supplyAsync(() -> fetchUserByName(name.get()), Util.nonCriticalIoPool()); 
-    return CompletableFuture.completedFuture(Optional.empty());
-  }
-  
-  List<ServerPlayer> getPlayers();
-  
-  ServerPlayer getPlayer(UUID paramUUID);
-  
-  Optional<NameAndId> fetchUserByName(String paramString);
-  
-  Optional<NameAndId> fetchUserById(UUID paramUUID);
-  
-  Optional<NameAndId> getCachedUserById(UUID paramUUID);
-  
-  Optional<ServerPlayer> getPlayer(Optional<UUID> paramOptional, Optional<String> paramOptional1);
-  
-  List<ServerPlayer> getPlayersWithAddress(String paramString);
-  
-  ServerPlayer getPlayerByName(String paramString);
-  
-  void remove(ServerPlayer paramServerPlayer, ClientInfo paramClientInfo);
+   List<ServerPlayer> getPlayers();
+
+   @Nullable ServerPlayer getPlayer(UUID uuid);
+
+   default CompletableFuture<Optional<NameAndId>> getUser(final Optional<UUID> id, final Optional<String> name) {
+      if (id.isPresent()) {
+         Optional<NameAndId> nameAndId = this.getCachedUserById(id.get());
+         return nameAndId.isPresent()
+            ? CompletableFuture.completedFuture(nameAndId)
+            : CompletableFuture.supplyAsync(() -> this.fetchUserById(id.get()), Util.nonCriticalIoPool());
+      } else {
+         return name.isPresent()
+            ? CompletableFuture.supplyAsync(() -> this.fetchUserByName(name.get()), Util.nonCriticalIoPool())
+            : CompletableFuture.completedFuture(Optional.empty());
+      }
+   }
+
+   Optional<NameAndId> fetchUserByName(String name);
+
+   Optional<NameAndId> fetchUserById(UUID id);
+
+   Optional<NameAndId> getCachedUserById(UUID id);
+
+   Optional<ServerPlayer> getPlayer(Optional<UUID> id, Optional<String> name);
+
+   List<ServerPlayer> getPlayersWithAddress(String ip);
+
+   @Nullable ServerPlayer getPlayerByName(String name);
+
+   void remove(ServerPlayer player, ClientInfo clientInfo);
 }

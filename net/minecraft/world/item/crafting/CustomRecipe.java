@@ -1,25 +1,31 @@
 package net.minecraft.world.item.crafting;
 
 public abstract class CustomRecipe implements CraftingRecipe {
-  public boolean isSpecial() {
-    return true;
-  }
-  
-  public boolean showNotification() {
-    return false;
-  }
-  
-  public String group() {
-    return "";
-  }
-  
-  public CraftingBookCategory category() {
-    return CraftingBookCategory.MISC;
-  }
-  
-  public PlacementInfo placementInfo() {
-    return PlacementInfo.NOT_PLACEABLE;
-  }
-  
-  public abstract RecipeSerializer<? extends CustomRecipe> getSerializer();
+   @Override
+   public boolean isSpecial() {
+      return true;
+   }
+
+   @Override
+   public boolean showNotification() {
+      return false;
+   }
+
+   @Override
+   public String group() {
+      return "";
+   }
+
+   @Override
+   public CraftingBookCategory category() {
+      return CraftingBookCategory.MISC;
+   }
+
+   @Override
+   public PlacementInfo placementInfo() {
+      return PlacementInfo.NOT_PLACEABLE;
+   }
+
+   @Override
+   public abstract RecipeSerializer<? extends CustomRecipe> getSerializer();
 }

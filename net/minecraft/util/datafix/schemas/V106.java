@@ -8,16 +8,20 @@ import java.util.function.Supplier;
 import net.minecraft.util.datafix.fixes.References;
 
 public class V106 extends Schema {
-  public V106(int versionKey, Schema parent) {
-    super(versionKey, parent);
-  }
-  
-  public void registerTypes(Schema schema, Map<String, Supplier<TypeTemplate>> entityTypes, Map<String, Supplier<TypeTemplate>> blockEntityTypes) {
-    super.registerTypes(schema, entityTypes, blockEntityTypes);
-    schema.registerType(true, References.UNTAGGED_SPAWNER, () -> DSL.optionalFields("SpawnPotentials", 
-          DSL.list(DSL.fields("Entity", 
-              References.ENTITY_TREE.in(schema))), "SpawnData", 
-          
-          References.ENTITY_TREE.in(schema)));
-  }
+   public V106(final int versionKey, final Schema parent) {
+      super(versionKey, parent);
+   }
+
+   public void registerTypes(
+      final Schema schema, final Map<String, Supplier<TypeTemplate>> entityTypes, final Map<String, Supplier<TypeTemplate>> blockEntityTypes
+   ) {
+      super.registerTypes(schema, entityTypes, blockEntityTypes);
+      schema.registerType(
+         true,
+         References.UNTAGGED_SPAWNER,
+         () -> DSL.optionalFields(
+            "SpawnPotentials", DSL.list(DSL.fields("Entity", References.ENTITY_TREE.in(schema))), "SpawnData", References.ENTITY_TREE.in(schema)
+         )
+      );
+   }
 }

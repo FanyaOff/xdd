@@ -18,55 +18,52 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
 
 public class Vec3Argument implements ArgumentType<Coordinates> {
-  private static final Collection<String> EXAMPLES = Arrays.asList("0 0 0", "~ ~ ~", "^ ^ ^", "^1 ^ ^-5", "0.1 -0.5 .9", "~0.5 ~1 ~-5");
-  
-  public static final SimpleCommandExceptionType ERROR_NOT_COMPLETE = new SimpleCommandExceptionType(Component.translatable("argument.pos3d.incomplete"));
-  
-  public static final SimpleCommandExceptionType ERROR_MIXED_TYPE = new SimpleCommandExceptionType(Component.translatable("argument.pos.mixed"));
-  
-  private final boolean centerCorrect;
-  
-  public Vec3Argument(boolean centerCorrect) {
-    this.centerCorrect = centerCorrect;
-  }
-  
-  public static Vec3Argument vec3() {
-    return new Vec3Argument(true);
-  }
-  
-  public static Vec3Argument vec3(boolean centerCorrect) {
-    return new Vec3Argument(centerCorrect);
-  }
-  
-  public static Vec3 getVec3(CommandContext<CommandSourceStack> context, String name) {
-    return ((Coordinates)context.getArgument(name, Coordinates.class)).getPosition((CommandSourceStack)context.getSource());
-  }
-  
-  public static Coordinates getCoordinates(CommandContext<CommandSourceStack> context, String name) {
-    return (Coordinates)context.getArgument(name, Coordinates.class);
-  }
-  
-  public Coordinates parse(StringReader reader) throws CommandSyntaxException {
-    if (reader.canRead() && reader.peek() == '^')
-      return LocalCoordinates.parse(reader); 
-    return WorldCoordinates.parseDouble(reader, this.centerCorrect);
-  }
-  
-  public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
-    if (context.getSource() instanceof SharedSuggestionProvider) {
-      Collection<SharedSuggestionProvider.TextCoordinates> suggestedCoordinates;
+   private static final Collection<String> EXAMPLES = Arrays.asList("0 0 0", "~ ~ ~", "^ ^ ^", "^1 ^ ^-5", "0.1 -0.5 .9", "~0.5 ~1 ~-5");
+   public static final SimpleCommandExceptionType ERROR_NOT_COMPLETE = new SimpleCommandExceptionType(Component.translatable("argument.pos3d.incomplete"));
+   public static final SimpleCommandExceptionType ERROR_MIXED_TYPE = new SimpleCommandExceptionType(Component.translatable("argument.pos.mixed"));
+   private final boolean centerCorrect;
+
+   public Vec3Argument(final boolean centerCorrect) {
+      this.centerCorrect = centerCorrect;
+   }
+
+   public static Vec3Argument vec3() {
+      return new Vec3Argument(true);
+   }
+
+   public static Vec3Argument vec3(final boolean centerCorrect) {
+      return new Vec3Argument(centerCorrect);
+   }
+
+   public static Vec3 getVec3(final CommandContext<CommandSourceStack> context, final String name) {
+      return ((Coordinates)context.getArgument(name, Coordinates.class)).getPosition((CommandSourceStack)context.getSource());
+   }
+
+   public static Coordinates getCoordinates(final CommandContext<CommandSourceStack> context, final String name) {
+      return (Coordinates)context.getArgument(name, Coordinates.class);
+   }
+
+   public Coordinates parse(final StringReader reader) throws CommandSyntaxException {
+      return reader.canRead() && reader.peek() == '^' ? LocalCoordinates.parse(reader) : WorldCoordinates.parseDouble(reader, this.centerCorrect);
+   }
+
+   public <S> CompletableFuture<Suggestions> listSuggestions(final CommandContext<S> context, final SuggestionsBuilder builder) {
+      if (!(context.getSource() instanceof SharedSuggestionProvider)) {
+         return Suggestions.empty();
+      }
+
       String remainder = builder.getRemaining();
+      Collection<SharedSuggestionProvider.TextCoordinates> suggestedCoordinates;
       if (!remainder.isEmpty() && remainder.charAt(0) == '^') {
-        suggestedCoordinates = Collections.singleton(SharedSuggestionProvider.TextCoordinates.DEFAULT_LOCAL);
+         suggestedCoordinates = Collections.singleton(SharedSuggestionProvider.TextCoordinates.DEFAULT_LOCAL);
       } else {
-        suggestedCoordinates = ((SharedSuggestionProvider)context.getSource()).getAbsoluteCoordinates();
-      } 
+         suggestedCoordinates = ((SharedSuggestionProvider)context.getSource()).getAbsoluteCoordinates();
+      }
+
       return SharedSuggestionProvider.suggestCoordinates(remainder, suggestedCoordinates, builder, Commands.createValidator(this::parse));
-    } 
-    return Suggestions.empty();
-  }
-  
-  public Collection<String> getExamples() {
-    return EXAMPLES;
-  }
+   }
+
+   public Collection<String> getExamples() {
+      return EXAMPLES;
+   }
 }

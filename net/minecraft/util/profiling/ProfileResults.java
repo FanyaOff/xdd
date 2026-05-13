@@ -4,31 +4,31 @@ import java.nio.file.Path;
 import java.util.List;
 
 public interface ProfileResults {
-  public static final char PATH_SEPARATOR = '\036';
-  
-  List<ResultField> getTimes(String paramString);
-  
-  boolean saveResults(Path paramPath);
-  
-  long getStartTimeNano();
-  
-  int getStartTimeTicks();
-  
-  long getEndTimeNano();
-  
-  int getEndTimeTicks();
-  
-  default long getNanoDuration() {
-    return getEndTimeNano() - getStartTimeNano();
-  }
-  
-  default int getTickDuration() {
-    return getEndTimeTicks() - getStartTimeTicks();
-  }
-  
-  String getProfilerResults();
-  
-  static String demanglePath(String path) {
-    return path.replace('\036', '.');
-  }
+   char PATH_SEPARATOR = '\u001e';
+
+   List<ResultField> getTimes(String path);
+
+   boolean saveResults(Path file);
+
+   long getStartTimeNano();
+
+   int getStartTimeTicks();
+
+   long getEndTimeNano();
+
+   int getEndTimeTicks();
+
+   default long getNanoDuration() {
+      return this.getEndTimeNano() - this.getStartTimeNano();
+   }
+
+   default int getTickDuration() {
+      return this.getEndTimeTicks() - this.getStartTimeTicks();
+   }
+
+   String getProfilerResults();
+
+   static String demanglePath(final String path) {
+      return path.replace('\u001e', '.');
+   }
 }

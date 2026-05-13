@@ -4,13 +4,13 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface UserNameToIdResolver {
-  void add(NameAndId paramNameAndId);
-  
-  Optional<NameAndId> get(String paramString);
-  
-  Optional<NameAndId> get(UUID paramUUID);
-  
-  void resolveOfflineUsers(boolean paramBoolean);
-  
-  void save();
+   void add(NameAndId nameAndId);
+
+   Optional<NameAndId> get(String name);
+
+   Optional<NameAndId> get(UUID id);
+
+   void resolveOfflineUsers(boolean value);
+
+   void save();
 }

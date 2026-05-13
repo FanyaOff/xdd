@@ -5,9 +5,7 @@ import net.minecraft.world.level.block.CopperGolemStatueBlock;
 import net.minecraft.world.level.block.WeatheringCopper;
 
 public class CopperGolemStatueRenderState extends BlockEntityRenderState {
-  public CopperGolemStatueBlock.Pose pose = CopperGolemStatueBlock.Pose.STANDING;
-  
-  public Direction direction = Direction.NORTH;
-  
-  public WeatheringCopper.WeatherState oxidationState = WeatheringCopper.WeatherState.UNAFFECTED;
+   public CopperGolemStatueBlock.Pose pose = CopperGolemStatueBlock.Pose.STANDING;
+   public Direction direction = Direction.NORTH;
+   public WeatheringCopper.WeatherState oxidationState = WeatheringCopper.WeatherState.UNAFFECTED;
 }

@@ -11,25 +11,21 @@ import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 
 public class SulfurCubeModel extends EntityModel<EntityRenderState> {
-  public SulfurCubeModel(ModelPart root) {
-    super(root, RenderTypes::entityTranslucent);
-  }
-  
-  public static LayerDefinition createOuterBodyLayer() {
-    MeshDefinition mesh = new MeshDefinition();
-    PartDefinition root = mesh.getRoot();
-    root.addOrReplaceChild("cube", 
-        CubeListBuilder.create()
-        .texOffs(0, 0).addBox(-9.0F, -9.0F, -9.0F, 18.0F, 18.0F, 18.0F), PartPose.ZERO);
-    return LayerDefinition.create(mesh, 128, 128);
-  }
-  
-  public static LayerDefinition createInnerBodyLayer() {
-    MeshDefinition mesh = new MeshDefinition();
-    PartDefinition root = mesh.getRoot();
-    root.addOrReplaceChild("cube", 
-        CubeListBuilder.create()
-        .texOffs(0, 36).addBox(-8.0F, -8.0F, -8.0F, 16.0F, 16.0F, 16.0F), PartPose.ZERO);
-    return LayerDefinition.create(mesh, 128, 128);
-  }
+   public SulfurCubeModel(final ModelPart root) {
+      super(root, RenderTypes::entityTranslucent);
+   }
+
+   public static LayerDefinition createOuterBodyLayer() {
+      MeshDefinition mesh = new MeshDefinition();
+      PartDefinition root = mesh.getRoot();
+      root.addOrReplaceChild("cube", CubeListBuilder.create().texOffs(0, 0).addBox(-9.0F, -9.0F, -9.0F, 18.0F, 18.0F, 18.0F), PartPose.ZERO);
+      return LayerDefinition.create(mesh, 128, 128);
+   }
+
+   public static LayerDefinition createInnerBodyLayer() {
+      MeshDefinition mesh = new MeshDefinition();
+      PartDefinition root = mesh.getRoot();
+      root.addOrReplaceChild("cube", CubeListBuilder.create().texOffs(0, 36).addBox(-8.0F, -8.0F, -8.0F, 16.0F, 16.0F, 16.0F), PartPose.ZERO);
+      return LayerDefinition.create(mesh, 128, 128);
+   }
 }

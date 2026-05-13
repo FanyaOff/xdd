@@ -7,13 +7,13 @@ import java.util.List;
 import javax.crypto.Cipher;
 
 public class CipherDecoder extends MessageToMessageDecoder<ByteBuf> {
-  private final CipherBase cipher;
-  
-  public CipherDecoder(Cipher cipher) {
-    this.cipher = new CipherBase(cipher);
-  }
-  
-  protected void decode(ChannelHandlerContext ctx, ByteBuf msg, List<Object> out) throws Exception {
-    out.add(this.cipher.decipher(ctx, msg));
-  }
+   private final CipherBase cipher;
+
+   public CipherDecoder(final Cipher cipher) {
+      this.cipher = new CipherBase(cipher);
+   }
+
+   protected void decode(final ChannelHandlerContext ctx, final ByteBuf msg, final List<Object> out) throws Exception {
+      out.add(this.cipher.decipher(ctx, msg));
+   }
 }

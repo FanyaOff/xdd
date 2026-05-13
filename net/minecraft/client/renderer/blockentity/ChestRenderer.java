@@ -10,7 +10,6 @@ import net.minecraft.client.model.object.chest.ChestModel;
 import net.minecraft.client.renderer.MultiblockChestResources;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.blockentity.state.ChestRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
@@ -20,105 +19,104 @@ import net.minecraft.client.resources.model.sprite.SpriteId;
 import net.minecraft.core.Direction;
 import net.minecraft.util.SpecialDates;
 import net.minecraft.util.Util;
-import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.CopperChestBlock;
-import net.minecraft.world.level.block.WeatheringCopper;
+import net.minecraft.world.level.block.DoubleBlockCombiner;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.EnderChestBlockEntity;
 import net.minecraft.world.level.block.entity.LidBlockEntity;
+import net.minecraft.world.level.block.entity.TrappedChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
-import org.joml.Matrix4fc;
-import org.joml.Quaternionfc;
+import org.jspecify.annotations.Nullable;
 
 public class ChestRenderer<T extends BlockEntity & LidBlockEntity> implements BlockEntityRenderer<T, ChestRenderState> {
-  public static final MultiblockChestResources<ModelLayerLocation> LAYERS = new MultiblockChestResources<>(ModelLayers.CHEST, ModelLayers.DOUBLE_CHEST_LEFT, ModelLayers.DOUBLE_CHEST_RIGHT);
-  
-  private static final Map<Direction, Transformation> TRANSFORMATIONS = Util.makeEnumMap(Direction.class, ChestRenderer::createModelTransformation);
-  
-  private final SpriteGetter sprites;
-  
-  private final MultiblockChestResources<ChestModel> models;
-  
-  private final boolean xmasTextures;
-  
-  public ChestRenderer(BlockEntityRendererProvider.Context context) {
-    this.sprites = context.sprites();
-    this.xmasTextures = xmasTextures();
-    this.models = LAYERS.map(layer -> new ChestModel(context.bakeLayer(layer)));
-  }
-  
-  public static boolean xmasTextures() {
-    return SpecialDates.isExtendedChristmas();
-  }
-  
-  public ChestRenderState createRenderState() {
-    return new ChestRenderState();
-  }
-  
-  public void extractRenderState(T blockEntity, ChestRenderState state, float partialTicks, Vec3 cameraPosition, ModelFeatureRenderer.CrumblingOverlay breakProgress) {
-    assert false : "Decompilation failed at line #73 -> offsets [0]";
-    assert false : "Decompilation failed at line #75 -> offsets [11]";
-    assert false : "Decompilation failed at line #76 -> offsets [25]";
-    assert false : "Decompilation failed at line #77 -> offsets [57]";
-    assert false : "Decompilation failed at line #78 -> offsets [89]";
-    assert false : "Decompilation failed at line #79 -> offsets [104]";
-    assert false : "Decompilation failed at line #82 -> offsets [116]";
-    assert false : "Decompilation failed at line #83 -> offsets [143]";
-    assert false : "Decompilation failed at line #85 -> offsets [164]";
-    assert false : "Decompilation failed at line #88 -> offsets [171]";
-    assert false : "Decompilation failed at line #90 -> offsets [198]";
-    assert false : "Decompilation failed at line #91 -> offsets [208]";
-    assert false : "Decompilation failed at line #93 -> offsets [238]";
-  }
-  
-  public void submit(ChestRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
-    poseStack.pushPose();
-    poseStack.mulPose(modelTransformation(state.facing));
-    float open = state.open;
-    open = 1.0F - open;
-    open = 1.0F - open * open * open;
-    SpriteId spriteId = Sheets.chooseSprite(state.material, state.type);
-    ChestModel model = this.models.select(state.type);
-    submitNodeCollector.submitModel(model, Float.valueOf(open), poseStack, state.lightCoords, OverlayTexture.NO_OVERLAY, -1, spriteId, this.sprites, 0, state.breakProgress);
-    poseStack.popPose();
-  }
-  
-  private static ChestRenderState.ChestMaterialType getChestMaterial(BlockEntity entity, boolean xmasTextures) {
-    Block block = entity.getBlockState().getBlock();
-    if (block instanceof CopperChestBlock) {
-      CopperChestBlock copperChestBlock = (CopperChestBlock)block;
-      switch (copperChestBlock.getState()) {
-        default:
-          throw new MatchException(null, null);
-        case UNAFFECTED:
-        
-        case EXPOSED:
-        
-        case WEATHERED:
-        
-        case OXIDIZED:
-          break;
-      } 
-      return 
+   public static final MultiblockChestResources<ModelLayerLocation> LAYERS = new MultiblockChestResources<>(
+      ModelLayers.CHEST, ModelLayers.DOUBLE_CHEST_LEFT, ModelLayers.DOUBLE_CHEST_RIGHT
+   );
+   private static final Map<Direction, Transformation> TRANSFORMATIONS = Util.makeEnumMap(Direction.class, ChestRenderer::createModelTransformation);
+   private final SpriteGetter sprites;
+   private final MultiblockChestResources<ChestModel> models;
+   private final boolean xmasTextures;
 
+   public ChestRenderer(final BlockEntityRendererProvider.Context context) {
+      this.sprites = context.sprites();
+      this.xmasTextures = xmasTextures();
+      this.models = LAYERS.map(layer -> new ChestModel(context.bakeLayer(layer)));
+   }
 
-        
-        ChestRenderState.ChestMaterialType.COPPER_OXIDIZED;
-    } 
-    if (entity instanceof net.minecraft.world.level.block.entity.EnderChestBlockEntity)
-      return ChestRenderState.ChestMaterialType.ENDER_CHEST; 
-    if (xmasTextures)
-      return ChestRenderState.ChestMaterialType.CHRISTMAS; 
-    if (entity instanceof net.minecraft.world.level.block.entity.TrappedChestBlockEntity)
-      return ChestRenderState.ChestMaterialType.TRAPPED; 
-    return ChestRenderState.ChestMaterialType.REGULAR;
-  }
-  
-  public static Transformation modelTransformation(Direction facing) {
-    return TRANSFORMATIONS.get(facing);
-  }
-  
-  private static Transformation createModelTransformation(Direction facing) {
-    return new Transformation((Matrix4fc)new Matrix4f().rotationAround((Quaternionfc)Axis.YP.rotationDegrees(-facing.toYRot()), 0.5F, 0.0F, 0.5F));
-  }
+   public static boolean xmasTextures() {
+      return SpecialDates.isExtendedChristmas();
+   }
+
+   public ChestRenderState createRenderState() {
+      return new ChestRenderState();
+   }
+
+   public void extractRenderState(
+      final T blockEntity,
+      final ChestRenderState state,
+      final float partialTicks,
+      final Vec3 cameraPosition,
+      final ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress
+   ) {
+      BlockEntityRenderer.super.extractRenderState(blockEntity, state, partialTicks, cameraPosition, breakProgress);
+      boolean hasLevel = blockEntity.getLevel() != null;
+      BlockState blockState = hasLevel ? blockEntity.getBlockState() : Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.SOUTH);
+      state.type = blockState.hasProperty(ChestBlock.TYPE) ? blockState.getValue(ChestBlock.TYPE) : ChestType.SINGLE;
+      state.facing = blockState.getValue(ChestBlock.FACING);
+      state.material = getChestMaterial(blockEntity, this.xmasTextures);
+      DoubleBlockCombiner.NeighborCombineResult<? extends ChestBlockEntity> combineResult;
+      if (hasLevel && blockState.getBlock() instanceof ChestBlock chestBlock) {
+         combineResult = chestBlock.combine(blockState, blockEntity.getLevel(), blockEntity.getBlockPos(), true);
+      } else {
+         combineResult = DoubleBlockCombiner.Combiner::acceptNone;
+      }
+
+      state.open = combineResult.apply(ChestBlock.opennessCombiner(blockEntity)).get(partialTicks);
+      if (state.type != ChestType.SINGLE) {
+         state.lightCoords = combineResult.apply(new BrightnessCombiner<>()).applyAsInt(state.lightCoords);
+      }
+   }
+
+   public void submit(final ChestRenderState state, final PoseStack poseStack, final SubmitNodeCollector submitNodeCollector, final CameraRenderState camera) {
+      poseStack.pushPose();
+      poseStack.mulPose(modelTransformation(state.facing));
+      float open = state.open;
+      open = 1.0F - open;
+      open = 1.0F - open * open * open;
+      SpriteId spriteId = Sheets.chooseSprite(state.material, state.type);
+      ChestModel model = this.models.select(state.type);
+      submitNodeCollector.submitModel(model, open, poseStack, state.lightCoords, OverlayTexture.NO_OVERLAY, -1, spriteId, this.sprites, 0, state.breakProgress);
+      poseStack.popPose();
+   }
+
+   private static ChestRenderState.ChestMaterialType getChestMaterial(final BlockEntity entity, final boolean xmasTextures) {
+      if (entity.getBlockState().getBlock() instanceof CopperChestBlock copperChestBlock) {
+         return switch (copperChestBlock.getState()) {
+            case UNAFFECTED -> ChestRenderState.ChestMaterialType.COPPER_UNAFFECTED;
+            case EXPOSED -> ChestRenderState.ChestMaterialType.COPPER_EXPOSED;
+            case WEATHERED -> ChestRenderState.ChestMaterialType.COPPER_WEATHERED;
+            case OXIDIZED -> ChestRenderState.ChestMaterialType.COPPER_OXIDIZED;
+         };
+      } else if (entity instanceof EnderChestBlockEntity) {
+         return ChestRenderState.ChestMaterialType.ENDER_CHEST;
+      } else if (xmasTextures) {
+         return ChestRenderState.ChestMaterialType.CHRISTMAS;
+      } else {
+         return entity instanceof TrappedChestBlockEntity ? ChestRenderState.ChestMaterialType.TRAPPED : ChestRenderState.ChestMaterialType.REGULAR;
+      }
+   }
+
+   public static Transformation modelTransformation(final Direction facing) {
+      return TRANSFORMATIONS.get(facing);
+   }
+
+   private static Transformation createModelTransformation(final Direction facing) {
+      return new Transformation(new Matrix4f().rotationAround(Axis.YP.rotationDegrees(-facing.toYRot()), 0.5F, 0.0F, 0.5F));
+   }
 }

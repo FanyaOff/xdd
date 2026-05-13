@@ -8,46 +8,59 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import org.jspecify.annotations.Nullable;
 
 public class ArmorSlot extends Slot {
-  private final LivingEntity owner;
-  
-  private final EquipmentSlot slot;
-  
-  private final Identifier emptyIcon;
-  
-  public ArmorSlot(Container inventory, LivingEntity owner, EquipmentSlot slot, int slotIndex, int x, int y, Identifier emptyIcon) {
-    super(inventory, slotIndex, x, y);
-    this.owner = owner;
-    this.slot = slot;
-    this.emptyIcon = emptyIcon;
-  }
-  
-  public void setByPlayer(ItemStack itemStack, ItemStack previous) {
-    this.owner.onEquipItem(this.slot, previous, itemStack);
-    super.setByPlayer(itemStack, previous);
-  }
-  
-  public int getMaxStackSize() {
-    return 1;
-  }
-  
-  public boolean mayPlace(ItemStack itemStack) {
-    return this.owner.isEquippableInSlot(itemStack, this.slot);
-  }
-  
-  public boolean isActive() {
-    return this.owner.canUseSlot(this.slot);
-  }
-  
-  public boolean mayPickup(Player player) {
-    ItemStack itemStack = getItem();
-    if (!itemStack.isEmpty() && !player.isCreative() && EnchantmentHelper.has(itemStack, EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE))
-      return false; 
-    return super.mayPickup(player);
-  }
-  
-  public Identifier getNoItemIcon() {
-    return this.emptyIcon;
-  }
+   private final LivingEntity owner;
+   private final EquipmentSlot slot;
+   private final @Nullable Identifier emptyIcon;
+
+   public ArmorSlot(
+      final Container inventory,
+      final LivingEntity owner,
+      final EquipmentSlot slot,
+      final int slotIndex,
+      final int x,
+      final int y,
+      final @Nullable Identifier emptyIcon
+   ) {
+      super(inventory, slotIndex, x, y);
+      this.owner = owner;
+      this.slot = slot;
+      this.emptyIcon = emptyIcon;
+   }
+
+   @Override
+   public void setByPlayer(final ItemStack itemStack, final ItemStack previous) {
+      this.owner.onEquipItem(this.slot, previous, itemStack);
+      super.setByPlayer(itemStack, previous);
+   }
+
+   @Override
+   public int getMaxStackSize() {
+      return 1;
+   }
+
+   @Override
+   public boolean mayPlace(final ItemStack itemStack) {
+      return this.owner.isEquippableInSlot(itemStack, this.slot);
+   }
+
+   @Override
+   public boolean isActive() {
+      return this.owner.canUseSlot(this.slot);
+   }
+
+   @Override
+   public boolean mayPickup(final Player player) {
+      ItemStack itemStack = this.getItem();
+      return !itemStack.isEmpty() && !player.isCreative() && EnchantmentHelper.has(itemStack, EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE)
+         ? false
+         : super.mayPickup(player);
+   }
+
+   @Override
+   public @Nullable Identifier getNoItemIcon() {
+      return this.emptyIcon;
+   }
 }

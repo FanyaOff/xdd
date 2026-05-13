@@ -5,11 +5,12 @@ import java.util.function.LongSupplier;
 
 @FunctionalInterface
 public interface TimeSource {
-  long get(TimeUnit paramTimeUnit);
-  
-  public static interface NanoTimeSource extends LongSupplier, TimeSource {
-    default long get(TimeUnit timeUnit) {
-      return timeUnit.convert(getAsLong(), TimeUnit.NANOSECONDS);
-    }
-  }
+   long get(TimeUnit timeUnit);
+
+   interface NanoTimeSource extends LongSupplier, TimeSource {
+      @Override
+      default long get(final TimeUnit timeUnit) {
+         return timeUnit.convert(this.getAsLong(), TimeUnit.NANOSECONDS);
+      }
+   }
 }

@@ -4,7 +4,7 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.entity.state.FelineRenderState;
 
 public class AdultOcelotModel extends AdultFelineModel<FelineRenderState> {
-  public AdultOcelotModel(ModelPart root) {
-    super(root);
-  }
+   public AdultOcelotModel(final ModelPart root) {
+      super(root);
+   }
 }

@@ -7,14 +7,15 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
 public class WrittenBookItem extends Item {
-  public WrittenBookItem(Item.Properties properties) {
-    super(properties);
-  }
-  
-  public InteractionResult use(Level level, Player player, InteractionHand hand) {
-    ItemStack itemStack = player.getItemInHand(hand);
-    player.openItemGui(itemStack, hand);
-    player.awardStat(Stats.ITEM_USED.get(this));
-    return InteractionResult.SUCCESS;
-  }
+   public WrittenBookItem(final Item.Properties properties) {
+      super(properties);
+   }
+
+   @Override
+   public InteractionResult use(final Level level, final Player player, final InteractionHand hand) {
+      ItemStack itemStack = player.getItemInHand(hand);
+      player.openItemGui(itemStack, hand);
+      player.awardStat(Stats.ITEM_USED.get(this));
+      return InteractionResult.SUCCESS;
+   }
 }

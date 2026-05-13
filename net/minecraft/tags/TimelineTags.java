@@ -5,15 +5,12 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.timeline.Timeline;
 
 public interface TimelineTags {
-  public static final TagKey<Timeline> UNIVERSAL = create("universal");
-  
-  public static final TagKey<Timeline> IN_OVERWORLD = create("in_overworld");
-  
-  public static final TagKey<Timeline> IN_NETHER = create("in_nether");
-  
-  public static final TagKey<Timeline> IN_END = create("in_end");
-  
-  private static TagKey<Timeline> create(String name) {
-    return TagKey.create(Registries.TIMELINE, Identifier.withDefaultNamespace(name));
-  }
+   TagKey<Timeline> UNIVERSAL = create("universal");
+   TagKey<Timeline> IN_OVERWORLD = create("in_overworld");
+   TagKey<Timeline> IN_NETHER = create("in_nether");
+   TagKey<Timeline> IN_END = create("in_end");
+
+   private static TagKey<Timeline> create(final String name) {
+      return TagKey.create(Registries.TIMELINE, Identifier.withDefaultNamespace(name));
+   }
 }

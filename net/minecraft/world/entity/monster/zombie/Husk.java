@@ -26,105 +26,119 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import org.jspecify.annotations.Nullable;
 
 public class Husk extends Zombie {
-  private static final EntityDimensions BABY_DIMENSIONS = EntityDimensions.scalable(0.49F, 0.98F)
-    .withEyeHeight(0.825F)
-    .withAttachments(EntityAttachments.builder()
-      .attach(EntityAttachment.VEHICLE, 0.0F, 0.1875F, 0.0F));
-  
-  public Husk(EntityType<? extends Husk> type, Level level) {
-    super((EntityType)type, level);
-  }
-  
-  protected boolean isSunSensitive() {
-    return false;
-  }
-  
-  protected SoundEvent getAmbientSound() {
-    return SoundEvents.HUSK_AMBIENT;
-  }
-  
-  protected SoundEvent getHurtSound(DamageSource source) {
-    return SoundEvents.HUSK_HURT;
-  }
-  
-  protected SoundEvent getDeathSound() {
-    return SoundEvents.HUSK_DEATH;
-  }
-  
-  protected SoundEvent getStepSound() {
-    return SoundEvents.HUSK_STEP;
-  }
-  
-  public boolean doHurtTarget(ServerLevel level, Entity target) {
-    boolean result = super.doHurtTarget(level, target);
-    if (result && getMainHandItem().isEmpty() && target instanceof LivingEntity) {
-      LivingEntity livingEntity = (LivingEntity)target;
-      float difficulty = level.getCurrentDifficultyAt(blockPosition()).getEffectiveDifficulty();
-      livingEntity.addEffect(new MobEffectInstance(MobEffects.HUNGER, 140 * (int)difficulty), this);
-    } 
-    return result;
-  }
-  
-  protected boolean convertsInWater() {
-    return true;
-  }
-  
-  protected void doUnderWaterConversion(ServerLevel level) {
-    convertToZombieType(level, EntityTypes.ZOMBIE);
-    if (!isSilent())
-      level.levelEvent(null, 1041, blockPosition(), 0); 
-  }
-  
-  public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, SpawnGroupData groupData) {
-    RandomSource random = level.getRandom();
-    groupData = super.finalizeSpawn(level, difficulty, spawnReason, groupData);
-    float difficultyModifier = difficulty.getSpecialMultiplier();
-    if (spawnReason != EntitySpawnReason.CONVERSION)
-      setCanPickUpLoot((random.nextFloat() < 0.55F * difficultyModifier)); 
-    if (groupData != null) {
-      groupData = new HuskGroupData((Zombie.ZombieGroupData)groupData);
-      ((HuskGroupData)groupData).triedToSpawnCamelHusk = (spawnReason != EntitySpawnReason.NATURAL);
-    } 
-    if (groupData instanceof HuskGroupData) {
-      HuskGroupData huskGroupData = (HuskGroupData)groupData;
-      if (!huskGroupData.triedToSpawnCamelHusk) {
-        BlockPos pos = blockPosition();
-        if (level.noCollision(EntityTypes.CAMEL_HUSK.getSpawnAABB((double)pos.getX() + 0.5D, (double)pos.getY(), (double)pos.getZ() + 0.5D))) {
-          huskGroupData.triedToSpawnCamelHusk = true;
-          if (random.nextFloat() < 0.1F) {
-            setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SPEAR));
-            CamelHusk camelHusk = EntityTypes.CAMEL_HUSK.create(level(), EntitySpawnReason.NATURAL);
-            if (camelHusk != null) {
-              camelHusk.setPos(getX(), getY(), getZ());
-              camelHusk.finalizeSpawn(level, difficulty, spawnReason, null);
-              startRiding(camelHusk, true, true);
-              level.addFreshEntity(camelHusk);
-              Parched parched = EntityTypes.PARCHED.create(level(), EntitySpawnReason.NATURAL);
-              if (parched != null) {
-                parched.snapTo(getX(), getY(), getZ(), getYRot(), 0.0F);
-                parched.finalizeSpawn(level, difficulty, spawnReason, null);
-                parched.startRiding(camelHusk, false, false);
-                level.addFreshEntityWithPassengers(parched);
-              } 
-            } 
-          } 
-        } 
-      } 
-    } 
-    return groupData;
-  }
-  
-  public EntityDimensions getDefaultDimensions(Pose pose) {
-    return isBaby() ? BABY_DIMENSIONS : super.getDefaultDimensions(pose);
-  }
-  
-  public static class HuskGroupData extends Zombie.ZombieGroupData {
-    public boolean triedToSpawnCamelHusk = false;
-    
-    public HuskGroupData(Zombie.ZombieGroupData groupData) {
-      super(groupData.isBaby, groupData.canSpawnJockey);
-    }
-  }
+   private static final EntityDimensions BABY_DIMENSIONS = EntityDimensions.scalable(0.49F, 0.98F)
+      .withEyeHeight(0.825F)
+      .withAttachments(EntityAttachments.builder().attach(EntityAttachment.VEHICLE, 0.0F, 0.1875F, 0.0F));
+
+   public Husk(final EntityType<? extends Husk> type, final Level level) {
+      super(type, level);
+   }
+
+   @Override
+   protected boolean isSunSensitive() {
+      return false;
+   }
+
+   @Override
+   protected SoundEvent getAmbientSound() {
+      return SoundEvents.HUSK_AMBIENT;
+   }
+
+   @Override
+   protected SoundEvent getHurtSound(final DamageSource source) {
+      return SoundEvents.HUSK_HURT;
+   }
+
+   @Override
+   protected SoundEvent getDeathSound() {
+      return SoundEvents.HUSK_DEATH;
+   }
+
+   @Override
+   protected SoundEvent getStepSound() {
+      return SoundEvents.HUSK_STEP;
+   }
+
+   @Override
+   public boolean doHurtTarget(final ServerLevel level, final Entity target) {
+      boolean result = super.doHurtTarget(level, target);
+      if (result && this.getMainHandItem().isEmpty() && target instanceof LivingEntity livingEntity) {
+         float difficulty = level.getCurrentDifficultyAt(this.blockPosition()).getEffectiveDifficulty();
+         livingEntity.addEffect(new MobEffectInstance(MobEffects.HUNGER, 140 * (int)difficulty), this);
+      }
+
+      return result;
+   }
+
+   @Override
+   protected boolean convertsInWater() {
+      return true;
+   }
+
+   @Override
+   protected void doUnderWaterConversion(final ServerLevel level) {
+      this.convertToZombieType(level, EntityTypes.ZOMBIE);
+      if (!this.isSilent()) {
+         level.levelEvent(null, 1041, this.blockPosition(), 0);
+      }
+   }
+
+   @Override
+   public @Nullable SpawnGroupData finalizeSpawn(
+      final ServerLevelAccessor level, final DifficultyInstance difficulty, final EntitySpawnReason spawnReason, @Nullable SpawnGroupData groupData
+   ) {
+      RandomSource random = level.getRandom();
+      groupData = super.finalizeSpawn(level, difficulty, spawnReason, groupData);
+      float difficultyModifier = difficulty.getSpecialMultiplier();
+      if (spawnReason != EntitySpawnReason.CONVERSION) {
+         this.setCanPickUpLoot(random.nextFloat() < 0.55F * difficultyModifier);
+      }
+
+      if (groupData != null) {
+         groupData = new Husk.HuskGroupData((Zombie.ZombieGroupData)groupData);
+         ((Husk.HuskGroupData)groupData).triedToSpawnCamelHusk = spawnReason != EntitySpawnReason.NATURAL;
+      }
+
+      if (groupData instanceof Husk.HuskGroupData huskGroupData && !huskGroupData.triedToSpawnCamelHusk) {
+         BlockPos pos = this.blockPosition();
+         if (level.noCollision(EntityTypes.CAMEL_HUSK.getSpawnAABB(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5))) {
+            huskGroupData.triedToSpawnCamelHusk = true;
+            if (random.nextFloat() < 0.1F) {
+               this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SPEAR));
+               CamelHusk camelHusk = EntityTypes.CAMEL_HUSK.create(this.level(), EntitySpawnReason.NATURAL);
+               if (camelHusk != null) {
+                  camelHusk.setPos(this.getX(), this.getY(), this.getZ());
+                  camelHusk.finalizeSpawn(level, difficulty, spawnReason, null);
+                  this.startRiding(camelHusk, true, true);
+                  level.addFreshEntity(camelHusk);
+                  Parched parched = EntityTypes.PARCHED.create(this.level(), EntitySpawnReason.NATURAL);
+                  if (parched != null) {
+                     parched.snapTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), 0.0F);
+                     parched.finalizeSpawn(level, difficulty, spawnReason, null);
+                     parched.startRiding(camelHusk, false, false);
+                     level.addFreshEntityWithPassengers(parched);
+                  }
+               }
+            }
+         }
+      }
+
+      return groupData;
+   }
+
+   @Override
+   public EntityDimensions getDefaultDimensions(final Pose pose) {
+      return this.isBaby() ? BABY_DIMENSIONS : super.getDefaultDimensions(pose);
+   }
+
+   public static class HuskGroupData extends Zombie.ZombieGroupData {
+      public boolean triedToSpawnCamelHusk = false;
+
+      public HuskGroupData(final Zombie.ZombieGroupData groupData) {
+         super(groupData.isBaby, groupData.canSpawnJockey);
+      }
+   }
 }

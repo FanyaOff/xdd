@@ -5,22 +5,26 @@ import net.minecraft.client.renderer.feature.FeatureRendererType;
 import net.minecraft.client.renderer.feature.submit.SubmitNode;
 
 public interface FeatureRenderPhase<Submit extends SubmitNode> {
-  void submit(Submit paramSubmit);
-  
-  void sortInto(Output paramOutput);
-  
-  boolean isEmpty();
-  
-  @FunctionalInterface
-  public static interface Output {
-    void accept(SubmitNode param1SubmitNode, boolean param1Boolean);
-    
-    default <Submit extends SubmitNode> void acceptFeatureGroup(FeatureRendererType<Submit> featureType, Collection<Submit> submits, boolean strictlyOrdered) {
-      for (Submit submit : (Iterable<Submit>)submits) {
-        if (submit.featureType() != featureType)
-          throw new IllegalArgumentException(String.valueOf(submit) + " was not of feature type " + String.valueOf(submit)); 
-        accept(submit, strictlyOrdered);
-      } 
-    }
-  }
+   void submit(Submit submit);
+
+   void sortInto(FeatureRenderPhase.Output output);
+
+   boolean isEmpty();
+
+   @FunctionalInterface
+   interface Output {
+      void accept(SubmitNode submit, boolean strictlyOrdered);
+
+      default <Submit extends SubmitNode> void acceptFeatureGroup(
+         final FeatureRendererType<Submit> featureType, final Collection<Submit> submits, final boolean strictlyOrdered
+      ) {
+         for (Submit submit : submits) {
+            if (submit.featureType() != featureType) {
+               throw new IllegalArgumentException(submit + " was not of feature type " + featureType);
+            }
+
+            this.accept(submit, strictlyOrdered);
+         }
+      }
+   }
 }

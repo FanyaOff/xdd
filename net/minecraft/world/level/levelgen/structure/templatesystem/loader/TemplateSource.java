@@ -24,52 +24,54 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
 public abstract class TemplateSource {
-  private final DataFixer fixerUpper;
-  
-  private final HolderGetter<Block> blockLookup;
-  
-  protected TemplateSource(DataFixer fixerUpper, HolderGetter<Block> blockLookup) {
-    this.fixerUpper = fixerUpper;
-    this.blockLookup = blockLookup;
-  }
-  
-  public abstract Optional<StructureTemplate> load(Identifier paramIdentifier);
-  
-  public abstract Stream<Identifier> list();
-  
-  protected Optional<StructureTemplate> load(IoSupplier<InputStream> opener, boolean asText, Consumer<Throwable> onError) {
-    try(InputStream rawInput = (InputStream)opener.get(); 
-        InputStream input = new FastBufferedInputStream(rawInput)) {
-      CompoundTag structureTag;
-      if (asText) {
-        structureTag = readTextStructure(input);
-      } else {
-        structureTag = readStructure(input);
-      } 
-      return Optional.of(readStructure(structureTag));
-    } catch (FileNotFoundException e) {
-      return Optional.empty();
-    } catch (Throwable e) {
-      onError.accept(e);
-      return Optional.empty();
-    } 
-  }
-  
-  private static CompoundTag readStructure(InputStream input) throws IOException {
-    return NbtIo.readCompressed(input, NbtAccounter.unlimitedHeap());
-  }
-  
-  private static CompoundTag readTextStructure(InputStream input) throws IOException, CommandSyntaxException {
-    try (Reader reader = new InputStreamReader(input, StandardCharsets.UTF_8)) {
-      String contents = reader.readAllAsString();
-      return NbtUtils.snbtToStructure(contents);
-    } 
-  }
-  
-  private StructureTemplate readStructure(CompoundTag tag) {
-    StructureTemplate structureTemplate = new StructureTemplate();
-    int version = NbtUtils.getDataVersion(tag, 500);
-    structureTemplate.load(this.blockLookup, DataFixTypes.STRUCTURE.updateToCurrentVersion(this.fixerUpper, tag, version));
-    return structureTemplate;
-  }
+   private final DataFixer fixerUpper;
+   private final HolderGetter<Block> blockLookup;
+
+   protected TemplateSource(final DataFixer fixerUpper, final HolderGetter<Block> blockLookup) {
+      this.fixerUpper = fixerUpper;
+      this.blockLookup = blockLookup;
+   }
+
+   public abstract Optional<StructureTemplate> load(Identifier id);
+
+   public abstract Stream<Identifier> list();
+
+   protected Optional<StructureTemplate> load(final IoSupplier<InputStream> opener, final boolean asText, final Consumer<Throwable> onError) {
+      try (
+         InputStream rawInput = opener.get();
+         InputStream input = new FastBufferedInputStream(rawInput);
+      ) {
+         CompoundTag structureTag;
+         if (asText) {
+            structureTag = readTextStructure(input);
+         } else {
+            structureTag = readStructure(input);
+         }
+
+         return Optional.of(this.readStructure(structureTag));
+      } catch (FileNotFoundException e) {
+         return Optional.empty();
+      } catch (Throwable e) {
+         onError.accept(e);
+         return Optional.empty();
+      }
+   }
+
+   private static CompoundTag readStructure(final InputStream input) throws IOException {
+      return NbtIo.readCompressed(input, NbtAccounter.unlimitedHeap());
+   }
+
+   private static CompoundTag readTextStructure(final InputStream input) throws IOException, CommandSyntaxException {
+      try (Reader reader = new InputStreamReader(input, StandardCharsets.UTF_8)) {
+         String contents = reader.readAllAsString();
+         return NbtUtils.snbtToStructure(contents);
+      }
+   }
+
+   private StructureTemplate readStructure(final CompoundTag tag) {
+      StructureTemplate structureTemplate = new StructureTemplate();
+      int version = NbtUtils.getDataVersion(tag, 500);
+      structureTemplate.load(this.blockLookup, DataFixTypes.STRUCTURE.updateToCurrentVersion(this.fixerUpper, tag, version));
+      return structureTemplate;
+   }
 }

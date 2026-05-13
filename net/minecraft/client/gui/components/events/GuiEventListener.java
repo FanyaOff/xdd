@@ -9,69 +9,69 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.PreeditEvent;
+import org.jspecify.annotations.Nullable;
 
 public interface GuiEventListener extends TabOrderedElement {
-  default void mouseMoved(double x, double y) {}
-  
-  default boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-    return false;
-  }
-  
-  default boolean mouseReleased(MouseButtonEvent event) {
-    return false;
-  }
-  
-  default boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-    return false;
-  }
-  
-  default boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
-    return false;
-  }
-  
-  default boolean keyPressed(KeyEvent event) {
-    return false;
-  }
-  
-  default boolean keyReleased(KeyEvent event) {
-    return false;
-  }
-  
-  default boolean charTyped(CharacterEvent event) {
-    return false;
-  }
-  
-  default boolean preeditUpdated(PreeditEvent event) {
-    return false;
-  }
-  
-  default ComponentPath nextFocusPath(FocusNavigationEvent navigationEvent) {
-    return null;
-  }
-  
-  default boolean isMouseOver(double mouseX, double mouseY) {
-    return false;
-  }
-  
-  void setFocused(boolean paramBoolean);
-  
-  boolean isFocused();
-  
-  default boolean shouldTakeFocusAfterInteraction() {
-    return true;
-  }
-  
-  default ComponentPath getCurrentFocusPath() {
-    if (isFocused())
-      return ComponentPath.leaf(this); 
-    return null;
-  }
-  
-  default ScreenRectangle getRectangle() {
-    return ScreenRectangle.empty();
-  }
-  
-  default ScreenRectangle getBorderForArrowNavigation(ScreenDirection opposite) {
-    return getRectangle().getBorder(opposite);
-  }
+   default void mouseMoved(final double x, final double y) {
+   }
+
+   default boolean mouseClicked(final MouseButtonEvent event, final boolean doubleClick) {
+      return false;
+   }
+
+   default boolean mouseReleased(final MouseButtonEvent event) {
+      return false;
+   }
+
+   default boolean mouseDragged(final MouseButtonEvent event, final double dx, final double dy) {
+      return false;
+   }
+
+   default boolean mouseScrolled(final double x, final double y, final double scrollX, final double scrollY) {
+      return false;
+   }
+
+   default boolean keyPressed(final KeyEvent event) {
+      return false;
+   }
+
+   default boolean keyReleased(final KeyEvent event) {
+      return false;
+   }
+
+   default boolean charTyped(final CharacterEvent event) {
+      return false;
+   }
+
+   default boolean preeditUpdated(final @Nullable PreeditEvent event) {
+      return false;
+   }
+
+   default @Nullable ComponentPath nextFocusPath(final FocusNavigationEvent navigationEvent) {
+      return null;
+   }
+
+   default boolean isMouseOver(final double mouseX, final double mouseY) {
+      return false;
+   }
+
+   void setFocused(final boolean focused);
+
+   boolean isFocused();
+
+   default boolean shouldTakeFocusAfterInteraction() {
+      return true;
+   }
+
+   default @Nullable ComponentPath getCurrentFocusPath() {
+      return this.isFocused() ? ComponentPath.leaf(this) : null;
+   }
+
+   default ScreenRectangle getRectangle() {
+      return ScreenRectangle.empty();
+   }
+
+   default ScreenRectangle getBorderForArrowNavigation(final ScreenDirection opposite) {
+      return this.getRectangle().getBorder(opposite);
+   }
 }

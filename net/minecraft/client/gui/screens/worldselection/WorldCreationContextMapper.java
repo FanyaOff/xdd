@@ -6,5 +6,7 @@ import net.minecraft.server.ReloadableServerResources;
 
 @FunctionalInterface
 public interface WorldCreationContextMapper {
-  WorldCreationContext apply(ReloadableServerResources paramReloadableServerResources, LayeredRegistryAccess<RegistryLayer> paramLayeredRegistryAccess, DataPackReloadCookie paramDataPackReloadCookie);
+   WorldCreationContext apply(
+      final ReloadableServerResources managers, final LayeredRegistryAccess<RegistryLayer> registries, final DataPackReloadCookie cookie
+   );
 }

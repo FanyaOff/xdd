@@ -12,7 +12,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionStage;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.CachedOutput;
@@ -26,43 +25,44 @@ import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList;
 import org.slf4j.Logger;
 
 public class BiomeParametersDumpReport implements DataProvider {
-  private static final Logger LOGGER = LogUtils.getLogger();
-  
-  private final Path topPath;
-  
-  private final CompletableFuture<HolderLookup.Provider> registries;
-  
-  private static final MapCodec<ResourceKey<Biome>> ENTRY_CODEC = ResourceKey.codec((ResourceKey)Registries.BIOME).fieldOf("biome");
-  
-  private static final Codec<Climate.ParameterList<ResourceKey<Biome>>> CODEC = Climate.ParameterList.codec(ENTRY_CODEC).fieldOf("biomes").codec();
-  
-  public BiomeParametersDumpReport(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
-    this.topPath = output.getOutputFolder(PackOutput.Target.REPORTS).resolve("biome_parameters");
-    this.registries = registries;
-  }
-  
-  public CompletableFuture<?> run(CachedOutput cache) {
-    return this.registries.thenCompose(registryAccess -> {
-          DynamicOps<JsonElement> registryOps = registryAccess.createSerializationContext((DynamicOps<JsonElement>)JsonOps.INSTANCE);
-          List<CompletableFuture<?>> result = new ArrayList<>();
-          MultiNoiseBiomeSourceParameterList.knownPresets().forEach((preset, parameterList) -> 
-              result.add(dumpValue(createPath(preset.id()), cache, registryOps, (Encoder<Climate.ParameterList<ResourceKey<Biome>>>)CODEC, parameterList)));
-          return CompletableFuture.allOf((CompletableFuture[])result.toArray(x$0 -> new CompletableFuture[x$0]));
-        });
-  }
-  
-  private static <E> CompletableFuture<?> dumpValue(Path path, CachedOutput cache, DynamicOps<JsonElement> ops, Encoder<E> codec, E value) {
-    Optional<JsonElement> result = codec.encodeStart(ops, value).resultOrPartial(e -> LOGGER.error("Couldn't serialize element {}: {}", path, e));
-    if (result.isPresent())
-      return DataProvider.saveStable(cache, result.get(), path); 
-    return CompletableFuture.completedFuture(null);
-  }
-  
-  private Path createPath(Identifier element) {
-    return element.withSuffix(".json").resolveAgainst(this.topPath);
-  }
-  
-  public final String getName() {
-    return "Biome Parameters";
-  }
+   private static final Logger LOGGER = LogUtils.getLogger();
+   private final Path topPath;
+   private final CompletableFuture<HolderLookup.Provider> registries;
+   private static final MapCodec<ResourceKey<Biome>> ENTRY_CODEC = ResourceKey.codec(Registries.BIOME).fieldOf("biome");
+   private static final Codec<Climate.ParameterList<ResourceKey<Biome>>> CODEC = Climate.ParameterList.codec(ENTRY_CODEC).fieldOf("biomes").codec();
+
+   public BiomeParametersDumpReport(final PackOutput output, final CompletableFuture<HolderLookup.Provider> registries) {
+      this.topPath = output.getOutputFolder(PackOutput.Target.REPORTS).resolve("biome_parameters");
+      this.registries = registries;
+   }
+
+   @Override
+   public CompletableFuture<?> run(final CachedOutput cache) {
+      return this.registries
+         .thenCompose(
+            registryAccess -> {
+               DynamicOps<JsonElement> registryOps = registryAccess.createSerializationContext(JsonOps.INSTANCE);
+               List<CompletableFuture<?>> result = new ArrayList<>();
+               MultiNoiseBiomeSourceParameterList.knownPresets()
+                  .forEach((preset, parameterList) -> result.add(dumpValue(this.createPath(preset.id()), cache, registryOps, CODEC, parameterList)));
+               return CompletableFuture.allOf(result.toArray(CompletableFuture[]::new));
+            }
+         );
+   }
+
+   private static <E> CompletableFuture<?> dumpValue(
+      final Path path, final CachedOutput cache, final DynamicOps<JsonElement> ops, final Encoder<E> codec, final E value
+   ) {
+      Optional<JsonElement> result = codec.encodeStart(ops, value).resultOrPartial(e -> LOGGER.error("Couldn't serialize element {}: {}", path, e));
+      return result.isPresent() ? DataProvider.saveStable(cache, result.get(), path) : CompletableFuture.completedFuture(null);
+   }
+
+   private Path createPath(final Identifier element) {
+      return element.withSuffix(".json").resolveAgainst(this.topPath);
+   }
+
+   @Override
+   public final String getName() {
+      return "Biome Parameters";
+   }
 }

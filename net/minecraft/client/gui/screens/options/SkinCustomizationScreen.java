@@ -10,18 +10,23 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.PlayerModelPart;
 
 public class SkinCustomizationScreen extends OptionsSubScreen {
-  private static final Component TITLE = Component.translatable("options.skinCustomisation.title");
-  
-  public SkinCustomizationScreen(Screen lastScreen, Options options) {
-    super(lastScreen, options, TITLE);
-  }
-  
-  protected void addOptions() {
-    List<AbstractWidget> widgets = new ArrayList<>();
-    for (PlayerModelPart part : PlayerModelPart.values())
-      widgets.add(CycleButton.onOffBuilder(this.options.isModelPartEnabled(part)).create(part.getName(), (button, value) -> 
-            this.options.setModelPart(part, value.booleanValue()))); 
-    widgets.add(this.options.mainHand().createButton(this.options));
-    this.list.addSmall(widgets);
-  }
+   private static final Component TITLE = Component.translatable("options.skinCustomisation.title");
+
+   public SkinCustomizationScreen(final Screen lastScreen, final Options options) {
+      super(lastScreen, options, TITLE);
+   }
+
+   @Override
+   protected void addOptions() {
+      List<AbstractWidget> widgets = new ArrayList<>();
+
+      for (PlayerModelPart part : PlayerModelPart.values()) {
+         widgets.add(
+            CycleButton.onOffBuilder(this.options.isModelPartEnabled(part)).create(part.getName(), (button, value) -> this.options.setModelPart(part, value))
+         );
+      }
+
+      widgets.add(this.options.mainHand().createButton(this.options));
+      this.list.addSmall(widgets);
+   }
 }

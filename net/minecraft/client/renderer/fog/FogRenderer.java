@@ -12,6 +12,8 @@ import java.util.List;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.MappableRingBuffer;
 import net.minecraft.client.renderer.fog.environment.AtmosphericFogEnvironment;
 import net.minecraft.client.renderer.fog.environment.BlindnessFogEnvironment;
@@ -20,170 +22,222 @@ import net.minecraft.client.renderer.fog.environment.FogEnvironment;
 import net.minecraft.client.renderer.fog.environment.LavaFogEnvironment;
 import net.minecraft.client.renderer.fog.environment.PowderedSnowFogEnvironment;
 import net.minecraft.client.renderer.fog.environment.WaterFogEnvironment;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.material.FogType;
 import org.joml.Vector4f;
-import org.joml.Vector4fc;
 import org.lwjgl.system.MemoryStack;
 
 public class FogRenderer implements AutoCloseable {
-  public static final int FOG_UBO_SIZE = new Std140SizeCalculator()
-    .putVec4()
-    .putFloat()
-    .putFloat()
-    .putFloat()
-    .putFloat()
-    .putFloat()
-    .putFloat()
-    .get();
-  
-  public enum FogMode {
-    NONE, WORLD;
-  }
-  
-  private static final List<FogEnvironment> FOG_ENVIRONMENTS = Lists.newArrayList(new FogEnvironment[] { new LavaFogEnvironment(), new PowderedSnowFogEnvironment(), new BlindnessFogEnvironment(), new DarknessFogEnvironment(), new WaterFogEnvironment(), new AtmosphericFogEnvironment() });
-  
-  private static boolean fogEnabled = true;
-  
-  private final GpuBuffer emptyBuffer;
-  
-  private final MappableRingBuffer regularBuffer;
-  
-  public FogRenderer() {
-    GpuDevice device = RenderSystem.getDevice();
-    this.regularBuffer = new MappableRingBuffer(() -> "Fog UBO", 130, FOG_UBO_SIZE);
-    try (MemoryStack stack = MemoryStack.stackPush()) {
-      ByteBuffer buffer = stack.malloc(FOG_UBO_SIZE);
-      updateBuffer(buffer, 0, new Vector4f(0.0F), Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE);
-      this.emptyBuffer = device.createBuffer(() -> "Empty fog", 128, buffer.flip());
-    } 
-    RenderSystem.setShaderFog(getBuffer(FogMode.NONE));
-  }
-  
-  public void close() {
-    this.emptyBuffer.close();
-    this.regularBuffer.close();
-  }
-  
-  public void endFrame() {
-    this.regularBuffer.rotate();
-  }
-  
-  public GpuBufferSlice getBuffer(FogMode mode) {
-    if (!fogEnabled)
-      return this.emptyBuffer.slice(0L, (long)FOG_UBO_SIZE); 
-    switch (mode.ordinal()) {
-      default:
-        throw new MatchException(null, null);
-      case 0:
-      
-      case 1:
-        break;
-    } 
-    return 
-      
-      this.regularBuffer.currentBuffer().slice(0L, (long)FOG_UBO_SIZE);
-  }
-  
-  private void computeFogColor(Camera camera, float partialTicks, ClientLevel level, int renderDistance, float darkenWorldAmount, Vector4f dest) {
-    assert false : "Decompilation failed at line #100 -> offsets [0]";
-    assert false : "Decompilation failed at line #101 -> offsets [7]";
-    assert false : "Decompilation failed at line #103 -> offsets [13]";
-    assert false : "Decompilation failed at line #104 -> offsets [16]";
-    assert false : "Decompilation failed at line #105 -> offsets [19]";
-    assert false : "Decompilation failed at line #106 -> offsets [51]";
-    assert false : "Decompilation failed at line #107 -> offsets [63]";
-    assert false : "Decompilation failed at line #108 -> offsets [76]";
-    assert false : "Decompilation failed at line #110 -> offsets [80]";
-    assert false : "Decompilation failed at line #111 -> offsets [93]";
-    assert false : "Decompilation failed at line #114 -> offsets [97]";
-    assert false : "Decompilation failed at line #116 -> offsets [100]";
-    assert false : "Decompilation failed at line #117 -> offsets [105]";
-    assert false : "Decompilation failed at line #120 -> offsets [115]";
-    assert false : "Decompilation failed at line #122 -> offsets [127]";
-    assert false : "Decompilation failed at line #123 -> offsets [136]";
-    assert false : "Decompilation failed at line #124 -> offsets [163]";
-    assert false : "Decompilation failed at line #125 -> offsets [168]";
-    assert false : "Decompilation failed at line #126 -> offsets [175]";
-    assert false : "Decompilation failed at line #129 -> offsets [187]";
-    assert false : "Decompilation failed at line #130 -> offsets [194]";
-    assert false : "Decompilation failed at line #131 -> offsets [201]";
-    assert false : "Decompilation failed at line #133 -> offsets [208]";
-    assert false : "Decompilation failed at line #134 -> offsets [231]";
-    assert false : "Decompilation failed at line #135 -> offsets [240]";
-    assert false : "Decompilation failed at line #136 -> offsets [247]";
-    assert false : "Decompilation failed at line #137 -> offsets [254]";
-    assert false : "Decompilation failed at line #140 -> offsets [261]";
-    assert false : "Decompilation failed at line #141 -> offsets [268]";
-    assert false : "Decompilation failed at line #142 -> offsets [282]";
-    assert false : "Decompilation failed at line #143 -> offsets [296]";
-    assert false : "Decompilation failed at line #147 -> offsets [310]";
-    assert false : "Decompilation failed at line #148 -> offsets [318]";
-    assert false : "Decompilation failed at line #149 -> offsets [333]";
-    assert false : "Decompilation failed at line #151 -> offsets [343]";
-    assert false : "Decompilation failed at line #153 -> offsets [349]";
-    assert false : "Decompilation failed at line #154 -> offsets [386]";
-    assert false : "Decompilation failed at line #156 -> offsets [397]";
-    assert false : "Decompilation failed at line #159 -> offsets [400]";
-    assert false : "Decompilation failed at line #161 -> offsets [421]";
-    assert false : "Decompilation failed at line #162 -> offsets [435]";
-    assert false : "Decompilation failed at line #163 -> offsets [448]";
-    assert false : "Decompilation failed at line #166 -> offsets [454]";
-    assert false : "Decompilation failed at line #167 -> offsets [471]";
-    assert false : "Decompilation failed at line #169 -> offsets [485]";
-    assert false : "Decompilation failed at line #170 -> offsets [502]";
-    assert false : "Decompilation failed at line #172 -> offsets [516]";
-    assert false : "Decompilation failed at line #173 -> offsets [533]";
-    assert false : "Decompilation failed at line #176 -> offsets [547]";
-    assert false : "Decompilation failed at line #177 -> offsets [560]";
-  }
-  
-  public static boolean toggleFog() {
-    return fogEnabled = !fogEnabled;
-  }
-  
-  public FogData setupFog(Camera camera, int renderDistanceInChunks, DeltaTracker deltaTracker, float darkenWorldAmount, ClientLevel level) {
-    float partialTickTime = deltaTracker.getGameTimeDeltaPartialTick(false);
-    float renderDistanceInBlocks = (float)(renderDistanceInChunks * 16);
-    FogType fogType = getFogType(camera);
-    Entity entity = camera.entity();
-    FogData fog = new FogData();
-    computeFogColor(camera, partialTickTime, level, renderDistanceInChunks, darkenWorldAmount, fog.color);
-    for (FogEnvironment fogEnvironment : FOG_ENVIRONMENTS) {
-      if (fogEnvironment.isApplicable(fogType, entity)) {
-        fogEnvironment.setupFog(fog, camera, level, renderDistanceInBlocks, deltaTracker);
-        break;
-      } 
-    } 
-    float renderDistanceFogSpan = Mth.clamp(renderDistanceInBlocks / 10.0F, 4.0F, 64.0F);
-    fog.renderDistanceStart = renderDistanceInBlocks - renderDistanceFogSpan;
-    fog.renderDistanceEnd = renderDistanceInBlocks;
-    return fog;
-  }
-  
-  public void updateBuffer(FogData fog) {
-    try (GpuBufferSlice.MappedView view = this.regularBuffer.currentBuffer().map(false, true)) {
-      updateBuffer(view.data(), 0, fog.color, fog.environmentalStart, fog.environmentalEnd, fog.renderDistanceStart, fog.renderDistanceEnd, fog.skyEnd, fog.cloudEnd);
-    } 
-  }
-  
-  private FogType getFogType(Camera camera) {
-    FogType blockFogType = camera.getFluidInCamera();
-    if (blockFogType == FogType.NONE)
-      return FogType.ATMOSPHERIC; 
-    return blockFogType;
-  }
-  
-  private void updateBuffer(ByteBuffer byteBuffer, int offset, Vector4f fogColor, float environmentalStart, float environmentalEnd, float renderDistanceStart, float renderDistanceEnd, float skyEnd, float endClouds) {
-    byteBuffer.position(offset);
-    Std140Builder.intoBuffer(byteBuffer)
-      .putVec4((Vector4fc)fogColor)
-      .putFloat(environmentalStart)
-      .putFloat(environmentalEnd)
-      .putFloat(renderDistanceStart)
-      .putFloat(renderDistanceEnd)
-      .putFloat(skyEnd)
-      .putFloat(endClouds);
-  }
+   public static final int FOG_UBO_SIZE = new Std140SizeCalculator().putVec4().putFloat().putFloat().putFloat().putFloat().putFloat().putFloat().get();
+   private static final List<FogEnvironment> FOG_ENVIRONMENTS = Lists.newArrayList(
+      new FogEnvironment[]{
+         new LavaFogEnvironment(),
+         new PowderedSnowFogEnvironment(),
+         new BlindnessFogEnvironment(),
+         new DarknessFogEnvironment(),
+         new WaterFogEnvironment(),
+         new AtmosphericFogEnvironment()
+      }
+   );
+   private static boolean fogEnabled = true;
+   private final GpuBuffer emptyBuffer;
+   private final MappableRingBuffer regularBuffer;
+
+   public FogRenderer() {
+      GpuDevice device = RenderSystem.getDevice();
+      this.regularBuffer = new MappableRingBuffer(() -> "Fog UBO", 130, FOG_UBO_SIZE);
+      MemoryStack stack = MemoryStack.stackPush();
+
+      try {
+         ByteBuffer buffer = stack.malloc(FOG_UBO_SIZE);
+         this.updateBuffer(buffer, 0, new Vector4f(0.0F), Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE);
+         this.emptyBuffer = device.createBuffer(() -> "Empty fog", 128, buffer.flip());
+      } catch (Throwable var6) {
+         if (stack != null) {
+            try {
+               stack.close();
+            } catch (Throwable var5) {
+               var6.addSuppressed(var5);
+            }
+         }
+
+         throw var6;
+      }
+
+      if (stack != null) {
+         stack.close();
+      }
+
+      RenderSystem.setShaderFog(this.getBuffer(FogRenderer.FogMode.NONE));
+   }
+
+   @Override
+   public void close() {
+      this.emptyBuffer.close();
+      this.regularBuffer.close();
+   }
+
+   public void endFrame() {
+      this.regularBuffer.rotate();
+   }
+
+   public GpuBufferSlice getBuffer(final FogRenderer.FogMode mode) {
+      if (!fogEnabled) {
+         return this.emptyBuffer.slice(0L, FOG_UBO_SIZE);
+      }
+
+      return switch (mode) {
+         case NONE -> this.emptyBuffer.slice(0L, FOG_UBO_SIZE);
+         case WORLD -> this.regularBuffer.currentBuffer().slice(0L, FOG_UBO_SIZE);
+      };
+   }
+
+   private void computeFogColor(
+      final Camera camera, final float partialTicks, final ClientLevel level, final int renderDistance, final float darkenWorldAmount, final Vector4f dest
+   ) {
+      FogType fogType = this.getFogType(camera);
+      Entity entity = camera.entity();
+      FogEnvironment colorSourceEnvironment = null;
+      FogEnvironment darknessModifyingEnvironment = null;
+
+      for (FogEnvironment fogEnvironment : FOG_ENVIRONMENTS) {
+         if (fogEnvironment.isApplicable(fogType, entity)) {
+            if (colorSourceEnvironment == null && fogEnvironment.providesColor()) {
+               colorSourceEnvironment = fogEnvironment;
+            }
+
+            if (darknessModifyingEnvironment == null && fogEnvironment.modifiesDarkness()) {
+               darknessModifyingEnvironment = fogEnvironment;
+            }
+         }
+      }
+
+      if (colorSourceEnvironment == null) {
+         throw new IllegalStateException("No color source environment found");
+      }
+
+      int color = colorSourceEnvironment.getBaseColor(level, camera, renderDistance, partialTicks);
+      float voidDarknessOnsetRange = level.getLevelData().voidDarknessOnsetRange();
+      float darkness = Mth.clamp((voidDarknessOnsetRange + level.getMinY() - (float)camera.position().y) / voidDarknessOnsetRange, 0.0F, 1.0F);
+      if (darknessModifyingEnvironment != null) {
+         LivingEntity livingEntity = (LivingEntity)entity;
+         darkness = darknessModifyingEnvironment.getModifiedDarkness(livingEntity, darkness, partialTicks);
+      }
+
+      float fogRed = ARGB.redFloat(color);
+      float fogGreen = ARGB.greenFloat(color);
+      float fogBlue = ARGB.blueFloat(color);
+      if (darkness > 0.0F && fogType != FogType.LAVA && fogType != FogType.POWDER_SNOW) {
+         float brightness = Mth.square(1.0F - darkness);
+         fogRed *= brightness;
+         fogGreen *= brightness;
+         fogBlue *= brightness;
+      }
+
+      if (darkenWorldAmount > 0.0F) {
+         fogRed = Mth.lerp(darkenWorldAmount, fogRed, fogRed * 0.7F);
+         fogGreen = Mth.lerp(darkenWorldAmount, fogGreen, fogGreen * 0.6F);
+         fogBlue = Mth.lerp(darkenWorldAmount, fogBlue, fogBlue * 0.6F);
+      }
+
+      float brightenFactor;
+      if (fogType == FogType.WATER) {
+         if (entity instanceof LocalPlayer localPlayer) {
+            brightenFactor = localPlayer.getWaterVision();
+         } else {
+            brightenFactor = 1.0F;
+         }
+      } else if (entity instanceof LivingEntity livingEntity && livingEntity.hasEffect(MobEffects.NIGHT_VISION) && !livingEntity.hasEffect(MobEffects.DARKNESS)
+         )
+       {
+         brightenFactor = GameRenderer.nightVisionScale(livingEntity, partialTicks);
+      } else {
+         brightenFactor = 0.0F;
+      }
+
+      if (fogRed != 0.0F && fogGreen != 0.0F && fogBlue != 0.0F) {
+         float maxColor = Math.max(fogRed, Math.max(fogGreen, fogBlue));
+         float targetScale = 1.0F / Math.clamp(maxColor, 0.07F, 1.0F);
+         float targetScaleMax = 1.0F / maxColor;
+         float scale = maxColor != fogRed ? targetScale : targetScaleMax;
+         fogRed = Mth.lerp(brightenFactor, fogRed, fogRed * scale);
+         scale = maxColor != fogGreen ? targetScale : targetScaleMax;
+         fogGreen = Mth.lerp(brightenFactor, fogGreen, fogGreen * scale);
+         scale = maxColor != fogBlue ? targetScale : targetScaleMax;
+         fogBlue = Mth.lerp(brightenFactor, fogBlue, fogBlue * scale);
+      }
+
+      dest.set(fogRed, fogGreen, fogBlue, 1.0F);
+   }
+
+   public static boolean toggleFog() {
+      return fogEnabled = !fogEnabled;
+   }
+
+   public FogData setupFog(
+      final Camera camera, final int renderDistanceInChunks, final DeltaTracker deltaTracker, final float darkenWorldAmount, final ClientLevel level
+   ) {
+      float partialTickTime = deltaTracker.getGameTimeDeltaPartialTick(false);
+      float renderDistanceInBlocks = renderDistanceInChunks * 16;
+      FogType fogType = this.getFogType(camera);
+      Entity entity = camera.entity();
+      FogData fog = new FogData();
+      this.computeFogColor(camera, partialTickTime, level, renderDistanceInChunks, darkenWorldAmount, fog.color);
+
+      for (FogEnvironment fogEnvironment : FOG_ENVIRONMENTS) {
+         if (fogEnvironment.isApplicable(fogType, entity)) {
+            fogEnvironment.setupFog(fog, camera, level, renderDistanceInBlocks, deltaTracker);
+            break;
+         }
+      }
+
+      float renderDistanceFogSpan = Mth.clamp(renderDistanceInBlocks / 10.0F, 4.0F, 64.0F);
+      fog.renderDistanceStart = renderDistanceInBlocks - renderDistanceFogSpan;
+      fog.renderDistanceEnd = renderDistanceInBlocks;
+      return fog;
+   }
+
+   public void updateBuffer(final FogData fog) {
+      try (GpuBufferSlice.MappedView view = this.regularBuffer.currentBuffer().map(false, true)) {
+         this.updateBuffer(
+            view.data(), 0, fog.color, fog.environmentalStart, fog.environmentalEnd, fog.renderDistanceStart, fog.renderDistanceEnd, fog.skyEnd, fog.cloudEnd
+         );
+      }
+   }
+
+   private FogType getFogType(final Camera camera) {
+      FogType blockFogType = camera.getFluidInCamera();
+      return blockFogType == FogType.NONE ? FogType.ATMOSPHERIC : blockFogType;
+   }
+
+   private void updateBuffer(
+      final ByteBuffer byteBuffer,
+      final int offset,
+      final Vector4f fogColor,
+      final float environmentalStart,
+      final float environmentalEnd,
+      final float renderDistanceStart,
+      final float renderDistanceEnd,
+      final float skyEnd,
+      final float endClouds
+   ) {
+      byteBuffer.position(offset);
+      Std140Builder.intoBuffer(byteBuffer)
+         .putVec4(fogColor)
+         .putFloat(environmentalStart)
+         .putFloat(environmentalEnd)
+         .putFloat(renderDistanceStart)
+         .putFloat(renderDistanceEnd)
+         .putFloat(skyEnd)
+         .putFloat(endClouds);
+   }
+
+   public enum FogMode {
+      NONE,
+      WORLD;
+   }
 }

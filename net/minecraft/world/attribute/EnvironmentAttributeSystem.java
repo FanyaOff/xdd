@@ -21,224 +21,257 @@ import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.timeline.Timeline;
+import org.jspecify.annotations.Nullable;
 
 public class EnvironmentAttributeSystem implements EnvironmentAttributeReader {
-  private final Map<EnvironmentAttribute<?>, ValueSampler<?>> attributeSamplers = new Reference2ObjectOpenHashMap();
-  
-  private EnvironmentAttributeSystem(Map<EnvironmentAttribute<?>, List<EnvironmentAttributeLayer<?>>> layersByAttribute) {
-    layersByAttribute.forEach((attribute, layers) -> 
-        this.attributeSamplers.put(attribute, bakeLayerSampler(attribute, layers)));
-  }
-  
-  private <Value> ValueSampler<Value> bakeLayerSampler(EnvironmentAttribute<Value> attribute, List<? extends EnvironmentAttributeLayer<?>> untypedLayers) {
-    List<EnvironmentAttributeLayer<Value>> layers = new ArrayList<>((Collection)untypedLayers);
-    Value constantBaseValue = attribute.defaultValue();
-    while (!layers.isEmpty()) {
-      EnvironmentAttributeLayer<Value> environmentAttributeLayer = layers.getFirst();
-      if (environmentAttributeLayer instanceof EnvironmentAttributeLayer.Constant) {
-        EnvironmentAttributeLayer.Constant<Value> constantLayer = (EnvironmentAttributeLayer.Constant<Value>)environmentAttributeLayer;
-        constantBaseValue = constantLayer.applyConstant(constantBaseValue);
-        layers.removeFirst();
-        continue;
-      } 
-      break;
-    } 
-    boolean isAffectedByPosition = layers.stream().anyMatch(layer -> layer instanceof EnvironmentAttributeLayer.Positional);
-    return new ValueSampler<>(attribute, constantBaseValue, List.copyOf(layers), isAffectedByPosition);
-  }
-  
-  public static Builder builder() {
-    return new Builder();
-  }
-  
-  private static void addDefaultLayers(Builder builder, Level level) {
-    RegistryAccess registries = level.registryAccess();
-    BiomeManager biomeManager = level.getBiomeManager();
-    ClockManager clockManager = level.clockManager();
-    addDimensionLayer(builder, level.dimensionType());
-    addBiomeLayer(builder, registries.lookupOrThrow(Registries.BIOME), biomeManager);
-    level.dimensionType().timelines().forEach(timeline -> builder.addTimelineLayer(timeline, clockManager));
-    if (level.canHaveWeather())
-      WeatherAttributes.addBuiltinLayers(builder, WeatherAttributes.WeatherAccess.from(level)); 
-  }
-  
-  private static void addDimensionLayer(Builder builder, DimensionType dimensionType) {
-    builder.addConstantLayer(dimensionType.attributes());
-  }
-  
-  private static void addBiomeLayer(Builder builder, HolderLookup<Biome> biomes, BiomeManager biomeManager) {
-    Stream<EnvironmentAttribute<?>> attributesProvidedByBiomes = biomes.listElements()
-      .flatMap(biome -> biome.value().getAttributes().keySet().stream())
-      .distinct();
-    attributesProvidedByBiomes.forEach(attribute -> 
-        addBiomeLayerForAttribute(builder, attribute, biomeManager));
-  }
-  
-  private static <Value> void addBiomeLayerForAttribute(Builder builder, EnvironmentAttribute<Value> attribute, BiomeManager biomeManager) {
-    builder.addPositionalLayer(attribute, (baseValue, pos, biomeWeights) -> {
-          if (biomeWeights != null && attribute.isSpatiallyInterpolated())
-            return biomeWeights.applyAttributeLayer(attribute, baseValue); 
-          Holder<Biome> biome = biomeManager.getNoiseBiomeAtPosition(pos.x, pos.y, pos.z);
-          return biome.value().getAttributes().applyModifier(attribute, baseValue);
-        });
-  }
-  
-  public void invalidateTickCache() {
-    this.attributeSamplers.values().forEach(ValueSampler::invalidateTickCache);
-  }
-  
-  private <Value> ValueSampler<Value> getValueSampler(EnvironmentAttribute<Value> attribute) {
-    return (ValueSampler<Value>)this.attributeSamplers.get(attribute);
-  }
-  
-  public <Value> Value getDimensionValue(EnvironmentAttribute<Value> attribute) {
-    if (SharedConstants.IS_RUNNING_IN_IDE && attribute.isPositional())
-      throw new IllegalStateException("Position must always be provided for positional attribute " + String.valueOf(attribute)); 
-    ValueSampler<Value> sampler = getValueSampler(attribute);
-    if (sampler == null)
-      return attribute.defaultValue(); 
-    return sampler.getDimensionValue();
-  }
-  
-  public <Value> Value getValue(EnvironmentAttribute<Value> attribute, Vec3 pos, SpatialAttributeInterpolator biomeInterpolator) {
-    ValueSampler<Value> sampler = getValueSampler(attribute);
-    if (sampler == null)
-      return attribute.defaultValue(); 
-    return sampler.getValue(pos, biomeInterpolator);
-  }
-  
-  @VisibleForTesting
-  <Value> Value getConstantBaseValue(EnvironmentAttribute<Value> attribute) {
-    ValueSampler<Value> sampler = getValueSampler(attribute);
-    return (sampler != null) ? sampler.baseValue : attribute.defaultValue();
-  }
-  
-  @VisibleForTesting
-  boolean isAffectedByPosition(EnvironmentAttribute<?> attribute) {
-    ValueSampler<?> sampler = getValueSampler(attribute);
-    return (sampler != null && sampler.isAffectedByPosition);
-  }
-  
-  public static class Builder {
-    private final Map<EnvironmentAttribute<?>, List<EnvironmentAttributeLayer<?>>> layersByAttribute = new HashMap<>();
-    
-    public Builder addDefaultLayers(Level level) {
-      EnvironmentAttributeSystem.addDefaultLayers(this, level);
-      return this;
-    }
-    
-    public Builder addConstantLayer(EnvironmentAttributeMap attributeMap) {
-      for (EnvironmentAttribute<?> attribute : attributeMap.keySet())
-        addConstantEntry(attribute, attributeMap); 
-      return this;
-    }
-    
-    private <Value> Builder addConstantEntry(EnvironmentAttribute<Value> attribute, EnvironmentAttributeMap attributeMap) {
-      EnvironmentAttributeMap.Entry<Value, ?> entry = attributeMap.get(attribute);
-      if (entry == null)
-        throw new IllegalArgumentException("Missing attribute " + String.valueOf(attribute)); 
-      Objects.requireNonNull(entry);
-      return addConstantLayer(attribute, entry::applyModifier);
-    }
-    
-    public <Value> Builder addConstantLayer(EnvironmentAttribute<Value> attribute, EnvironmentAttributeLayer.Constant<Value> layer) {
-      return addLayer(attribute, layer);
-    }
-    
-    public <Value> Builder addTimeBasedLayer(EnvironmentAttribute<Value> attribute, EnvironmentAttributeLayer.TimeBased<Value> layer) {
-      return addLayer(attribute, layer);
-    }
-    
-    public <Value> Builder addPositionalLayer(EnvironmentAttribute<Value> attribute, EnvironmentAttributeLayer.Positional<Value> layer) {
-      return addLayer(attribute, layer);
-    }
-    
-    private <Value> Builder addLayer(EnvironmentAttribute<Value> attribute, EnvironmentAttributeLayer<Value> layer) {
-      ((List<EnvironmentAttributeLayer<Value>>)this.layersByAttribute.computeIfAbsent(attribute, t -> new ArrayList())).add(layer);
-      return this;
-    }
-    
-    public Builder addTimelineLayer(Holder<Timeline> timeline, ClockManager clockManager) {
-      for (EnvironmentAttribute<?> attribute : timeline.value().attributes())
-        addTimelineLayerForAttribute(timeline, attribute, clockManager); 
-      return this;
-    }
-    
-    private <Value> void addTimelineLayerForAttribute(Holder<Timeline> timeline, EnvironmentAttribute<Value> attribute, ClockManager clockManager) {
-      addTimeBasedLayer(attribute, timeline.value().createTrackSampler(attribute, clockManager));
-    }
-    
-    public EnvironmentAttributeSystem build() {
-      return new EnvironmentAttributeSystem(this.layersByAttribute);
-    }
-  }
-  
-  private static class ValueSampler<Value> {
-    private final EnvironmentAttribute<Value> attribute;
-    
-    private final Value baseValue;
-    
-    private final List<EnvironmentAttributeLayer<Value>> layers;
-    
-    private final boolean isAffectedByPosition;
-    
-    private Value cachedTickValue;
-    
-    private int cacheTickId;
-    
-    private ValueSampler(EnvironmentAttribute<Value> attribute, Value baseValue, List<EnvironmentAttributeLayer<Value>> layers, boolean isAffectedByPosition) {
-      this.attribute = attribute;
-      this.baseValue = baseValue;
-      this.layers = layers;
-      this.isAffectedByPosition = isAffectedByPosition;
-    }
-    
-    public void invalidateTickCache() {
-      this.cachedTickValue = null;
-      this.cacheTickId++;
-    }
-    
-    public Value getDimensionValue() {
-      if (this.cachedTickValue != null)
-        return this.cachedTickValue; 
-      Value result = computeValueNotPositional();
-      this.cachedTickValue = result;
-      return result;
-    }
-    
-    public Value getValue(Vec3 pos, SpatialAttributeInterpolator biomeInterpolator) {
-      if (!this.isAffectedByPosition)
-        return getDimensionValue(); 
-      return computeValuePositional(pos, biomeInterpolator);
-    }
-    
-    private Value computeValuePositional(Vec3 pos, SpatialAttributeInterpolator biomeInterpolator) {
-      assert false : "Decompilation failed at line #235 -> offsets [0]";
-      assert false : "Decompilation failed at line #236 -> offsets [5]";
-      assert false : "Decompilation failed at line #237 -> offsets [38]";
-      assert false : "Decompilation failed at line #238 -> offsets [94]";
-      assert false : "Decompilation failed at line #239 -> offsets [101]";
-      assert false : "Decompilation failed at line #240 -> offsets [112]";
-      assert false : "Decompilation failed at line #241 -> offsets [119]";
-      assert false : "Decompilation failed at line #242 -> offsets [134]";
-      assert false : "Decompilation failed at line #243 -> offsets [141]";
-      assert false : "Decompilation failed at line #244 -> offsets [157]";
-      assert false : "Decompilation failed at line #245 -> offsets [158]";
-      assert false : "Decompilation failed at line #246 -> offsets [161]";
-    }
-    
-    private Value computeValueNotPositional() {
-      assert false : "Decompilation failed at line #250 -> offsets [0]";
-      assert false : "Decompilation failed at line #251 -> offsets [5]";
-      assert false : "Decompilation failed at line #252 -> offsets [34]";
-      assert false : "Decompilation failed at line #253 -> offsets [90]";
-      assert false : "Decompilation failed at line #254 -> offsets [97]";
-      assert false : "Decompilation failed at line #255 -> offsets [108]";
-      assert false : "Decompilation failed at line #256 -> offsets [115]";
-      assert false : "Decompilation failed at line #258 -> offsets [130]";
-      assert false : "Decompilation failed at line #259 -> offsets [138]";
-      assert false : "Decompilation failed at line #260 -> offsets [139]";
-      assert false : "Decompilation failed at line #261 -> offsets [142]";
-    }
-  }
+   private final Map<EnvironmentAttribute<?>, EnvironmentAttributeSystem.ValueSampler<?>> attributeSamplers = new Reference2ObjectOpenHashMap();
+
+   private EnvironmentAttributeSystem(final Map<EnvironmentAttribute<?>, List<EnvironmentAttributeLayer<?>>> layersByAttribute) {
+      layersByAttribute.forEach(
+         (attribute, layers) -> this.attributeSamplers
+            .put(
+               (EnvironmentAttribute<?>)attribute,
+               this.bakeLayerSampler((EnvironmentAttribute<?>)attribute, (List<? extends EnvironmentAttributeLayer<?>>)layers)
+            )
+      );
+   }
+
+   private <Value> EnvironmentAttributeSystem.ValueSampler<Value> bakeLayerSampler(
+      final EnvironmentAttribute<Value> attribute, final List<? extends EnvironmentAttributeLayer<?>> untypedLayers
+   ) {
+      List<EnvironmentAttributeLayer<Value>> layers = new ArrayList<>((Collection<? extends EnvironmentAttributeLayer<Value>>)untypedLayers);
+      Value constantBaseValue = attribute.defaultValue();
+
+      while (!layers.isEmpty()) {
+         if (!(layers.getFirst() instanceof EnvironmentAttributeLayer.Constant<Value> constantLayer)) {
+            break;
+         }
+
+         constantBaseValue = constantLayer.applyConstant(constantBaseValue);
+         layers.removeFirst();
+      }
+
+      boolean isAffectedByPosition = layers.stream().anyMatch(layer -> layer instanceof EnvironmentAttributeLayer.Positional);
+      return new EnvironmentAttributeSystem.ValueSampler<>(attribute, constantBaseValue, List.copyOf(layers), isAffectedByPosition);
+   }
+
+   public static EnvironmentAttributeSystem.Builder builder() {
+      return new EnvironmentAttributeSystem.Builder();
+   }
+
+   private static void addDefaultLayers(final EnvironmentAttributeSystem.Builder builder, final Level level) {
+      RegistryAccess registries = level.registryAccess();
+      BiomeManager biomeManager = level.getBiomeManager();
+      ClockManager clockManager = level.clockManager();
+      addDimensionLayer(builder, level.dimensionType());
+      addBiomeLayer(builder, registries.lookupOrThrow(Registries.BIOME), biomeManager);
+      level.dimensionType().timelines().forEach(timeline -> builder.addTimelineLayer((Holder<Timeline>)timeline, clockManager));
+      if (level.canHaveWeather()) {
+         WeatherAttributes.addBuiltinLayers(builder, WeatherAttributes.WeatherAccess.from(level));
+      }
+   }
+
+   private static void addDimensionLayer(final EnvironmentAttributeSystem.Builder builder, final DimensionType dimensionType) {
+      builder.addConstantLayer(dimensionType.attributes());
+   }
+
+   private static void addBiomeLayer(final EnvironmentAttributeSystem.Builder builder, final HolderLookup<Biome> biomes, final BiomeManager biomeManager) {
+      Stream<EnvironmentAttribute<?>> attributesProvidedByBiomes = biomes.listElements()
+         .flatMap(biome -> biome.value().getAttributes().keySet().stream())
+         .distinct();
+      attributesProvidedByBiomes.forEach(attribute -> addBiomeLayerForAttribute(builder, (EnvironmentAttribute<?>)attribute, biomeManager));
+   }
+
+   private static <Value> void addBiomeLayerForAttribute(
+      final EnvironmentAttributeSystem.Builder builder, final EnvironmentAttribute<Value> attribute, final BiomeManager biomeManager
+   ) {
+      builder.addPositionalLayer(attribute, (baseValue, pos, biomeWeights) -> {
+         if (biomeWeights != null && attribute.isSpatiallyInterpolated()) {
+            return biomeWeights.applyAttributeLayer(attribute, baseValue);
+         }
+
+         Holder<Biome> biome = biomeManager.getNoiseBiomeAtPosition(pos.x, pos.y, pos.z);
+         return biome.value().getAttributes().applyModifier(attribute, baseValue);
+      });
+   }
+
+   public void invalidateTickCache() {
+      this.attributeSamplers.values().forEach(EnvironmentAttributeSystem.ValueSampler::invalidateTickCache);
+   }
+
+   private <Value> EnvironmentAttributeSystem.@Nullable ValueSampler<Value> getValueSampler(final EnvironmentAttribute<Value> attribute) {
+      return (EnvironmentAttributeSystem.ValueSampler<Value>)this.attributeSamplers.get(attribute);
+   }
+
+   @Override
+   public <Value> Value getDimensionValue(final EnvironmentAttribute<Value> attribute) {
+      if (SharedConstants.IS_RUNNING_IN_IDE && attribute.isPositional()) {
+         throw new IllegalStateException("Position must always be provided for positional attribute " + attribute);
+      }
+
+      EnvironmentAttributeSystem.ValueSampler<Value> sampler = this.getValueSampler(attribute);
+      return sampler == null ? attribute.defaultValue() : sampler.getDimensionValue();
+   }
+
+   @Override
+   public <Value> Value getValue(final EnvironmentAttribute<Value> attribute, final Vec3 pos, final @Nullable SpatialAttributeInterpolator biomeInterpolator) {
+      EnvironmentAttributeSystem.ValueSampler<Value> sampler = this.getValueSampler(attribute);
+      return sampler == null ? attribute.defaultValue() : sampler.getValue(pos, biomeInterpolator);
+   }
+
+   @VisibleForTesting
+   <Value> Value getConstantBaseValue(final EnvironmentAttribute<Value> attribute) {
+      EnvironmentAttributeSystem.ValueSampler<Value> sampler = this.getValueSampler(attribute);
+      return sampler != null ? sampler.baseValue : attribute.defaultValue();
+   }
+
+   @VisibleForTesting
+   boolean isAffectedByPosition(final EnvironmentAttribute<?> attribute) {
+      EnvironmentAttributeSystem.ValueSampler<?> sampler = this.getValueSampler(attribute);
+      return sampler != null && sampler.isAffectedByPosition;
+   }
+
+   public static class Builder {
+      private final Map<EnvironmentAttribute<?>, List<EnvironmentAttributeLayer<?>>> layersByAttribute = new HashMap<>();
+
+      private Builder() {
+      }
+
+      public EnvironmentAttributeSystem.Builder addDefaultLayers(final Level level) {
+         EnvironmentAttributeSystem.addDefaultLayers(this, level);
+         return this;
+      }
+
+      public EnvironmentAttributeSystem.Builder addConstantLayer(final EnvironmentAttributeMap attributeMap) {
+         for (EnvironmentAttribute<?> attribute : attributeMap.keySet()) {
+            this.addConstantEntry(attribute, attributeMap);
+         }
+
+         return this;
+      }
+
+      private <Value> EnvironmentAttributeSystem.Builder addConstantEntry(
+         final EnvironmentAttribute<Value> attribute, final EnvironmentAttributeMap attributeMap
+      ) {
+         EnvironmentAttributeMap.Entry<Value, ?> entry = attributeMap.get(attribute);
+         if (entry == null) {
+            throw new IllegalArgumentException("Missing attribute " + attribute);
+         } else {
+            return this.addConstantLayer(attribute, entry::applyModifier);
+         }
+      }
+
+      public <Value> EnvironmentAttributeSystem.Builder addConstantLayer(
+         final EnvironmentAttribute<Value> attribute, final EnvironmentAttributeLayer.Constant<Value> layer
+      ) {
+         return this.addLayer(attribute, layer);
+      }
+
+      public <Value> EnvironmentAttributeSystem.Builder addTimeBasedLayer(
+         final EnvironmentAttribute<Value> attribute, final EnvironmentAttributeLayer.TimeBased<Value> layer
+      ) {
+         return this.addLayer(attribute, layer);
+      }
+
+      public <Value> EnvironmentAttributeSystem.Builder addPositionalLayer(
+         final EnvironmentAttribute<Value> attribute, final EnvironmentAttributeLayer.Positional<Value> layer
+      ) {
+         return this.addLayer(attribute, layer);
+      }
+
+      private <Value> EnvironmentAttributeSystem.Builder addLayer(final EnvironmentAttribute<Value> attribute, final EnvironmentAttributeLayer<Value> layer) {
+         this.layersByAttribute.computeIfAbsent(attribute, t -> new ArrayList<>()).add(layer);
+         return this;
+      }
+
+      public EnvironmentAttributeSystem.Builder addTimelineLayer(final Holder<Timeline> timeline, final ClockManager clockManager) {
+         for (EnvironmentAttribute<?> attribute : timeline.value().attributes()) {
+            this.addTimelineLayerForAttribute(timeline, attribute, clockManager);
+         }
+
+         return this;
+      }
+
+      private <Value> void addTimelineLayerForAttribute(
+         final Holder<Timeline> timeline, final EnvironmentAttribute<Value> attribute, final ClockManager clockManager
+      ) {
+         this.addTimeBasedLayer(attribute, timeline.value().createTrackSampler(attribute, clockManager));
+      }
+
+      public EnvironmentAttributeSystem build() {
+         return new EnvironmentAttributeSystem(this.layersByAttribute);
+      }
+   }
+
+   private static class ValueSampler<Value> {
+      private final EnvironmentAttribute<Value> attribute;
+      private final Value baseValue;
+      private final List<EnvironmentAttributeLayer<Value>> layers;
+      private final boolean isAffectedByPosition;
+      private @Nullable Value cachedTickValue;
+      private int cacheTickId;
+
+      private ValueSampler(
+         final EnvironmentAttribute<Value> attribute,
+         final Value baseValue,
+         final List<EnvironmentAttributeLayer<Value>> layers,
+         final boolean isAffectedByPosition
+      ) {
+         this.attribute = attribute;
+         this.baseValue = baseValue;
+         this.layers = layers;
+         this.isAffectedByPosition = isAffectedByPosition;
+      }
+
+      public void invalidateTickCache() {
+         this.cachedTickValue = null;
+         this.cacheTickId++;
+      }
+
+      public Value getDimensionValue() {
+         if (this.cachedTickValue != null) {
+            return this.cachedTickValue;
+         }
+
+         Value result = this.computeValueNotPositional();
+         this.cachedTickValue = result;
+         return result;
+      }
+
+      public Value getValue(final Vec3 pos, final @Nullable SpatialAttributeInterpolator biomeInterpolator) {
+         return !this.isAffectedByPosition ? this.getDimensionValue() : this.computeValuePositional(pos, biomeInterpolator);
+      }
+
+      private Value computeValuePositional(final Vec3 pos, final @Nullable SpatialAttributeInterpolator biomeInterpolator) {
+         Value result = this.baseValue;
+
+         for (EnvironmentAttributeLayer<Value> layer : this.layers) {
+            result = (Value)(switch (layer) {
+               case EnvironmentAttributeLayer.Constant<Value> constantLayer -> constantLayer.applyConstant(result);
+               case EnvironmentAttributeLayer.TimeBased<Value> timeBasedLayer -> timeBasedLayer.applyTimeBased(result, this.cacheTickId);
+               case EnvironmentAttributeLayer.Positional<Value> positionalLayer -> positionalLayer.applyPositional(
+                  result, Objects.requireNonNull(pos), biomeInterpolator
+               );
+               default -> throw new MatchException(null, null);
+            });
+         }
+
+         return this.attribute.sanitizeValue(result);
+      }
+
+      private Value computeValueNotPositional() {
+         Value result = this.baseValue;
+
+         for (EnvironmentAttributeLayer<Value> layer : this.layers) {
+            result = (Value)(switch (layer) {
+               case EnvironmentAttributeLayer.Constant<Value> constantLayer -> constantLayer.applyConstant(result);
+               case EnvironmentAttributeLayer.TimeBased<Value> timeBasedLayer -> timeBasedLayer.applyTimeBased(result, this.cacheTickId);
+               case EnvironmentAttributeLayer.Positional<Value> ignored -> result;
+               default -> throw new MatchException(null, null);
+            });
+         }
+
+         return this.attribute.sanitizeValue(result);
+      }
+   }
 }

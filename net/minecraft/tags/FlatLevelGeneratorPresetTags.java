@@ -5,9 +5,12 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorPreset;
 
 public class FlatLevelGeneratorPresetTags {
-  public static final TagKey<FlatLevelGeneratorPreset> VISIBLE = create("visible");
-  
-  private static TagKey<FlatLevelGeneratorPreset> create(String name) {
-    return TagKey.create(Registries.FLAT_LEVEL_GENERATOR_PRESET, Identifier.withDefaultNamespace(name));
-  }
+   public static final TagKey<FlatLevelGeneratorPreset> VISIBLE = create("visible");
+
+   private FlatLevelGeneratorPresetTags() {
+   }
+
+   private static TagKey<FlatLevelGeneratorPreset> create(final String name) {
+      return TagKey.create(Registries.FLAT_LEVEL_GENERATOR_PRESET, Identifier.withDefaultNamespace(name));
+   }
 }

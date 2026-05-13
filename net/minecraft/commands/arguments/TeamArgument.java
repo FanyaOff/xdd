@@ -1,6 +1,5 @@
 package net.minecraft.commands.arguments;
 
-import com.mojang.brigadier.Message;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -18,34 +17,37 @@ import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
 
 public class TeamArgument implements ArgumentType<String> {
-  private static final Collection<String> EXAMPLES = Arrays.asList("foo", "123");
-  
-  private static final DynamicCommandExceptionType ERROR_TEAM_NOT_FOUND = new DynamicCommandExceptionType(name -> Component.translatableEscape("team.notFound", new Object[] { name }));
-  
-  public static TeamArgument team() {
-    return new TeamArgument();
-  }
-  
-  public static PlayerTeam getTeam(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
-    String id = (String)context.getArgument(name, String.class);
-    Scoreboard scoreboard = ((CommandSourceStack)context.getSource()).getServer().getScoreboard();
-    PlayerTeam team = scoreboard.getPlayerTeam(id);
-    if (team == null)
-      throw ERROR_TEAM_NOT_FOUND.create(id); 
-    return team;
-  }
-  
-  public String parse(StringReader reader) throws CommandSyntaxException {
-    return reader.readUnquotedString();
-  }
-  
-  public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> contextBuilder, SuggestionsBuilder builder) {
-    if (contextBuilder.getSource() instanceof SharedSuggestionProvider)
-      return SharedSuggestionProvider.suggest(((SharedSuggestionProvider)contextBuilder.getSource()).getAllTeams(), builder); 
-    return Suggestions.empty();
-  }
-  
-  public Collection<String> getExamples() {
-    return EXAMPLES;
-  }
+   private static final Collection<String> EXAMPLES = Arrays.asList("foo", "123");
+   private static final DynamicCommandExceptionType ERROR_TEAM_NOT_FOUND = new DynamicCommandExceptionType(
+      name -> Component.translatableEscape("team.notFound", name)
+   );
+
+   public static TeamArgument team() {
+      return new TeamArgument();
+   }
+
+   public static PlayerTeam getTeam(final CommandContext<CommandSourceStack> context, final String name) throws CommandSyntaxException {
+      String id = (String)context.getArgument(name, String.class);
+      Scoreboard scoreboard = ((CommandSourceStack)context.getSource()).getServer().getScoreboard();
+      PlayerTeam team = scoreboard.getPlayerTeam(id);
+      if (team == null) {
+         throw ERROR_TEAM_NOT_FOUND.create(id);
+      } else {
+         return team;
+      }
+   }
+
+   public String parse(final StringReader reader) throws CommandSyntaxException {
+      return reader.readUnquotedString();
+   }
+
+   public <S> CompletableFuture<Suggestions> listSuggestions(final CommandContext<S> contextBuilder, final SuggestionsBuilder builder) {
+      return contextBuilder.getSource() instanceof SharedSuggestionProvider
+         ? SharedSuggestionProvider.suggest(((SharedSuggestionProvider)contextBuilder.getSource()).getAllTeams(), builder)
+         : Suggestions.empty();
+   }
+
+   public Collection<String> getExamples() {
+      return EXAMPLES;
+   }
 }

@@ -18,45 +18,61 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 
 public abstract class FallingBlock extends Block implements Fallable {
-  public FallingBlock(BlockBehaviour.Properties properties) {
-    super(properties);
-  }
-  
-  protected abstract MapCodec<? extends FallingBlock> codec();
-  
-  protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
-    level.scheduleTick(pos, this, getDelayAfterPlace());
-  }
-  
-  protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction directionToNeighbour, BlockPos neighbourPos, BlockState neighbourState, RandomSource random) {
-    ticks.scheduleTick(pos, this, getDelayAfterPlace());
-    return super.updateShape(state, level, ticks, pos, directionToNeighbour, neighbourPos, neighbourState, random);
-  }
-  
-  protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-    if (!isFree(level.getBlockState(pos.below())) || pos.getY() < level.getMinY())
-      return; 
-    FallingBlockEntity entity = FallingBlockEntity.fall(level, pos, state);
-    falling(entity);
-  }
-  
-  protected void falling(FallingBlockEntity entity) {}
-  
-  protected int getDelayAfterPlace() {
-    return 2;
-  }
-  
-  public static boolean isFree(BlockState state) {
-    return (state.isAir() || state.is(BlockTags.FIRE) || state.liquid() || state.canBeReplaced());
-  }
-  
-  public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-    if (random.nextInt(16) == 0) {
-      BlockPos below = pos.below();
-      if (isFree(level.getBlockState(below)))
-        ParticleUtils.spawnParticleBelow(level, pos, random, new BlockParticleOption(ParticleTypes.FALLING_DUST, state)); 
-    } 
-  }
-  
-  public abstract int getDustColor(BlockState paramBlockState, BlockGetter paramBlockGetter, BlockPos paramBlockPos);
+   public FallingBlock(final BlockBehaviour.Properties properties) {
+      super(properties);
+   }
+
+   @Override
+   protected abstract MapCodec<? extends FallingBlock> codec();
+
+   @Override
+   protected void onPlace(final BlockState state, final Level level, final BlockPos pos, final BlockState oldState, final boolean movedByPiston) {
+      level.scheduleTick(pos, this, this.getDelayAfterPlace());
+   }
+
+   @Override
+   protected BlockState updateShape(
+      final BlockState state,
+      final LevelReader level,
+      final ScheduledTickAccess ticks,
+      final BlockPos pos,
+      final Direction directionToNeighbour,
+      final BlockPos neighbourPos,
+      final BlockState neighbourState,
+      final RandomSource random
+   ) {
+      ticks.scheduleTick(pos, this, this.getDelayAfterPlace());
+      return super.updateShape(state, level, ticks, pos, directionToNeighbour, neighbourPos, neighbourState, random);
+   }
+
+   @Override
+   protected void tick(final BlockState state, final ServerLevel level, final BlockPos pos, final RandomSource random) {
+      if (isFree(level.getBlockState(pos.below())) && pos.getY() >= level.getMinY()) {
+         FallingBlockEntity entity = FallingBlockEntity.fall(level, pos, state);
+         this.falling(entity);
+      }
+   }
+
+   protected void falling(final FallingBlockEntity entity) {
+   }
+
+   protected int getDelayAfterPlace() {
+      return 2;
+   }
+
+   public static boolean isFree(final BlockState state) {
+      return state.isAir() || state.is(BlockTags.FIRE) || state.liquid() || state.canBeReplaced();
+   }
+
+   @Override
+   public void animateTick(final BlockState state, final Level level, final BlockPos pos, final RandomSource random) {
+      if (random.nextInt(16) == 0) {
+         BlockPos below = pos.below();
+         if (isFree(level.getBlockState(below))) {
+            ParticleUtils.spawnParticleBelow(level, pos, random, new BlockParticleOption(ParticleTypes.FALLING_DUST, state));
+         }
+      }
+   }
+
+   public abstract int getDustColor(BlockState blockState, BlockGetter level, BlockPos pos);
 }

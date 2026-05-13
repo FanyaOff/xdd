@@ -14,24 +14,25 @@ import java.util.Optional;
 import net.minecraft.util.datafix.schemas.NamespacedSchema;
 
 public class ItemStackMapIdFix extends DataFix {
-  public ItemStackMapIdFix(Schema outputSchema, boolean changesType) {
-    super(outputSchema, changesType);
-  }
-  
-  public TypeRewriteRule makeRule() {
-    Type<?> itemStackType = getInputSchema().getType(References.ITEM_STACK);
-    OpticFinder<Pair<String, String>> idF = DSL.fieldFinder("id", DSL.named(References.ITEM_NAME.typeName(), NamespacedSchema.namespacedString()));
-    OpticFinder<?> tagF = itemStackType.findField("tag");
-    return fixTypeEverywhereTyped("ItemInstanceMapIdFix", itemStackType, input -> {
-          Optional<Pair<String, String>> id = input.getOptional(idF);
-          if (id.isPresent() && Objects.equals(id.get().getSecond(), "minecraft:filled_map")) {
-            Dynamic<?> rest = (Dynamic)input.get(DSL.remainderFinder());
+   public ItemStackMapIdFix(final Schema outputSchema, final boolean changesType) {
+      super(outputSchema, changesType);
+   }
+
+   public TypeRewriteRule makeRule() {
+      Type<?> itemStackType = this.getInputSchema().getType(References.ITEM_STACK);
+      OpticFinder<Pair<String, String>> idF = DSL.fieldFinder("id", DSL.named(References.ITEM_NAME.typeName(), NamespacedSchema.namespacedString()));
+      OpticFinder<?> tagF = itemStackType.findField("tag");
+      return this.fixTypeEverywhereTyped("ItemInstanceMapIdFix", itemStackType, input -> {
+         Optional<Pair<String, String>> id = input.getOptional(idF);
+         if (id.isPresent() && Objects.equals(id.get().getSecond(), "minecraft:filled_map")) {
+            Dynamic<?> rest = (Dynamic<?>)input.get(DSL.remainderFinder());
             Typed<?> tag = input.getOrCreateTyped(tagF);
-            Dynamic<?> tagRest = (Dynamic)tag.get(DSL.remainderFinder());
+            Dynamic<?> tagRest = (Dynamic<?>)tag.get(DSL.remainderFinder());
             tagRest = tagRest.set("map", tagRest.createInt(rest.get("Damage").asInt(0)));
             return input.set(tagF, tag.set(DSL.remainderFinder(), tagRest));
-          } 
-          return input;
-        });
-  }
+         } else {
+            return input;
+         }
+      });
+   }
 }

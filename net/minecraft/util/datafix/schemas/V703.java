@@ -8,26 +8,22 @@ import java.util.function.Supplier;
 import net.minecraft.util.datafix.fixes.References;
 
 public class V703 extends Schema {
-  public V703(int versionKey, Schema parent) {
-    super(versionKey, parent);
-  }
-  
-  public Map<String, Supplier<TypeTemplate>> registerEntities(Schema schema) {
-    Map<String, Supplier<TypeTemplate>> map = super.registerEntities(schema);
-    map.remove("EntityHorse");
-    schema.register(map, "Horse", () -> DSL.optionalFields("ArmorItem", 
-          References.ITEM_STACK.in(schema), "SaddleItem", 
-          References.ITEM_STACK.in(schema)));
-    schema.register(map, "Donkey", () -> DSL.optionalFields("Items", 
-          DSL.list(References.ITEM_STACK.in(schema)), "SaddleItem", 
-          References.ITEM_STACK.in(schema)));
-    schema.register(map, "Mule", () -> DSL.optionalFields("Items", 
-          DSL.list(References.ITEM_STACK.in(schema)), "SaddleItem", 
-          References.ITEM_STACK.in(schema)));
-    schema.register(map, "ZombieHorse", () -> DSL.optionalFields("SaddleItem", 
-          References.ITEM_STACK.in(schema)));
-    schema.register(map, "SkeletonHorse", () -> DSL.optionalFields("SaddleItem", 
-          References.ITEM_STACK.in(schema)));
-    return map;
-  }
+   public V703(final int versionKey, final Schema parent) {
+      super(versionKey, parent);
+   }
+
+   public Map<String, Supplier<TypeTemplate>> registerEntities(final Schema schema) {
+      Map<String, Supplier<TypeTemplate>> map = super.registerEntities(schema);
+      map.remove("EntityHorse");
+      schema.register(map, "Horse", () -> DSL.optionalFields("ArmorItem", References.ITEM_STACK.in(schema), "SaddleItem", References.ITEM_STACK.in(schema)));
+      schema.register(
+         map, "Donkey", () -> DSL.optionalFields("Items", DSL.list(References.ITEM_STACK.in(schema)), "SaddleItem", References.ITEM_STACK.in(schema))
+      );
+      schema.register(
+         map, "Mule", () -> DSL.optionalFields("Items", DSL.list(References.ITEM_STACK.in(schema)), "SaddleItem", References.ITEM_STACK.in(schema))
+      );
+      schema.register(map, "ZombieHorse", () -> DSL.optionalFields("SaddleItem", References.ITEM_STACK.in(schema)));
+      schema.register(map, "SkeletonHorse", () -> DSL.optionalFields("SaddleItem", References.ITEM_STACK.in(schema)));
+      return map;
+   }
 }

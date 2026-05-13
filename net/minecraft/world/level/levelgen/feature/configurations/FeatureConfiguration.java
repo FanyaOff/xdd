@@ -5,9 +5,9 @@ import net.minecraft.core.Holder;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 
 public interface FeatureConfiguration {
-  public static final NoneFeatureConfiguration NONE = NoneFeatureConfiguration.INSTANCE;
-  
-  default Stream<Holder<ConfiguredFeature<?, ?>>> getSubFeatures() {
-    return Stream.empty();
-  }
+   NoneFeatureConfiguration NONE = NoneFeatureConfiguration.INSTANCE;
+
+   default Stream<Holder<ConfiguredFeature<?, ?>>> getSubFeatures() {
+      return Stream.empty();
+   }
 }

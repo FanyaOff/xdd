@@ -6,51 +6,65 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 public class NonInteractiveResultSlot extends Slot {
-  public NonInteractiveResultSlot(Container container, int id, int x, int y) {
-    super(container, id, x, y);
-  }
-  
-  public void onQuickCraft(ItemStack picked, ItemStack original) {}
-  
-  public boolean mayPickup(Player player) {
-    return false;
-  }
-  
-  public Optional<ItemStack> tryRemove(int amount, int maxAmount, Player player) {
-    return Optional.empty();
-  }
-  
-  public ItemStack safeTake(int amount, int maxAmount, Player player) {
-    return ItemStack.EMPTY;
-  }
-  
-  public ItemStack safeInsert(ItemStack stack) {
-    return stack;
-  }
-  
-  public ItemStack safeInsert(ItemStack inputStack, int inputAmount) {
-    return safeInsert(inputStack);
-  }
-  
-  public boolean allowModification(Player player) {
-    return false;
-  }
-  
-  public boolean mayPlace(ItemStack itemStack) {
-    return false;
-  }
-  
-  public ItemStack remove(int amount) {
-    return ItemStack.EMPTY;
-  }
-  
-  public void onTake(Player player, ItemStack carried) {}
-  
-  public boolean isHighlightable() {
-    return false;
-  }
-  
-  public boolean isFake() {
-    return true;
-  }
+   public NonInteractiveResultSlot(final Container container, final int id, final int x, final int y) {
+      super(container, id, x, y);
+   }
+
+   @Override
+   public void onQuickCraft(final ItemStack picked, final ItemStack original) {
+   }
+
+   @Override
+   public boolean mayPickup(final Player player) {
+      return false;
+   }
+
+   @Override
+   public Optional<ItemStack> tryRemove(final int amount, final int maxAmount, final Player player) {
+      return Optional.empty();
+   }
+
+   @Override
+   public ItemStack safeTake(final int amount, final int maxAmount, final Player player) {
+      return ItemStack.EMPTY;
+   }
+
+   @Override
+   public ItemStack safeInsert(final ItemStack stack) {
+      return stack;
+   }
+
+   @Override
+   public ItemStack safeInsert(final ItemStack inputStack, final int inputAmount) {
+      return this.safeInsert(inputStack);
+   }
+
+   @Override
+   public boolean allowModification(final Player player) {
+      return false;
+   }
+
+   @Override
+   public boolean mayPlace(final ItemStack itemStack) {
+      return false;
+   }
+
+   @Override
+   public ItemStack remove(final int amount) {
+      return ItemStack.EMPTY;
+   }
+
+   @Override
+   public void onTake(final Player player, final ItemStack carried) {
+   }
+
+   @Override
+   public boolean isHighlightable() {
+      return false;
+   }
+
+   @Override
+   public boolean isFake() {
+      return true;
+   }
 }

@@ -7,11 +7,12 @@ import net.minecraft.util.filefix.access.FileRelation;
 import net.minecraft.util.filefix.operations.FileFixOperations;
 
 public class GeneratedStructuresRenameFileFix extends FileFix {
-  public GeneratedStructuresRenameFileFix(Schema schema) {
-    super(schema);
-  }
-  
-  public void makeFixer() {
-    addFileFixOperation(FileFixOperations.applyInFolders(FileRelation.GENERATED_NAMESPACES, List.of(FileFixOperations.move("structures", "structure"))));
-  }
+   public GeneratedStructuresRenameFileFix(final Schema schema) {
+      super(schema);
+   }
+
+   @Override
+   public void makeFixer() {
+      this.addFileFixOperation(FileFixOperations.applyInFolders(FileRelation.GENERATED_NAMESPACES, List.of(FileFixOperations.move("structures", "structure"))));
+   }
 }

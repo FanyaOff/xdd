@@ -7,9 +7,11 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.RandomSource;
 
 public abstract class PlacementModifier {
-  public static final Codec<PlacementModifier> CODEC = BuiltInRegistries.PLACEMENT_MODIFIER_TYPE.byNameCodec().dispatch(PlacementModifier::type, PlacementModifierType::codec);
-  
-  public abstract Stream<BlockPos> getPositions(PlacementContext paramPlacementContext, RandomSource paramRandomSource, BlockPos paramBlockPos);
-  
-  public abstract PlacementModifierType<?> type();
+   public static final Codec<PlacementModifier> CODEC = BuiltInRegistries.PLACEMENT_MODIFIER_TYPE
+      .byNameCodec()
+      .dispatch(PlacementModifier::type, PlacementModifierType::codec);
+
+   public abstract Stream<BlockPos> getPositions(PlacementContext context, RandomSource random, BlockPos origin);
+
+   public abstract PlacementModifierType<?> type();
 }

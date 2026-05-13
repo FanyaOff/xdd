@@ -14,30 +14,51 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
 
 public class FishingRodItem extends Item {
-  public FishingRodItem(Item.Properties properties) {
-    super(properties);
-  }
-  
-  public InteractionResult use(Level level, Player player, InteractionHand hand) {
-    ItemStack itemStack = player.getItemInHand(hand);
-    if (player.fishing != null) {
-      if (!level.isClientSide()) {
-        int dmg = player.fishing.retrieve(itemStack);
-        itemStack.hurtAndBreak(dmg, player, hand.asEquipmentSlot());
-      } 
-      level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FISHING_BOBBER_RETRIEVE, SoundSource.NEUTRAL, 1.0F, 0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F));
-      itemStack.causeUseVibration(player, GameEvent.ITEM_INTERACT_FINISH);
-    } else {
-      level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FISHING_BOBBER_THROW, SoundSource.NEUTRAL, 0.5F, 0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F));
-      if (level instanceof ServerLevel) {
-        ServerLevel serverLevel = (ServerLevel)level;
-        int lureSpeed = (int)(EnchantmentHelper.getFishingTimeReduction(serverLevel, itemStack, player) * 20.0F);
-        int luck = EnchantmentHelper.getFishingLuckBonus(serverLevel, itemStack, player);
-        Projectile.spawnProjectile(new FishingHook(player, level, luck, lureSpeed), serverLevel, itemStack);
-      } 
-      player.awardStat(Stats.ITEM_USED.get(this));
-      itemStack.causeUseVibration(player, GameEvent.ITEM_INTERACT_START);
-    } 
-    return InteractionResult.SUCCESS;
-  }
+   public FishingRodItem(final Item.Properties properties) {
+      super(properties);
+   }
+
+   @Override
+   public InteractionResult use(final Level level, final Player player, final InteractionHand hand) {
+      ItemStack itemStack = player.getItemInHand(hand);
+      if (player.fishing != null) {
+         if (!level.isClientSide()) {
+            int dmg = player.fishing.retrieve(itemStack);
+            itemStack.hurtAndBreak(dmg, player, hand.asEquipmentSlot());
+         }
+
+         level.playSound(
+            null,
+            player.getX(),
+            player.getY(),
+            player.getZ(),
+            SoundEvents.FISHING_BOBBER_RETRIEVE,
+            SoundSource.NEUTRAL,
+            1.0F,
+            0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F)
+         );
+         itemStack.causeUseVibration(player, GameEvent.ITEM_INTERACT_FINISH);
+      } else {
+         level.playSound(
+            null,
+            player.getX(),
+            player.getY(),
+            player.getZ(),
+            SoundEvents.FISHING_BOBBER_THROW,
+            SoundSource.NEUTRAL,
+            0.5F,
+            0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F)
+         );
+         if (level instanceof ServerLevel serverLevel) {
+            int lureSpeed = (int)(EnchantmentHelper.getFishingTimeReduction(serverLevel, itemStack, player) * 20.0F);
+            int luck = EnchantmentHelper.getFishingLuckBonus(serverLevel, itemStack, player);
+            Projectile.spawnProjectile(new FishingHook(player, level, luck, lureSpeed), serverLevel, itemStack);
+         }
+
+         player.awardStat(Stats.ITEM_USED.get(this));
+         itemStack.causeUseVibration(player, GameEvent.ITEM_INTERACT_START);
+      }
+
+      return InteractionResult.SUCCESS;
+   }
 }

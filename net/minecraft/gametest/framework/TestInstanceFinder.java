@@ -5,5 +5,5 @@ import net.minecraft.core.Holder;
 
 @FunctionalInterface
 public interface TestInstanceFinder {
-  Stream<Holder.Reference<GameTestInstance>> findTests();
+   Stream<Holder.Reference<GameTestInstance>> findTests();
 }

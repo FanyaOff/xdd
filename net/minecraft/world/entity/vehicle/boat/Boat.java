@@ -7,11 +7,12 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 
 public class Boat extends AbstractBoat {
-  public Boat(EntityType<? extends Boat> type, Level level, Supplier<Item> dropItem) {
-    super((EntityType)type, level, dropItem);
-  }
-  
-  protected double rideHeight(EntityDimensions dimensions) {
-    return (double)(dimensions.height() / 3.0F);
-  }
+   public Boat(final EntityType<? extends Boat> type, final Level level, final Supplier<Item> dropItem) {
+      super(type, level, dropItem);
+   }
+
+   @Override
+   protected double rideHeight(final EntityDimensions dimensions) {
+      return dimensions.height() / 3.0F;
+   }
 }

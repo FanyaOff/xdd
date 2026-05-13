@@ -24,7 +24,6 @@ import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.TradeWithPlayerGoal;
 import net.minecraft.world.entity.ai.goal.UseItemGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
-import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.entity.monster.Zoglin;
 import net.minecraft.world.entity.monster.illager.Evoker;
@@ -46,187 +45,226 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 public class WanderingTrader extends AbstractVillager implements Consumable.OverrideConsumeSound {
-  private static final int DEFAULT_DESPAWN_DELAY = 0;
-  
-  private BlockPos wanderTarget;
-  
-  private int despawnDelay = 0;
-  
-  public WanderingTrader(EntityType<? extends WanderingTrader> type, Level level) {
-    super((EntityType)type, level);
-  }
-  
-  protected void registerGoals() {
-    this.goalSelector.addGoal(0, new FloatGoal(this));
-    this.goalSelector.addGoal(0, new UseItemGoal(this, PotionContents.createItemStack(Items.POTION, Potions.INVISIBILITY), SoundEvents.WANDERING_TRADER_DISAPPEARED, e -> (level().isDarkOutside() && !e.isInvisible())));
-    this.goalSelector.addGoal(0, new UseItemGoal(this, new ItemStack(Items.MILK_BUCKET), SoundEvents.WANDERING_TRADER_REAPPEARED, e -> (level().isBrightOutside() && e.isInvisible())));
-    this.goalSelector.addGoal(1, new TradeWithPlayerGoal(this));
-    this.goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Zombie.class, 8.0F, 0.5D, 0.5D));
-    this.goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Evoker.class, 12.0F, 0.5D, 0.5D));
-    this.goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Vindicator.class, 8.0F, 0.5D, 0.5D));
-    this.goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Vex.class, 8.0F, 0.5D, 0.5D));
-    this.goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Pillager.class, 15.0F, 0.5D, 0.5D));
-    this.goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Illusioner.class, 12.0F, 0.5D, 0.5D));
-    this.goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Zoglin.class, 10.0F, 0.5D, 0.5D));
-    this.goalSelector.addGoal(1, new PanicGoal(this, 0.5D));
-    this.goalSelector.addGoal(1, new LookAtTradingPlayerGoal(this));
-    this.goalSelector.addGoal(2, new WanderToPositionGoal(this, 2.0D, 0.35D));
-    this.goalSelector.addGoal(4, new MoveTowardsRestrictionGoal(this, 0.35D));
-    this.goalSelector.addGoal(8, new WaterAvoidingRandomStrollGoal(this, 0.35D));
-    this.goalSelector.addGoal(9, new InteractGoal(this, Player.class, 3.0F, 1.0F));
-    this.goalSelector.addGoal(10, new LookAtPlayerGoal(this, Mob.class, 8.0F));
-  }
-  
-  public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
-    return null;
-  }
-  
-  public boolean showProgressBar() {
-    return false;
-  }
-  
-  public InteractionResult mobInteract(Player player, InteractionHand hand) {
-    ItemStack itemStack = player.getItemInHand(hand);
-    if (!itemStack.is(Items.VILLAGER_SPAWN_EGG) && isAlive() && !isTrading() && !isBaby()) {
-      if (hand == InteractionHand.MAIN_HAND)
-        player.awardStat(Stats.TALKED_TO_VILLAGER); 
-      if (!level().isClientSide()) {
-        if (getOffers().isEmpty())
-          return InteractionResult.CONSUME; 
-        setTradingPlayer(player);
-        openTradingScreen(player, getDisplayName(), 1);
-      } 
-      return InteractionResult.SUCCESS;
-    } 
-    return super.mobInteract(player, hand);
-  }
-  
-  protected void updateTrades(ServerLevel level) {
-    MerchantOffers offers = getOffers();
-    addOffersFromTradeSet(level, offers, TradeSets.WANDERING_TRADER_BUYING);
-    addOffersFromTradeSet(level, offers, TradeSets.WANDERING_TRADER_UNCOMMON);
-    addOffersFromTradeSet(level, offers, TradeSets.WANDERING_TRADER_COMMON);
-  }
-  
-  protected void addAdditionalSaveData(ValueOutput output) {
-    super.addAdditionalSaveData(output);
-    output.putInt("DespawnDelay", this.despawnDelay);
-    output.storeNullable("wander_target", BlockPos.CODEC, this.wanderTarget);
-  }
-  
-  protected void readAdditionalSaveData(ValueInput input) {
-    super.readAdditionalSaveData(input);
-    this.despawnDelay = input.getIntOr("DespawnDelay", 0);
-    this.wanderTarget = input.<BlockPos>read("wander_target", BlockPos.CODEC).orElse(null);
-    setAge(Math.max(0, getAge()));
-  }
-  
-  public boolean removeWhenFarAway(double distSqr) {
-    return false;
-  }
-  
-  protected void rewardTradeXp(MerchantOffer offer) {
-    if (offer.shouldRewardExp()) {
-      int popXp = 3 + this.random.nextInt(4);
-      level().addFreshEntity(new ExperienceOrb(level(), getX(), getY() + 0.5D, getZ(), popXp));
-    } 
-  }
-  
-  protected SoundEvent getAmbientSound() {
-    if (isTrading())
-      return SoundEvents.WANDERING_TRADER_TRADE; 
-    return SoundEvents.WANDERING_TRADER_AMBIENT;
-  }
-  
-  protected SoundEvent getHurtSound(DamageSource source) {
-    return SoundEvents.WANDERING_TRADER_HURT;
-  }
-  
-  protected SoundEvent getDeathSound() {
-    return SoundEvents.WANDERING_TRADER_DEATH;
-  }
-  
-  public SoundEvent getConsumeSound(ItemStack itemStack) {
-    if (itemStack.is(Items.MILK_BUCKET))
-      return SoundEvents.WANDERING_TRADER_DRINK_MILK; 
-    return SoundEvents.WANDERING_TRADER_DRINK_POTION;
-  }
-  
-  protected SoundEvent getTradeUpdatedSound(boolean validTrade) {
-    return validTrade ? SoundEvents.WANDERING_TRADER_YES : SoundEvents.WANDERING_TRADER_NO;
-  }
-  
-  public SoundEvent getNotifyTradeSound() {
-    return SoundEvents.WANDERING_TRADER_YES;
-  }
-  
-  public void setDespawnDelay(int despawnDelay) {
-    this.despawnDelay = despawnDelay;
-  }
-  
-  public int getDespawnDelay() {
-    return this.despawnDelay;
-  }
-  
-  public void aiStep() {
-    super.aiStep();
-    if (!level().isClientSide())
-      maybeDespawn(); 
-  }
-  
-  private void maybeDespawn() {
-    if (this.despawnDelay > 0 && !isTrading() && --this.despawnDelay == 0)
-      discard(); 
-  }
-  
-  public void setWanderTarget(BlockPos pos) {
-    this.wanderTarget = pos;
-  }
-  
-  private BlockPos getWanderTarget() {
-    return this.wanderTarget;
-  }
-  
-  private class WanderToPositionGoal extends Goal {
-    private final WanderingTrader trader;
-    
-    private final double stopDistance;
-    
-    private final double speedModifier;
-    
-    public WanderToPositionGoal(WanderingTrader trader, double stopDistance, double speedModifier) {
-      this.trader = trader;
-      this.stopDistance = stopDistance;
-      this.speedModifier = speedModifier;
-      setFlags(EnumSet.of(Goal.Flag.MOVE));
-    }
-    
-    public void stop() {
-      this.trader.setWanderTarget(null);
-      WanderingTrader.this.navigation.stop();
-    }
-    
-    public boolean canUse() {
-      BlockPos wanderPosition = this.trader.getWanderTarget();
-      return (wanderPosition != null && isTooFarAway(wanderPosition, this.stopDistance));
-    }
-    
-    public void tick() {
-      BlockPos wanderPosition = this.trader.getWanderTarget();
-      if (wanderPosition != null && WanderingTrader.this.navigation.isDone())
-        if (isTooFarAway(wanderPosition, 10.0D)) {
-          Vec3 dir = new Vec3((double)wanderPosition.getX() - this.trader.getX(), (double)wanderPosition.getY() - this.trader.getY(), (double)wanderPosition.getZ() - this.trader.getZ()).normalize();
-          Vec3 targetPos = dir.scale(10.0D).add(this.trader.getX(), this.trader.getY(), this.trader.getZ());
-          WanderingTrader.this.navigation.moveTo(targetPos.x, targetPos.y, targetPos.z, this.speedModifier);
-        } else {
-          WanderingTrader.this.navigation.moveTo((double)wanderPosition.getX(), (double)wanderPosition.getY(), (double)wanderPosition.getZ(), this.speedModifier);
-        }  
-    }
-    
-    private boolean isTooFarAway(BlockPos pos, double distance) {
-      return !pos.closerToCenterThan(this.trader.position(), distance);
-    }
-  }
+   private static final int DEFAULT_DESPAWN_DELAY = 0;
+   private @Nullable BlockPos wanderTarget;
+   private int despawnDelay = 0;
+
+   public WanderingTrader(final EntityType<? extends WanderingTrader> type, final Level level) {
+      super(type, level);
+   }
+
+   @Override
+   protected void registerGoals() {
+      this.goalSelector.addGoal(0, new FloatGoal(this));
+      this.goalSelector
+         .addGoal(
+            0,
+            new UseItemGoal<>(
+               this,
+               PotionContents.createItemStack(Items.POTION, Potions.INVISIBILITY),
+               SoundEvents.WANDERING_TRADER_DISAPPEARED,
+               e -> this.level().isDarkOutside() && !e.isInvisible()
+            )
+         );
+      this.goalSelector
+         .addGoal(
+            0,
+            new UseItemGoal<>(
+               this, new ItemStack(Items.MILK_BUCKET), SoundEvents.WANDERING_TRADER_REAPPEARED, e -> this.level().isBrightOutside() && e.isInvisible()
+            )
+         );
+      this.goalSelector.addGoal(1, new TradeWithPlayerGoal(this));
+      this.goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Zombie.class, 8.0F, 0.5, 0.5));
+      this.goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Evoker.class, 12.0F, 0.5, 0.5));
+      this.goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Vindicator.class, 8.0F, 0.5, 0.5));
+      this.goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Vex.class, 8.0F, 0.5, 0.5));
+      this.goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Pillager.class, 15.0F, 0.5, 0.5));
+      this.goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Illusioner.class, 12.0F, 0.5, 0.5));
+      this.goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Zoglin.class, 10.0F, 0.5, 0.5));
+      this.goalSelector.addGoal(1, new PanicGoal(this, 0.5));
+      this.goalSelector.addGoal(1, new LookAtTradingPlayerGoal(this));
+      this.goalSelector.addGoal(2, new WanderingTrader.WanderToPositionGoal(this, 2.0, 0.35));
+      this.goalSelector.addGoal(4, new MoveTowardsRestrictionGoal(this, 0.35));
+      this.goalSelector.addGoal(8, new WaterAvoidingRandomStrollGoal(this, 0.35));
+      this.goalSelector.addGoal(9, new InteractGoal(this, Player.class, 3.0F, 1.0F));
+      this.goalSelector.addGoal(10, new LookAtPlayerGoal(this, Mob.class, 8.0F));
+   }
+
+   @Override
+   public @Nullable AgeableMob getBreedOffspring(final ServerLevel level, final AgeableMob partner) {
+      return null;
+   }
+
+   @Override
+   public boolean showProgressBar() {
+      return false;
+   }
+
+   @Override
+   public InteractionResult mobInteract(final Player player, final InteractionHand hand) {
+      ItemStack itemStack = player.getItemInHand(hand);
+      if (!itemStack.is(Items.VILLAGER_SPAWN_EGG) && this.isAlive() && !this.isTrading() && !this.isBaby()) {
+         if (hand == InteractionHand.MAIN_HAND) {
+            player.awardStat(Stats.TALKED_TO_VILLAGER);
+         }
+
+         if (!this.level().isClientSide()) {
+            if (this.getOffers().isEmpty()) {
+               return InteractionResult.CONSUME;
+            }
+
+            this.setTradingPlayer(player);
+            this.openTradingScreen(player, this.getDisplayName(), 1);
+         }
+
+         return InteractionResult.SUCCESS;
+      } else {
+         return super.mobInteract(player, hand);
+      }
+   }
+
+   @Override
+   protected void updateTrades(final ServerLevel level) {
+      MerchantOffers offers = this.getOffers();
+      this.addOffersFromTradeSet(level, offers, TradeSets.WANDERING_TRADER_BUYING);
+      this.addOffersFromTradeSet(level, offers, TradeSets.WANDERING_TRADER_UNCOMMON);
+      this.addOffersFromTradeSet(level, offers, TradeSets.WANDERING_TRADER_COMMON);
+   }
+
+   @Override
+   protected void addAdditionalSaveData(final ValueOutput output) {
+      super.addAdditionalSaveData(output);
+      output.putInt("DespawnDelay", this.despawnDelay);
+      output.storeNullable("wander_target", BlockPos.CODEC, this.wanderTarget);
+   }
+
+   @Override
+   protected void readAdditionalSaveData(final ValueInput input) {
+      super.readAdditionalSaveData(input);
+      this.despawnDelay = input.getIntOr("DespawnDelay", 0);
+      this.wanderTarget = input.<BlockPos>read("wander_target", BlockPos.CODEC).orElse(null);
+      this.setAge(Math.max(0, this.getAge()));
+   }
+
+   @Override
+   public boolean removeWhenFarAway(final double distSqr) {
+      return false;
+   }
+
+   @Override
+   protected void rewardTradeXp(final MerchantOffer offer) {
+      if (offer.shouldRewardExp()) {
+         int popXp = 3 + this.random.nextInt(4);
+         this.level().addFreshEntity(new ExperienceOrb(this.level(), this.getX(), this.getY() + 0.5, this.getZ(), popXp));
+      }
+   }
+
+   @Override
+   protected SoundEvent getAmbientSound() {
+      return this.isTrading() ? SoundEvents.WANDERING_TRADER_TRADE : SoundEvents.WANDERING_TRADER_AMBIENT;
+   }
+
+   @Override
+   protected SoundEvent getHurtSound(final DamageSource source) {
+      return SoundEvents.WANDERING_TRADER_HURT;
+   }
+
+   @Override
+   protected SoundEvent getDeathSound() {
+      return SoundEvents.WANDERING_TRADER_DEATH;
+   }
+
+   @Override
+   public SoundEvent getConsumeSound(final ItemStack itemStack) {
+      return itemStack.is(Items.MILK_BUCKET) ? SoundEvents.WANDERING_TRADER_DRINK_MILK : SoundEvents.WANDERING_TRADER_DRINK_POTION;
+   }
+
+   @Override
+   protected SoundEvent getTradeUpdatedSound(final boolean validTrade) {
+      return validTrade ? SoundEvents.WANDERING_TRADER_YES : SoundEvents.WANDERING_TRADER_NO;
+   }
+
+   @Override
+   public SoundEvent getNotifyTradeSound() {
+      return SoundEvents.WANDERING_TRADER_YES;
+   }
+
+   public void setDespawnDelay(final int despawnDelay) {
+      this.despawnDelay = despawnDelay;
+   }
+
+   public int getDespawnDelay() {
+      return this.despawnDelay;
+   }
+
+   @Override
+   public void aiStep() {
+      super.aiStep();
+      if (!this.level().isClientSide()) {
+         this.maybeDespawn();
+      }
+   }
+
+   private void maybeDespawn() {
+      if (this.despawnDelay > 0 && !this.isTrading() && --this.despawnDelay == 0) {
+         this.discard();
+      }
+   }
+
+   public void setWanderTarget(final @Nullable BlockPos pos) {
+      this.wanderTarget = pos;
+   }
+
+   private @Nullable BlockPos getWanderTarget() {
+      return this.wanderTarget;
+   }
+
+   private class WanderToPositionGoal extends Goal {
+      private final WanderingTrader trader;
+      private final double stopDistance;
+      private final double speedModifier;
+
+      public WanderToPositionGoal(final WanderingTrader trader, final double stopDistance, final double speedModifier) {
+         this.trader = trader;
+         this.stopDistance = stopDistance;
+         this.speedModifier = speedModifier;
+         this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+      }
+
+      @Override
+      public void stop() {
+         this.trader.setWanderTarget(null);
+         WanderingTrader.this.navigation.stop();
+      }
+
+      @Override
+      public boolean canUse() {
+         BlockPos wanderPosition = this.trader.getWanderTarget();
+         return wanderPosition != null && this.isTooFarAway(wanderPosition, this.stopDistance);
+      }
+
+      @Override
+      public void tick() {
+         BlockPos wanderPosition = this.trader.getWanderTarget();
+         if (wanderPosition != null && WanderingTrader.this.navigation.isDone()) {
+            if (this.isTooFarAway(wanderPosition, 10.0)) {
+               Vec3 dir = new Vec3(
+                     wanderPosition.getX() - this.trader.getX(), wanderPosition.getY() - this.trader.getY(), wanderPosition.getZ() - this.trader.getZ()
+                  )
+                  .normalize();
+               Vec3 targetPos = dir.scale(10.0).add(this.trader.getX(), this.trader.getY(), this.trader.getZ());
+               WanderingTrader.this.navigation.moveTo(targetPos.x, targetPos.y, targetPos.z, this.speedModifier);
+            } else {
+               WanderingTrader.this.navigation.moveTo(wanderPosition.getX(), wanderPosition.getY(), wanderPosition.getZ(), this.speedModifier);
+            }
+         }
+      }
+
+      private boolean isTooFarAway(final BlockPos pos, final double distance) {
+         return !pos.closerToCenterThan(this.trader.position(), distance);
+      }
+   }
 }

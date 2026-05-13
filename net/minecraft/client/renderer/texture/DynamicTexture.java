@@ -13,67 +13,68 @@ import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 
 public class DynamicTexture extends AbstractTexture implements Dumpable {
-  private static final Logger LOGGER = LogUtils.getLogger();
-  
-  private NativeImage pixels;
-  
-  public DynamicTexture(Supplier<String> label, NativeImage image) {
-    this.pixels = image;
-    createTexture(label);
-    upload();
-  }
-  
-  public DynamicTexture(String label, int width, int height, boolean zero) {
-    this.pixels = new NativeImage(width, height, zero);
-    createTexture(label);
-  }
-  
-  public DynamicTexture(Supplier<String> label, int width, int height, boolean zero) {
-    this.pixels = new NativeImage(width, height, zero);
-    createTexture(label);
-  }
-  
-  private void createTexture(Supplier<String> label) {
-    GpuDevice device = RenderSystem.getDevice();
-    this.texture = device.createTexture(label, 5, GpuFormat.RGBA8_UNORM, this.pixels.getWidth(), this.pixels.getHeight(), 1, 1);
-    this.sampler = RenderSystem.getSamplerCache().getRepeat(FilterMode.NEAREST);
-    this.textureView = device.createTextureView(this.texture);
-  }
-  
-  private void createTexture(String label) {
-    GpuDevice device = RenderSystem.getDevice();
-    this.texture = device.createTexture(label, 5, GpuFormat.RGBA8_UNORM, this.pixels.getWidth(), this.pixels.getHeight(), 1, 1);
-    this.sampler = RenderSystem.getSamplerCache().getRepeat(FilterMode.NEAREST);
-    this.textureView = device.createTextureView(this.texture);
-  }
-  
-  public void upload() {
-    if (this.texture != null) {
-      RenderSystem.getDevice().createCommandEncoder().writeToTexture(this.texture, this.pixels);
-    } else {
-      LOGGER.warn("Trying to upload disposed texture {}", getTexture().getLabel());
-    } 
-  }
-  
-  public NativeImage getPixels() {
-    return this.pixels;
-  }
-  
-  public void setPixels(NativeImage pixels) {
-    this.pixels.close();
-    this.pixels = pixels;
-  }
-  
-  public void close() {
-    this.pixels.close();
-    super.close();
-  }
-  
-  public void dumpContents(Identifier selfId, Path dir) throws IOException {
-    if (!this.pixels.isClosed()) {
-      String outputId = selfId.toDebugFileName() + ".png";
-      Path path = dir.resolve(outputId);
-      this.pixels.writeToFile(path);
-    } 
-  }
+   private static final Logger LOGGER = LogUtils.getLogger();
+   private NativeImage pixels;
+
+   public DynamicTexture(final Supplier<String> label, final NativeImage image) {
+      this.pixels = image;
+      this.createTexture(label);
+      this.upload();
+   }
+
+   public DynamicTexture(final String label, final int width, final int height, final boolean zero) {
+      this.pixels = new NativeImage(width, height, zero);
+      this.createTexture(label);
+   }
+
+   public DynamicTexture(final Supplier<String> label, final int width, final int height, final boolean zero) {
+      this.pixels = new NativeImage(width, height, zero);
+      this.createTexture(label);
+   }
+
+   private void createTexture(final Supplier<String> label) {
+      GpuDevice device = RenderSystem.getDevice();
+      this.texture = device.createTexture(label, 5, GpuFormat.RGBA8_UNORM, this.pixels.getWidth(), this.pixels.getHeight(), 1, 1);
+      this.sampler = RenderSystem.getSamplerCache().getRepeat(FilterMode.NEAREST);
+      this.textureView = device.createTextureView(this.texture);
+   }
+
+   private void createTexture(final String label) {
+      GpuDevice device = RenderSystem.getDevice();
+      this.texture = device.createTexture(label, 5, GpuFormat.RGBA8_UNORM, this.pixels.getWidth(), this.pixels.getHeight(), 1, 1);
+      this.sampler = RenderSystem.getSamplerCache().getRepeat(FilterMode.NEAREST);
+      this.textureView = device.createTextureView(this.texture);
+   }
+
+   public void upload() {
+      if (this.texture != null) {
+         RenderSystem.getDevice().createCommandEncoder().writeToTexture(this.texture, this.pixels);
+      } else {
+         LOGGER.warn("Trying to upload disposed texture {}", this.getTexture().getLabel());
+      }
+   }
+
+   public NativeImage getPixels() {
+      return this.pixels;
+   }
+
+   public void setPixels(final NativeImage pixels) {
+      this.pixels.close();
+      this.pixels = pixels;
+   }
+
+   @Override
+   public void close() {
+      this.pixels.close();
+      super.close();
+   }
+
+   @Override
+   public void dumpContents(final Identifier selfId, final Path dir) throws IOException {
+      if (!this.pixels.isClosed()) {
+         String outputId = selfId.toDebugFileName() + ".png";
+         Path path = dir.resolve(outputId);
+         this.pixels.writeToFile(path);
+      }
+   }
 }

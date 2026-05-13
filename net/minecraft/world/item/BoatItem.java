@@ -17,59 +17,72 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 public class BoatItem extends Item {
-  private final EntityType<? extends AbstractBoat> entityType;
-  
-  public BoatItem(EntityType<? extends AbstractBoat> entityType, Item.Properties properties) {
-    super(properties);
-    this.entityType = entityType;
-  }
-  
-  public InteractionResult use(Level level, Player player, InteractionHand hand) {
-    ItemStack itemStack = player.getItemInHand(hand);
-    HitResult hitResult = getPlayerPOVHitResult(level, player, ClipContext.Fluid.ANY);
-    if (hitResult.getType() == HitResult.Type.MISS)
-      return InteractionResult.PASS; 
-    Vec3 viewVector = player.getViewVector(1.0F);
-    double range = 5.0D;
-    List<Entity> entities = level.getEntities(player, player.getBoundingBox().expandTowards(viewVector.scale(5.0D)).inflate(1.0D), EntitySelector.CAN_BE_PICKED);
-    if (!entities.isEmpty()) {
-      Vec3 from = player.getEyePosition();
-      for (Entity entity : entities) {
-        AABB bb = entity.getBoundingBox().inflate((double)entity.getPickRadius());
-        if (bb.contains(from))
-          return InteractionResult.PASS; 
-      } 
-    } 
-    if (hitResult.getType() == HitResult.Type.BLOCK) {
-      AbstractBoat boat = getBoat(level, hitResult, itemStack, player);
-      if (boat == null)
-        return InteractionResult.FAIL; 
-      boat.setYRot(player.getYRot());
-      if (!level.noCollision(boat, boat.getBoundingBox()))
-        return InteractionResult.FAIL; 
-      if (!level.isClientSide()) {
-        level.addFreshEntity(boat);
-        level.gameEvent(player, GameEvent.ENTITY_PLACE, hitResult.getLocation());
-        itemStack.consume(1, player);
-      } 
-      player.awardStat(Stats.ITEM_USED.get(this));
-      return InteractionResult.SUCCESS;
-    } 
-    return InteractionResult.PASS;
-  }
-  
-  private AbstractBoat getBoat(Level level, HitResult hitResult, ItemStack itemStack, Player player) {
-    AbstractBoat boat = this.entityType.create(level, EntitySpawnReason.SPAWN_ITEM_USE);
-    if (boat != null) {
-      Vec3 location = hitResult.getLocation();
-      boat.setInitialPos(location.x, location.y, location.z);
-      if (level instanceof ServerLevel) {
-        ServerLevel serverLevel = (ServerLevel)level;
-        EntityType.<AbstractBoat>createDefaultStackConfig(serverLevel, itemStack, player).accept(boat);
-      } 
-    } 
-    return boat;
-  }
+   private final EntityType<? extends AbstractBoat> entityType;
+
+   public BoatItem(final EntityType<? extends AbstractBoat> entityType, final Item.Properties properties) {
+      super(properties);
+      this.entityType = entityType;
+   }
+
+   @Override
+   public InteractionResult use(final Level level, final Player player, final InteractionHand hand) {
+      ItemStack itemStack = player.getItemInHand(hand);
+      HitResult hitResult = getPlayerPOVHitResult(level, player, ClipContext.Fluid.ANY);
+      if (hitResult.getType() == HitResult.Type.MISS) {
+         return InteractionResult.PASS;
+      }
+
+      Vec3 viewVector = player.getViewVector(1.0F);
+      double range = 5.0;
+      List<Entity> entities = level.getEntities(player, player.getBoundingBox().expandTowards(viewVector.scale(5.0)).inflate(1.0), EntitySelector.CAN_BE_PICKED);
+      if (!entities.isEmpty()) {
+         Vec3 from = player.getEyePosition();
+
+         for (Entity entity : entities) {
+            AABB bb = entity.getBoundingBox().inflate(entity.getPickRadius());
+            if (bb.contains(from)) {
+               return InteractionResult.PASS;
+            }
+         }
+      }
+
+      if (hitResult.getType() == HitResult.Type.BLOCK) {
+         AbstractBoat boat = this.getBoat(level, hitResult, itemStack, player);
+         if (boat == null) {
+            return InteractionResult.FAIL;
+         }
+
+         boat.setYRot(player.getYRot());
+         if (!level.noCollision(boat, boat.getBoundingBox())) {
+            return InteractionResult.FAIL;
+         }
+
+         if (!level.isClientSide()) {
+            level.addFreshEntity(boat);
+            level.gameEvent(player, GameEvent.ENTITY_PLACE, hitResult.getLocation());
+            itemStack.consume(1, player);
+         }
+
+         player.awardStat(Stats.ITEM_USED.get(this));
+         return InteractionResult.SUCCESS;
+      } else {
+         return InteractionResult.PASS;
+      }
+   }
+
+   private @Nullable AbstractBoat getBoat(final Level level, final HitResult hitResult, final ItemStack itemStack, final Player player) {
+      AbstractBoat boat = this.entityType.create(level, EntitySpawnReason.SPAWN_ITEM_USE);
+      if (boat != null) {
+         Vec3 location = hitResult.getLocation();
+         boat.setInitialPos(location.x, location.y, location.z);
+         if (level instanceof ServerLevel serverLevel) {
+            EntityType.<AbstractBoat>createDefaultStackConfig(serverLevel, itemStack, player).accept(boat);
+         }
+      }
+
+      return boat;
+   }
 }

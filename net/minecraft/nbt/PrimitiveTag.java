@@ -1,7 +1,8 @@
 package net.minecraft.nbt;
 
-public interface PrimitiveTag extends Tag {
-  default Tag copy() {
-    return this;
-  }
+public sealed interface PrimitiveTag extends Tag permits NumericTag, StringTag {
+   @Override
+   default Tag copy() {
+      return this;
+   }
 }

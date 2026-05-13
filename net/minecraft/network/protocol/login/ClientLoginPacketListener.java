@@ -4,17 +4,18 @@ import net.minecraft.network.ConnectionProtocol;
 import net.minecraft.network.protocol.cookie.ClientCookiePacketListener;
 
 public interface ClientLoginPacketListener extends ClientCookiePacketListener {
-  default ConnectionProtocol protocol() {
-    return ConnectionProtocol.LOGIN;
-  }
-  
-  void handleHello(ClientboundHelloPacket paramClientboundHelloPacket);
-  
-  void handleLoginFinished(ClientboundLoginFinishedPacket paramClientboundLoginFinishedPacket);
-  
-  void handleDisconnect(ClientboundLoginDisconnectPacket paramClientboundLoginDisconnectPacket);
-  
-  void handleCompression(ClientboundLoginCompressionPacket paramClientboundLoginCompressionPacket);
-  
-  void handleCustomQuery(ClientboundCustomQueryPacket paramClientboundCustomQueryPacket);
+   @Override
+   default ConnectionProtocol protocol() {
+      return ConnectionProtocol.LOGIN;
+   }
+
+   void handleHello(ClientboundHelloPacket packet);
+
+   void handleLoginFinished(ClientboundLoginFinishedPacket packet);
+
+   void handleDisconnect(ClientboundLoginDisconnectPacket packet);
+
+   void handleCompression(ClientboundLoginCompressionPacket packet);
+
+   void handleCustomQuery(ClientboundCustomQueryPacket packet);
 }

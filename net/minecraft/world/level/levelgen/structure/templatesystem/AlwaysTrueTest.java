@@ -7,19 +7,24 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class AlwaysTrueTest extends RuleTest {
-  public static final MapCodec<AlwaysTrueTest> CODEC = MapCodec.unit(() -> INSTANCE);
-  
-  public static final AlwaysTrueTest INSTANCE = new AlwaysTrueTest();
-  
-  public boolean testAgainstWorldState(LevelReader level, BlockPos pos, RandomSource random) {
-    return true;
-  }
-  
-  public boolean test(BlockState blockState, RandomSource random) {
-    return true;
-  }
-  
-  protected RuleTestType<?> getType() {
-    return RuleTestType.ALWAYS_TRUE_TEST;
-  }
+   public static final MapCodec<AlwaysTrueTest> CODEC = MapCodec.unit(() -> AlwaysTrueTest.INSTANCE);
+   public static final AlwaysTrueTest INSTANCE = new AlwaysTrueTest();
+
+   private AlwaysTrueTest() {
+   }
+
+   @Override
+   public boolean testAgainstWorldState(final LevelReader level, final BlockPos pos, final RandomSource random) {
+      return true;
+   }
+
+   @Override
+   public boolean test(final BlockState blockState, final RandomSource random) {
+      return true;
+   }
+
+   @Override
+   protected RuleTestType<?> getType() {
+      return RuleTestType.ALWAYS_TRUE_TEST;
+   }
 }

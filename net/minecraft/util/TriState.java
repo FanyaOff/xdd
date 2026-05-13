@@ -5,57 +5,38 @@ import com.mojang.serialization.Codec;
 import java.util.function.Function;
 
 public enum TriState implements StringRepresentable {
-  TRUE("true"),
-  FALSE("false"),
-  DEFAULT("default");
-  
-  public static final Codec<TriState> CODEC = Codec.either((Codec)Codec.BOOL, 
-      
-      StringRepresentable.fromEnum(TriState::values))
-    .xmap(either -> 
-      either.map(TriState::from, Function.identity()), triState -> {
-        switch (triState.ordinal()) {
-          default:
-            throw new MatchException(null, null);
-          case 2:
-          
-          case 0:
-          
-          case 1:
-            break;
-        } 
-        return 
+   TRUE("true"),
+   FALSE("false"),
+   DEFAULT("default");
 
-          
-          Either.left(Boolean.valueOf(false));
+   public static final Codec<TriState> CODEC = Codec.either(Codec.BOOL, StringRepresentable.fromEnum(TriState::values))
+      .xmap(either -> (TriState)either.map(TriState::from, Function.identity()), triState -> {
+         return switch (triState) {
+            case TRUE -> Either.left(true);
+            case FALSE -> Either.left(false);
+            case DEFAULT -> Either.right(triState);
+         };
       });
-  
-  private final String name;
-  
-  TriState(String name) {
-    this.name = name;
-  }
-  
-  public static TriState from(boolean value) {
-    return value ? TRUE : FALSE;
-  }
-  
-  public boolean toBoolean(boolean defaultValue) {
-    switch (ordinal()) {
-      case 0:
-      
-      case 1:
-      
-      default:
-        break;
-    } 
-    return 
+   private final String name;
 
-      
-      defaultValue;
-  }
-  
-  public String getSerializedName() {
-    return this.name;
-  }
+   TriState(final String name) {
+      this.name = name;
+   }
+
+   public static TriState from(final boolean value) {
+      return value ? TRUE : FALSE;
+   }
+
+   public boolean toBoolean(final boolean defaultValue) {
+      return switch (this) {
+         case TRUE -> true;
+         case FALSE -> false;
+         default -> defaultValue;
+      };
+   }
+
+   @Override
+   public String getSerializedName() {
+      return this.name;
+   }
 }

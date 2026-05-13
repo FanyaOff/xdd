@@ -5,18 +5,15 @@ import java.util.List;
 import net.minecraft.client.renderer.WeatherEffectRenderer;
 
 public class WeatherRenderState {
-  public final List<WeatherEffectRenderer.ColumnInstance> rainColumns = new ArrayList<>();
-  
-  public final List<WeatherEffectRenderer.ColumnInstance> snowColumns = new ArrayList<>();
-  
-  public float intensity;
-  
-  public int radius;
-  
-  public void reset() {
-    this.rainColumns.clear();
-    this.snowColumns.clear();
-    this.intensity = 0.0F;
-    this.radius = 0;
-  }
+   public final List<WeatherEffectRenderer.ColumnInstance> rainColumns = new ArrayList<>();
+   public final List<WeatherEffectRenderer.ColumnInstance> snowColumns = new ArrayList<>();
+   public float intensity;
+   public int radius;
+
+   public void reset() {
+      this.rainColumns.clear();
+      this.snowColumns.clear();
+      this.intensity = 0.0F;
+      this.radius = 0;
+   }
 }

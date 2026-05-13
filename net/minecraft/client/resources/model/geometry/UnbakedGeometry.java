@@ -7,7 +7,7 @@ import net.minecraft.client.resources.model.sprite.TextureSlots;
 
 @FunctionalInterface
 public interface UnbakedGeometry {
-  public static final UnbakedGeometry EMPTY = (paramTextureSlots, paramModelBaker, paramModelState, paramModelDebugName) -> QuadCollection.EMPTY;
-  
-  QuadCollection bake(TextureSlots paramTextureSlots, ModelBaker paramModelBaker, ModelState paramModelState, ModelDebugName paramModelDebugName);
+   UnbakedGeometry EMPTY = (var0, var1, var2, var3) -> QuadCollection.EMPTY;
+
+   QuadCollection bake(TextureSlots textureSlots, ModelBaker modelBaker, ModelState modelState, ModelDebugName name);
 }

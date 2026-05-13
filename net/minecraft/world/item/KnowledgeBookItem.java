@@ -17,33 +17,39 @@ import net.minecraft.world.level.Level;
 import org.slf4j.Logger;
 
 public class KnowledgeBookItem extends Item {
-  private static final Logger LOGGER = LogUtils.getLogger();
-  
-  public KnowledgeBookItem(Item.Properties properties) {
-    super(properties);
-  }
-  
-  public InteractionResult use(Level level, Player player, InteractionHand hand) {
-    ItemStack itemStack = player.getItemInHand(hand);
-    List<ResourceKey<Recipe<?>>> recipeIds = itemStack.<List<ResourceKey<Recipe<?>>>>getOrDefault(DataComponents.RECIPES, List.of());
-    itemStack.consume(1, player);
-    if (recipeIds.isEmpty())
-      return InteractionResult.FAIL; 
-    if (!level.isClientSide()) {
-      RecipeManager recipeManager = level.getServer().getRecipeManager();
-      List<RecipeHolder<?>> recipes = new ArrayList<>(recipeIds.size());
-      for (ResourceKey<Recipe<?>> recipeId : recipeIds) {
-        Optional<RecipeHolder<?>> recipe = recipeManager.byKey(recipeId);
-        if (recipe.isPresent()) {
-          recipes.add(recipe.get());
-          continue;
-        } 
-        LOGGER.error("Invalid recipe: {}", recipeId);
-        return InteractionResult.FAIL;
-      } 
-      player.awardRecipes(recipes);
-      player.awardStat(Stats.ITEM_USED.get(this));
-    } 
-    return InteractionResult.SUCCESS;
-  }
+   private static final Logger LOGGER = LogUtils.getLogger();
+
+   public KnowledgeBookItem(final Item.Properties properties) {
+      super(properties);
+   }
+
+   @Override
+   public InteractionResult use(final Level level, final Player player, final InteractionHand hand) {
+      ItemStack itemStack = player.getItemInHand(hand);
+      List<ResourceKey<Recipe<?>>> recipeIds = itemStack.getOrDefault(DataComponents.RECIPES, List.of());
+      itemStack.consume(1, player);
+      if (recipeIds.isEmpty()) {
+         return InteractionResult.FAIL;
+      }
+
+      if (!level.isClientSide()) {
+         RecipeManager recipeManager = level.getServer().getRecipeManager();
+         List<RecipeHolder<?>> recipes = new ArrayList<>(recipeIds.size());
+
+         for (ResourceKey<Recipe<?>> recipeId : recipeIds) {
+            Optional<RecipeHolder<?>> recipe = recipeManager.byKey(recipeId);
+            if (!recipe.isPresent()) {
+               LOGGER.error("Invalid recipe: {}", recipeId);
+               return InteractionResult.FAIL;
+            }
+
+            recipes.add(recipe.get());
+         }
+
+         player.awardRecipes(recipes);
+         player.awardStat(Stats.ITEM_USED.get(this));
+      }
+
+      return InteractionResult.SUCCESS;
+   }
 }

@@ -10,35 +10,35 @@ import net.minecraft.world.level.storage.TagValueOutput;
 import org.slf4j.Logger;
 
 public abstract class ShoulderRidingEntity extends TamableAnimal {
-  private static final Logger LOGGER = LogUtils.getLogger();
-  
-  private static final int RIDE_COOLDOWN = 100;
-  
-  private int rideCooldownCounter;
-  
-  protected ShoulderRidingEntity(EntityType<? extends ShoulderRidingEntity> type, Level level) {
-    super((EntityType)type, level);
-  }
-  
-  public boolean setEntityOnShoulder(ServerPlayer player) {
-    try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(problemPath(), LOGGER)) {
-      TagValueOutput output = TagValueOutput.createWithContext(reporter, registryAccess());
-      saveWithoutId(output);
-      output.putString("id", getEncodeId());
-      if (player.setEntityOnShoulder(output.buildResult())) {
-        discard();
-        return true;
-      } 
-    } 
-    return false;
-  }
-  
-  public void tick() {
-    this.rideCooldownCounter++;
-    super.tick();
-  }
-  
-  public boolean canSitOnShoulder() {
-    return (this.rideCooldownCounter > 100);
-  }
+   private static final Logger LOGGER = LogUtils.getLogger();
+   private static final int RIDE_COOLDOWN = 100;
+   private int rideCooldownCounter;
+
+   protected ShoulderRidingEntity(final EntityType<? extends ShoulderRidingEntity> type, final Level level) {
+      super(type, level);
+   }
+
+   public boolean setEntityOnShoulder(final ServerPlayer player) {
+      try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(this.problemPath(), LOGGER)) {
+         TagValueOutput output = TagValueOutput.createWithContext(reporter, this.registryAccess());
+         this.saveWithoutId(output);
+         output.putString("id", this.getEncodeId());
+         if (player.setEntityOnShoulder(output.buildResult())) {
+            this.discard();
+            return true;
+         }
+      }
+
+      return false;
+   }
+
+   @Override
+   public void tick() {
+      this.rideCooldownCounter++;
+      super.tick();
+   }
+
+   public boolean canSitOnShoulder() {
+      return this.rideCooldownCounter > 100;
+   }
 }

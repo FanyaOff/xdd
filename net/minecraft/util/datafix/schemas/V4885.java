@@ -6,13 +6,13 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 public class V4885 extends NamespacedSchema {
-  public V4885(int versionKey, Schema parent) {
-    super(versionKey, parent);
-  }
-  
-  public Map<String, Supplier<TypeTemplate>> registerBlockEntities(Schema schema) {
-    Map<String, Supplier<TypeTemplate>> map = super.registerBlockEntities(schema);
-    map.remove("minecraft:bed");
-    return map;
-  }
+   public V4885(final int versionKey, final Schema parent) {
+      super(versionKey, parent);
+   }
+
+   public Map<String, Supplier<TypeTemplate>> registerBlockEntities(final Schema schema) {
+      Map<String, Supplier<TypeTemplate>> map = super.registerBlockEntities(schema);
+      map.remove("minecraft:bed");
+      return map;
+   }
 }

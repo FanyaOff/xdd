@@ -38,223 +38,243 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 public abstract class Animal extends AgeableMob {
-  protected static final int PARENT_AGE_AFTER_BREEDING = 6000;
-  
-  private static final int DEFAULT_IN_LOVE_TIME = 0;
-  
-  private int inLove = 0;
-  
-  private EntityReference<ServerPlayer> loveCause;
-  
-  protected Animal(EntityType<? extends Animal> type, Level level) {
-    super((EntityType)type, level);
-    setPathfindingMalus(PathType.FIRE_IN_NEIGHBOR, 16.0F);
-    setPathfindingMalus(PathType.FIRE, -1.0F);
-  }
-  
-  public static AttributeSupplier.Builder createAnimalAttributes() {
-    return Mob.createMobAttributes()
-      .add(Attributes.TEMPT_RANGE, 10.0D);
-  }
-  
-  protected void customServerAiStep(ServerLevel level) {
-    if (getAge() != 0)
-      this.inLove = 0; 
-    super.customServerAiStep(level);
-  }
-  
-  public void aiStep() {
-    super.aiStep();
-    if (getAge() != 0)
-      this.inLove = 0; 
-    if (this.inLove > 0) {
-      this.inLove--;
-      if (this.inLove % 10 == 0) {
-        double xa = this.random.nextGaussian() * 0.02D;
-        double ya = this.random.nextGaussian() * 0.02D;
-        double za = this.random.nextGaussian() * 0.02D;
-        level().addParticle(ParticleTypes.HEART, getRandomX(1.0D), getRandomY() + 0.5D, getRandomZ(1.0D), xa, ya, za);
-      } 
-    } 
-  }
-  
-  protected void actuallyHurt(ServerLevel level, DamageSource source, float dmg) {
-    resetLove();
-    super.actuallyHurt(level, source, dmg);
-  }
-  
-  public float getWalkTargetValue(BlockPos pos, LevelReader level) {
-    if (level.getBlockState(pos.below()).is(Blocks.GRASS_BLOCK))
-      return 10.0F; 
-    return level.getPathfindingCostFromLightLevels(pos);
-  }
-  
-  protected void addAdditionalSaveData(ValueOutput output) {
-    super.addAdditionalSaveData(output);
-    output.putInt("InLove", this.inLove);
-    EntityReference.store(this.loveCause, output, "LoveCause");
-  }
-  
-  protected void readAdditionalSaveData(ValueInput input) {
-    super.readAdditionalSaveData(input);
-    this.inLove = input.getIntOr("InLove", 0);
-    this.loveCause = EntityReference.read(input, "LoveCause");
-  }
-  
-  public static boolean checkAnimalSpawnRules(EntityType<? extends Animal> type, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random) {
-    boolean brightEnoughToSpawn = (EntitySpawnReason.ignoresLightRequirements(spawnReason) || isBrightEnoughToSpawn(level, pos));
-    return (level.getBlockState(pos.below()).is(BlockTags.ANIMALS_SPAWNABLE_ON) && brightEnoughToSpawn);
-  }
-  
-  protected static boolean isBrightEnoughToSpawn(BlockAndLightGetter level, BlockPos pos) {
-    return (level.getRawBrightness(pos, 0) > 8);
-  }
-  
-  public int getAmbientSoundInterval() {
-    return 120;
-  }
-  
-  public boolean removeWhenFarAway(double distSqr) {
-    return false;
-  }
-  
-  protected int getBaseExperienceReward(ServerLevel level) {
-    return 1 + this.random.nextInt(3);
-  }
-  
-  public InteractionResult mobInteract(Player player, InteractionHand hand) {
-    ItemStack itemStack = player.getItemInHand(hand);
-    if (isFood(itemStack)) {
-      int age = getAge();
-      if (player instanceof ServerPlayer) {
-        ServerPlayer serverPlayer = (ServerPlayer)player;
-        if (age == 0 && canFallInLove()) {
-          usePlayerItem(player, hand, itemStack);
-          setInLove(serverPlayer);
-          playEatingSound();
-          return InteractionResult.SUCCESS_SERVER;
-        } 
-      } 
-      if (canAgeUp()) {
-        usePlayerItem(player, hand, itemStack);
-        ageUp(getSpeedUpSecondsWhenFeeding(-age), true);
-        playEatingSound();
-        return InteractionResult.SUCCESS;
-      } 
-      if (level().isClientSide())
-        return InteractionResult.CONSUME; 
-    } 
-    return super.mobInteract(player, hand);
-  }
-  
-  protected void playEatingSound() {}
-  
-  public boolean canFallInLove() {
-    return (this.inLove <= 0);
-  }
-  
-  public void setInLove(Player player) {
-    this.inLove = 600;
-    if (player instanceof ServerPlayer) {
-      ServerPlayer serverPlayer = (ServerPlayer)player;
-      this.loveCause = EntityReference.of(serverPlayer);
-    } 
-    level().broadcastEntityEvent(this, (byte)18);
-  }
-  
-  public void setInLoveTime(int time) {
-    this.inLove = time;
-  }
-  
-  public int getInLoveTime() {
-    return this.inLove;
-  }
-  
-  public ServerPlayer getLoveCause() {
-    return EntityReference.<ServerPlayer>get(this.loveCause, level(), ServerPlayer.class);
-  }
-  
-  public boolean isInLove() {
-    return (this.inLove > 0);
-  }
-  
-  public void resetLove() {
-    this.inLove = 0;
-  }
-  
-  public boolean canMate(Animal partner) {
-    if (partner == this)
-      return false; 
-    if (partner.getClass() != getClass())
-      return false; 
-    return (isInLove() && partner.isInLove());
-  }
-  
-  public void spawnChildFromBreeding(ServerLevel level, Animal partner) {
-    AgeableMob offspring = getBreedOffspring(level, partner);
-    if (offspring == null)
-      return; 
-    offspring.setBaby(true);
-    offspring.snapTo(getX(), getY(), getZ(), 0.0F, 0.0F);
-    finalizeSpawnChildFromBreeding(level, partner, offspring);
-    level.addFreshEntityWithPassengers(offspring);
-  }
-  
-  public void finalizeSpawnChildFromBreeding(ServerLevel level, Animal partner, AgeableMob offspring) {
-    Optional.<ServerPlayer>ofNullable(getLoveCause())
-      .or(() -> Optional.ofNullable(partner.getLoveCause()))
-      .ifPresent(cause -> {
-          cause.awardStat(Stats.ANIMALS_BRED);
-          CriteriaTriggers.BRED_ANIMALS.trigger(cause, this, partner, offspring);
-        });
-    setAge(6000);
-    partner.setAge(6000);
-    resetLove();
-    partner.resetLove();
-    level.broadcastEntityEvent(this, (byte)18);
-    if (level.getGameRules().get(GameRules.MOB_DROPS))
-      level.addFreshEntity(new ExperienceOrb(level, getX(), getY(), getZ(), getRandom().nextInt(7) + 1)); 
-  }
-  
-  public void handleEntityEvent(byte id) {
-    if (id == 18) {
-      for (int i = 0; i < 7; i++) {
-        double xa = this.random.nextGaussian() * 0.02D;
-        double ya = this.random.nextGaussian() * 0.02D;
-        double za = this.random.nextGaussian() * 0.02D;
-        level().addParticle(ParticleTypes.HEART, getRandomX(1.0D), getRandomY() + 0.5D, getRandomZ(1.0D), xa, ya, za);
-      } 
-    } else {
-      super.handleEntityEvent(id);
-    } 
-  }
-  
-  public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
-    Direction forward = getMotionDirection();
-    if (forward.getAxis() == Direction.Axis.Y)
-      return super.getDismountLocationForPassenger(passenger); 
-    int[][] offsets = DismountHelper.offsetsForDirection(forward);
-    BlockPos vehicleBlockPos = blockPosition();
-    BlockPos.MutableBlockPos targetBlockPos = new BlockPos.MutableBlockPos();
-    for (UnmodifiableIterator<Pose> unmodifiableIterator = passenger.getDismountPoses().iterator(); unmodifiableIterator.hasNext(); ) {
-      Pose dismountPose = unmodifiableIterator.next();
-      AABB poseCollisionBox = passenger.getLocalBoundsForPose(dismountPose);
-      for (int[] offsetXZ : offsets) {
-        targetBlockPos.set(vehicleBlockPos.getX() + offsetXZ[0], vehicleBlockPos.getY(), vehicleBlockPos.getZ() + offsetXZ[1]);
-        double blockFloorHeight = level().getBlockFloorHeight(targetBlockPos);
-        if (DismountHelper.isBlockFloorValid(blockFloorHeight)) {
-          Vec3 location = Vec3.upFromBottomCenterOf(targetBlockPos, blockFloorHeight);
-          if (DismountHelper.canDismountTo(level(), passenger, poseCollisionBox.move(location))) {
-            passenger.setPose(dismountPose);
-            return location;
-          } 
-        } 
-      } 
-    } 
-    return super.getDismountLocationForPassenger(passenger);
-  }
-  
-  public abstract boolean isFood(ItemStack paramItemStack);
+   protected static final int PARENT_AGE_AFTER_BREEDING = 6000;
+   private static final int DEFAULT_IN_LOVE_TIME = 0;
+   private int inLove = 0;
+   private @Nullable EntityReference<ServerPlayer> loveCause;
+
+   protected Animal(final EntityType<? extends Animal> type, final Level level) {
+      super(type, level);
+      this.setPathfindingMalus(PathType.FIRE_IN_NEIGHBOR, 16.0F);
+      this.setPathfindingMalus(PathType.FIRE, -1.0F);
+   }
+
+   public static AttributeSupplier.Builder createAnimalAttributes() {
+      return Mob.createMobAttributes().add(Attributes.TEMPT_RANGE, 10.0);
+   }
+
+   @Override
+   protected void customServerAiStep(final ServerLevel level) {
+      if (this.getAge() != 0) {
+         this.inLove = 0;
+      }
+
+      super.customServerAiStep(level);
+   }
+
+   @Override
+   public void aiStep() {
+      super.aiStep();
+      if (this.getAge() != 0) {
+         this.inLove = 0;
+      }
+
+      if (this.inLove > 0) {
+         this.inLove--;
+         if (this.inLove % 10 == 0) {
+            double xa = this.random.nextGaussian() * 0.02;
+            double ya = this.random.nextGaussian() * 0.02;
+            double za = this.random.nextGaussian() * 0.02;
+            this.level().addParticle(ParticleTypes.HEART, this.getRandomX(1.0), this.getRandomY() + 0.5, this.getRandomZ(1.0), xa, ya, za);
+         }
+      }
+   }
+
+   @Override
+   protected void actuallyHurt(final ServerLevel level, final DamageSource source, final float dmg) {
+      this.resetLove();
+      super.actuallyHurt(level, source, dmg);
+   }
+
+   @Override
+   public float getWalkTargetValue(final BlockPos pos, final LevelReader level) {
+      return level.getBlockState(pos.below()).is(Blocks.GRASS_BLOCK) ? 10.0F : level.getPathfindingCostFromLightLevels(pos);
+   }
+
+   @Override
+   protected void addAdditionalSaveData(final ValueOutput output) {
+      super.addAdditionalSaveData(output);
+      output.putInt("InLove", this.inLove);
+      EntityReference.store(this.loveCause, output, "LoveCause");
+   }
+
+   @Override
+   protected void readAdditionalSaveData(final ValueInput input) {
+      super.readAdditionalSaveData(input);
+      this.inLove = input.getIntOr("InLove", 0);
+      this.loveCause = EntityReference.read(input, "LoveCause");
+   }
+
+   public static boolean checkAnimalSpawnRules(
+      final EntityType<? extends Animal> type, final LevelAccessor level, final EntitySpawnReason spawnReason, final BlockPos pos, final RandomSource random
+   ) {
+      boolean brightEnoughToSpawn = EntitySpawnReason.ignoresLightRequirements(spawnReason) || isBrightEnoughToSpawn(level, pos);
+      return level.getBlockState(pos.below()).is(BlockTags.ANIMALS_SPAWNABLE_ON) && brightEnoughToSpawn;
+   }
+
+   protected static boolean isBrightEnoughToSpawn(final BlockAndLightGetter level, final BlockPos pos) {
+      return level.getRawBrightness(pos, 0) > 8;
+   }
+
+   @Override
+   public int getAmbientSoundInterval() {
+      return 120;
+   }
+
+   @Override
+   public boolean removeWhenFarAway(final double distSqr) {
+      return false;
+   }
+
+   @Override
+   protected int getBaseExperienceReward(final ServerLevel level) {
+      return 1 + this.random.nextInt(3);
+   }
+
+   public abstract boolean isFood(final ItemStack itemStack);
+
+   @Override
+   public InteractionResult mobInteract(final Player player, final InteractionHand hand) {
+      ItemStack itemStack = player.getItemInHand(hand);
+      if (this.isFood(itemStack)) {
+         int age = this.getAge();
+         if (player instanceof ServerPlayer serverPlayer && age == 0 && this.canFallInLove()) {
+            this.usePlayerItem(player, hand, itemStack);
+            this.setInLove(serverPlayer);
+            this.playEatingSound();
+            return InteractionResult.SUCCESS_SERVER;
+         }
+
+         if (this.canAgeUp()) {
+            this.usePlayerItem(player, hand, itemStack);
+            this.ageUp(getSpeedUpSecondsWhenFeeding(-age), true);
+            this.playEatingSound();
+            return InteractionResult.SUCCESS;
+         }
+
+         if (this.level().isClientSide()) {
+            return InteractionResult.CONSUME;
+         }
+      }
+
+      return super.mobInteract(player, hand);
+   }
+
+   protected void playEatingSound() {
+   }
+
+   public boolean canFallInLove() {
+      return this.inLove <= 0;
+   }
+
+   public void setInLove(final @Nullable Player player) {
+      this.inLove = 600;
+      if (player instanceof ServerPlayer serverPlayer) {
+         this.loveCause = EntityReference.of(serverPlayer);
+      }
+
+      this.level().broadcastEntityEvent(this, (byte)18);
+   }
+
+   public void setInLoveTime(final int time) {
+      this.inLove = time;
+   }
+
+   public int getInLoveTime() {
+      return this.inLove;
+   }
+
+   public @Nullable ServerPlayer getLoveCause() {
+      return EntityReference.get(this.loveCause, this.level(), ServerPlayer.class);
+   }
+
+   public boolean isInLove() {
+      return this.inLove > 0;
+   }
+
+   public void resetLove() {
+      this.inLove = 0;
+   }
+
+   public boolean canMate(final Animal partner) {
+      if (partner == this) {
+         return false;
+      } else {
+         return partner.getClass() != this.getClass() ? false : this.isInLove() && partner.isInLove();
+      }
+   }
+
+   public void spawnChildFromBreeding(final ServerLevel level, final Animal partner) {
+      AgeableMob offspring = this.getBreedOffspring(level, partner);
+      if (offspring != null) {
+         offspring.setBaby(true);
+         offspring.snapTo(this.getX(), this.getY(), this.getZ(), 0.0F, 0.0F);
+         this.finalizeSpawnChildFromBreeding(level, partner, offspring);
+         level.addFreshEntityWithPassengers(offspring);
+      }
+   }
+
+   public void finalizeSpawnChildFromBreeding(final ServerLevel level, final Animal partner, final @Nullable AgeableMob offspring) {
+      Optional.ofNullable(this.getLoveCause()).or(() -> Optional.ofNullable(partner.getLoveCause())).ifPresent(cause -> {
+         cause.awardStat(Stats.ANIMALS_BRED);
+         CriteriaTriggers.BRED_ANIMALS.trigger(cause, this, partner, offspring);
+      });
+      this.setAge(6000);
+      partner.setAge(6000);
+      this.resetLove();
+      partner.resetLove();
+      level.broadcastEntityEvent(this, (byte)18);
+      if (level.getGameRules().get(GameRules.MOB_DROPS)) {
+         level.addFreshEntity(new ExperienceOrb(level, this.getX(), this.getY(), this.getZ(), this.getRandom().nextInt(7) + 1));
+      }
+   }
+
+   @Override
+   public void handleEntityEvent(final byte id) {
+      if (id == 18) {
+         for (int i = 0; i < 7; i++) {
+            double xa = this.random.nextGaussian() * 0.02;
+            double ya = this.random.nextGaussian() * 0.02;
+            double za = this.random.nextGaussian() * 0.02;
+            this.level().addParticle(ParticleTypes.HEART, this.getRandomX(1.0), this.getRandomY() + 0.5, this.getRandomZ(1.0), xa, ya, za);
+         }
+      } else {
+         super.handleEntityEvent(id);
+      }
+   }
+
+   @Override
+   public Vec3 getDismountLocationForPassenger(final LivingEntity passenger) {
+      Direction forward = this.getMotionDirection();
+      if (forward.getAxis() == Direction.Axis.Y) {
+         return super.getDismountLocationForPassenger(passenger);
+      }
+
+      int[][] offsets = DismountHelper.offsetsForDirection(forward);
+      BlockPos vehicleBlockPos = this.blockPosition();
+      BlockPos.MutableBlockPos targetBlockPos = new BlockPos.MutableBlockPos();
+      UnmodifiableIterator var6 = passenger.getDismountPoses().iterator();
+
+      while (var6.hasNext()) {
+         Pose dismountPose = (Pose)var6.next();
+         AABB poseCollisionBox = passenger.getLocalBoundsForPose(dismountPose);
+
+         for (int[] offsetXZ : offsets) {
+            targetBlockPos.set(vehicleBlockPos.getX() + offsetXZ[0], vehicleBlockPos.getY(), vehicleBlockPos.getZ() + offsetXZ[1]);
+            double blockFloorHeight = this.level().getBlockFloorHeight(targetBlockPos);
+            if (DismountHelper.isBlockFloorValid(blockFloorHeight)) {
+               Vec3 location = Vec3.upFromBottomCenterOf(targetBlockPos, blockFloorHeight);
+               if (DismountHelper.canDismountTo(this.level(), passenger, poseCollisionBox.move(location))) {
+                  passenger.setPose(dismountPose);
+                  return location;
+               }
+            }
+         }
+      }
+
+      return super.getDismountLocationForPassenger(passenger);
+   }
 }

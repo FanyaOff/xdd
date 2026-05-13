@@ -17,71 +17,73 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
 public abstract class TreeDecorator {
-  public static final Codec<TreeDecorator> CODEC = BuiltInRegistries.TREE_DECORATOR_TYPE.byNameCodec().dispatch(TreeDecorator::type, TreeDecoratorType::codec);
-  
-  protected abstract TreeDecoratorType<?> type();
-  
-  public abstract void place(Context paramContext);
-  
-  public static final class Context {
-    private final WorldGenLevel level;
-    
-    private final BiConsumer<BlockPos, BlockState> decorationSetter;
-    
-    private final RandomSource random;
-    
-    private final ObjectArrayList<BlockPos> logs;
-    
-    private final ObjectArrayList<BlockPos> leaves;
-    
-    private final ObjectArrayList<BlockPos> roots;
-    
-    public Context(WorldGenLevel level, BiConsumer<BlockPos, BlockState> decorationSetter, RandomSource random, Set<BlockPos> trunkSet, Set<BlockPos> foliageSet, Set<BlockPos> rootSet) {
-      this.level = level;
-      this.decorationSetter = decorationSetter;
-      this.random = random;
-      this.roots = new ObjectArrayList(rootSet);
-      this.logs = new ObjectArrayList(trunkSet);
-      this.leaves = new ObjectArrayList(foliageSet);
-      this.logs.sort(Comparator.comparingInt(Vec3i::getY));
-      this.leaves.sort(Comparator.comparingInt(Vec3i::getY));
-      this.roots.sort(Comparator.comparingInt(Vec3i::getY));
-    }
-    
-    public void placeVine(BlockPos pos, BooleanProperty direction) {
-      setBlock(pos, Blocks.VINE.defaultBlockState().setValue(direction, Boolean.valueOf(true)));
-    }
-    
-    public void setBlock(BlockPos pos, BlockState state) {
-      this.decorationSetter.accept(pos, state);
-    }
-    
-    public boolean isAir(BlockPos pos) {
-      return this.level.isStateAtPosition(pos, BlockBehaviour.BlockStateBase::isAir);
-    }
-    
-    public boolean checkBlock(BlockPos pos, Predicate<BlockState> predicate) {
-      return this.level.isStateAtPosition(pos, predicate);
-    }
-    
-    public WorldGenLevel level() {
-      return this.level;
-    }
-    
-    public RandomSource random() {
-      return this.random;
-    }
-    
-    public ObjectArrayList<BlockPos> logs() {
-      return this.logs;
-    }
-    
-    public ObjectArrayList<BlockPos> leaves() {
-      return this.leaves;
-    }
-    
-    public ObjectArrayList<BlockPos> roots() {
-      return this.roots;
-    }
-  }
+   public static final Codec<TreeDecorator> CODEC = BuiltInRegistries.TREE_DECORATOR_TYPE.byNameCodec().dispatch(TreeDecorator::type, TreeDecoratorType::codec);
+
+   protected abstract TreeDecoratorType<?> type();
+
+   public abstract void place(final TreeDecorator.Context context);
+
+   public static final class Context {
+      private final WorldGenLevel level;
+      private final BiConsumer<BlockPos, BlockState> decorationSetter;
+      private final RandomSource random;
+      private final ObjectArrayList<BlockPos> logs;
+      private final ObjectArrayList<BlockPos> leaves;
+      private final ObjectArrayList<BlockPos> roots;
+
+      public Context(
+         final WorldGenLevel level,
+         final BiConsumer<BlockPos, BlockState> decorationSetter,
+         final RandomSource random,
+         final Set<BlockPos> trunkSet,
+         final Set<BlockPos> foliageSet,
+         final Set<BlockPos> rootSet
+      ) {
+         this.level = level;
+         this.decorationSetter = decorationSetter;
+         this.random = random;
+         this.roots = new ObjectArrayList(rootSet);
+         this.logs = new ObjectArrayList(trunkSet);
+         this.leaves = new ObjectArrayList(foliageSet);
+         this.logs.sort(Comparator.comparingInt(Vec3i::getY));
+         this.leaves.sort(Comparator.comparingInt(Vec3i::getY));
+         this.roots.sort(Comparator.comparingInt(Vec3i::getY));
+      }
+
+      public void placeVine(final BlockPos pos, final BooleanProperty direction) {
+         this.setBlock(pos, Blocks.VINE.defaultBlockState().setValue(direction, true));
+      }
+
+      public void setBlock(final BlockPos pos, final BlockState state) {
+         this.decorationSetter.accept(pos, state);
+      }
+
+      public boolean isAir(final BlockPos pos) {
+         return this.level.isStateAtPosition(pos, BlockBehaviour.BlockStateBase::isAir);
+      }
+
+      public boolean checkBlock(final BlockPos pos, final Predicate<BlockState> predicate) {
+         return this.level.isStateAtPosition(pos, predicate);
+      }
+
+      public WorldGenLevel level() {
+         return this.level;
+      }
+
+      public RandomSource random() {
+         return this.random;
+      }
+
+      public ObjectArrayList<BlockPos> logs() {
+         return this.logs;
+      }
+
+      public ObjectArrayList<BlockPos> leaves() {
+         return this.leaves;
+      }
+
+      public ObjectArrayList<BlockPos> roots() {
+         return this.roots;
+      }
+   }
 }

@@ -6,13 +6,13 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 public class V700 extends Schema {
-  public V700(int versionKey, Schema parent) {
-    super(versionKey, parent);
-  }
-  
-  public Map<String, Supplier<TypeTemplate>> registerEntities(Schema schema) {
-    Map<String, Supplier<TypeTemplate>> map = super.registerEntities(schema);
-    schema.registerSimple(map, "ElderGuardian");
-    return map;
-  }
+   public V700(final int versionKey, final Schema parent) {
+      super(versionKey, parent);
+   }
+
+   public Map<String, Supplier<TypeTemplate>> registerEntities(final Schema schema) {
+      Map<String, Supplier<TypeTemplate>> map = super.registerEntities(schema);
+      schema.registerSimple(map, "ElderGuardian");
+      return map;
+   }
 }

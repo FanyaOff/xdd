@@ -7,59 +7,59 @@ import java.util.stream.Stream;
 import net.minecraft.core.HolderLookup;
 
 public interface ValueInput {
-  <T> Optional<T> read(String paramString, Codec<T> paramCodec);
-  
-  @Deprecated
-  <T> Optional<T> read(MapCodec<T> paramMapCodec);
-  
-  Optional<ValueInput> child(String paramString);
-  
-  ValueInput childOrEmpty(String paramString);
-  
-  Optional<ValueInputList> childrenList(String paramString);
-  
-  ValueInputList childrenListOrEmpty(String paramString);
-  
-  <T> Optional<TypedInputList<T>> list(String paramString, Codec<T> paramCodec);
-  
-  <T> TypedInputList<T> listOrEmpty(String paramString, Codec<T> paramCodec);
-  
-  boolean getBooleanOr(String paramString, boolean paramBoolean);
-  
-  byte getByteOr(String paramString, byte paramByte);
-  
-  int getShortOr(String paramString, short paramShort);
-  
-  Optional<Integer> getInt(String paramString);
-  
-  int getIntOr(String paramString, int paramInt);
-  
-  long getLongOr(String paramString, long paramLong);
-  
-  Optional<Long> getLong(String paramString);
-  
-  float getFloatOr(String paramString, float paramFloat);
-  
-  double getDoubleOr(String paramString, double paramDouble);
-  
-  Optional<String> getString(String paramString);
-  
-  String getStringOr(String paramString1, String paramString2);
-  
-  Optional<int[]> getIntArray(String paramString);
-  
-  @Deprecated
-  HolderLookup.Provider lookup();
-  
-  public static interface TypedInputList<T> extends Iterable<T> {
-    boolean isEmpty();
-    
-    Stream<T> stream();
-  }
-  
-  public static interface ValueInputList extends Iterable<ValueInput> {
-    boolean isEmpty();
-    
-    Stream<ValueInput> stream();
-  }
+   <T> Optional<T> read(String name, Codec<T> codec);
+
+   @Deprecated
+   <T> Optional<T> read(MapCodec<T> codec);
+
+   Optional<ValueInput> child(String name);
+
+   ValueInput childOrEmpty(String name);
+
+   Optional<ValueInput.ValueInputList> childrenList(String name);
+
+   ValueInput.ValueInputList childrenListOrEmpty(String name);
+
+   <T> Optional<ValueInput.TypedInputList<T>> list(String name, Codec<T> codec);
+
+   <T> ValueInput.TypedInputList<T> listOrEmpty(String name, Codec<T> codec);
+
+   boolean getBooleanOr(String name, boolean defaultValue);
+
+   byte getByteOr(String name, byte defaultValue);
+
+   int getShortOr(String name, short defaultValue);
+
+   Optional<Integer> getInt(String name);
+
+   int getIntOr(String name, int defaultValue);
+
+   long getLongOr(String name, long defaultValue);
+
+   Optional<Long> getLong(String name);
+
+   float getFloatOr(String name, float defaultValue);
+
+   double getDoubleOr(String name, double defaultValue);
+
+   Optional<String> getString(String name);
+
+   String getStringOr(String name, String defaultValue);
+
+   Optional<int[]> getIntArray(String name);
+
+   @Deprecated
+   HolderLookup.Provider lookup();
+
+   interface TypedInputList<T> extends Iterable<T> {
+      boolean isEmpty();
+
+      Stream<T> stream();
+   }
+
+   interface ValueInputList extends Iterable<ValueInput> {
+      boolean isEmpty();
+
+      Stream<ValueInput> stream();
+   }
 }

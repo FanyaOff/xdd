@@ -15,134 +15,114 @@ import net.minecraft.util.StringRepresentable;
 import net.minecraft.util.Util;
 
 public enum Rotation implements StringRepresentable {
-  NONE(0, "none", OctahedralGroup.IDENTITY),
-  CLOCKWISE_90(1, "clockwise_90", OctahedralGroup.ROT_90_Y_NEG),
-  CLOCKWISE_180(2, "180", OctahedralGroup.ROT_180_FACE_XZ),
-  COUNTERCLOCKWISE_90(3, "counterclockwise_90", OctahedralGroup.ROT_90_Y_POS);
-  
-  public static final IntFunction<Rotation> BY_ID = ByIdMap.continuous(Rotation::getIndex, values(), ByIdMap.OutOfBoundsStrategy.WRAP);
-  
-  public static final Codec<Rotation> CODEC = StringRepresentable.fromEnum(Rotation::values);
-  
-  public static final StreamCodec<ByteBuf, Rotation> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, Rotation::getIndex);
-  
-  @Deprecated
-  public static final Codec<Rotation> LEGACY_CODEC = ExtraCodecs.legacyEnum(Rotation::valueOf);
-  
-  private final int index;
-  
-  private final String id;
-  
-  private final OctahedralGroup rotation;
-  
-  Rotation(int index, String id, OctahedralGroup rotation) {
-    this.index = index;
-    this.id = id;
-    this.rotation = rotation;
-  }
-  
-  public Rotation getRotated(Rotation rot) {
-    switch (rot.ordinal()) {
-      case 2:
-        switch (ordinal()) {
-          default:
-            throw new MatchException(null, null);
-          case 0:
-          
-          case 1:
-          
-          case 2:
-          
-          case 3:
-            break;
-        } 
-      case 3:
-        switch (ordinal()) {
-          default:
-            throw new MatchException(null, null);
-          case 0:
-          
-          case 1:
-          
-          case 2:
-          
-          case 3:
-            break;
-        } 
-      case 1:
-        switch (ordinal()) {
-          default:
-            throw new MatchException(null, null);
-          case 0:
-          
-          case 1:
-          
-          case 2:
-          
-          case 3:
-            break;
-        } 
-      default:
-        break;
-    } 
-    return this;
-  }
-  
-  public OctahedralGroup rotation() {
-    return this.rotation;
-  }
-  
-  public Direction rotate(Direction direction) {
-    if (direction.getAxis() == Direction.Axis.Y)
-      return direction; 
-    switch (ordinal()) {
-      case 2:
-      
-      case 3:
-      
-      case 1:
-      
-      default:
-        break;
-    } 
-    return 
+   NONE(0, "none", OctahedralGroup.IDENTITY),
+   CLOCKWISE_90(1, "clockwise_90", OctahedralGroup.ROT_90_Y_NEG),
+   CLOCKWISE_180(2, "180", OctahedralGroup.ROT_180_FACE_XZ),
+   COUNTERCLOCKWISE_90(3, "counterclockwise_90", OctahedralGroup.ROT_90_Y_POS);
 
+   public static final IntFunction<Rotation> BY_ID = ByIdMap.continuous(Rotation::getIndex, values(), ByIdMap.OutOfBoundsStrategy.WRAP);
+   public static final Codec<Rotation> CODEC = StringRepresentable.fromEnum(Rotation::values);
+   public static final StreamCodec<ByteBuf, Rotation> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, Rotation::getIndex);
+   @Deprecated
+   public static final Codec<Rotation> LEGACY_CODEC = ExtraCodecs.legacyEnum(Rotation::valueOf);
+   private final int index;
+   private final String id;
+   private final OctahedralGroup rotation;
 
-      
-      direction;
-  }
-  
-  public int rotate(int rotation, int steps) {
-    switch (ordinal()) {
-      case 2:
-      
-      case 3:
-      
-      case 1:
-      
-      default:
-        break;
-    } 
-    return 
+   Rotation(final int index, final String id, final OctahedralGroup rotation) {
+      this.index = index;
+      this.id = id;
+      this.rotation = rotation;
+   }
 
+   public Rotation getRotated(final Rotation rot) {
+      return switch (rot) {
+         case CLOCKWISE_90 -> {
+            switch (this) {
+               case NONE:
+                  yield CLOCKWISE_90;
+               case CLOCKWISE_90:
+                  yield CLOCKWISE_180;
+               case CLOCKWISE_180:
+                  yield COUNTERCLOCKWISE_90;
+               case COUNTERCLOCKWISE_90:
+                  yield NONE;
+               default:
+                  throw new MatchException(null, null);
+            }
+         }
+         case CLOCKWISE_180 -> {
+            switch (this) {
+               case NONE:
+                  yield CLOCKWISE_180;
+               case CLOCKWISE_90:
+                  yield COUNTERCLOCKWISE_90;
+               case CLOCKWISE_180:
+                  yield NONE;
+               case COUNTERCLOCKWISE_90:
+                  yield CLOCKWISE_90;
+               default:
+                  throw new MatchException(null, null);
+            }
+         }
+         case COUNTERCLOCKWISE_90 -> {
+            switch (this) {
+               case NONE:
+                  yield COUNTERCLOCKWISE_90;
+               case CLOCKWISE_90:
+                  yield NONE;
+               case CLOCKWISE_180:
+                  yield CLOCKWISE_90;
+               case COUNTERCLOCKWISE_90:
+                  yield CLOCKWISE_180;
+               default:
+                  throw new MatchException(null, null);
+            }
+         }
+         default -> this;
+      };
+   }
 
-      
-      rotation;
-  }
-  
-  public static Rotation getRandom(RandomSource random) {
-    return Util.<Rotation>getRandom(values(), random);
-  }
-  
-  public static List<Rotation> getShuffled(RandomSource random) {
-    return Util.shuffledCopy(values(), random);
-  }
-  
-  public String getSerializedName() {
-    return this.id;
-  }
-  
-  private int getIndex() {
-    return this.index;
-  }
+   public OctahedralGroup rotation() {
+      return this.rotation;
+   }
+
+   public Direction rotate(final Direction direction) {
+      if (direction.getAxis() == Direction.Axis.Y) {
+         return direction;
+      }
+
+      return switch (this) {
+         case CLOCKWISE_90 -> direction.getClockWise();
+         case CLOCKWISE_180 -> direction.getOpposite();
+         case COUNTERCLOCKWISE_90 -> direction.getCounterClockWise();
+         default -> direction;
+      };
+   }
+
+   public int rotate(final int rotation, final int steps) {
+      return switch (this) {
+         case CLOCKWISE_90 -> (rotation + steps / 4) % steps;
+         case CLOCKWISE_180 -> (rotation + steps / 2) % steps;
+         case COUNTERCLOCKWISE_90 -> (rotation + steps * 3 / 4) % steps;
+         default -> rotation;
+      };
+   }
+
+   public static Rotation getRandom(final RandomSource random) {
+      return Util.getRandom(values(), random);
+   }
+
+   public static List<Rotation> getShuffled(final RandomSource random) {
+      return Util.shuffledCopy(values(), random);
+   }
+
+   @Override
+   public String getSerializedName() {
+      return this.id;
+   }
+
+   private int getIndex() {
+      return this.index;
+   }
 }

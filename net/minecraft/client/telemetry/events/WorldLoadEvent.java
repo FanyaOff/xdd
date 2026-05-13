@@ -7,57 +7,60 @@ import net.minecraft.client.telemetry.TelemetryEventType;
 import net.minecraft.client.telemetry.TelemetryProperty;
 import net.minecraft.client.telemetry.TelemetryPropertyMap;
 import net.minecraft.world.level.GameType;
+import org.jspecify.annotations.Nullable;
 
 public class WorldLoadEvent {
-  private boolean eventSent;
-  
-  private TelemetryProperty.GameMode gameMode;
-  
-  private String serverBrand;
-  
-  private final String minigameName;
-  
-  public WorldLoadEvent(String minigameName) {
-    this.minigameName = minigameName;
-  }
-  
-  public void addProperties(TelemetryPropertyMap.Builder properties) {
-    if (this.serverBrand != null)
-      properties.put(TelemetryProperty.SERVER_MODDED, Boolean.valueOf(!this.serverBrand.equals("vanilla"))); 
-    properties.put(TelemetryProperty.SERVER_TYPE, getServerType());
-  }
-  
-  private TelemetryProperty.ServerType getServerType() {
-    ServerData server = Minecraft.getInstance().getCurrentServer();
-    if (server != null && server.isRealm())
-      return TelemetryProperty.ServerType.REALM; 
-    if (Minecraft.getInstance().hasSingleplayerServer())
-      return TelemetryProperty.ServerType.LOCAL; 
-    return TelemetryProperty.ServerType.OTHER;
-  }
-  
-  public boolean send(TelemetryEventSender eventSender) {
-    if (this.eventSent || this.gameMode == null || this.serverBrand == null)
-      return false; 
-    this.eventSent = true;
-    eventSender.send(TelemetryEventType.WORLD_LOADED, properties -> {
-          properties.put(TelemetryProperty.GAME_MODE, this.gameMode);
-          if (this.minigameName != null)
-            properties.put(TelemetryProperty.REALMS_MAP_CONTENT, this.minigameName); 
-        });
-    return true;
-  }
-  
-  public void setGameMode(GameType type, boolean hardcore) {
-    assert false : "Decompilation failed at line #58 -> offsets [0, 81]";
-    assert false : "Decompilation failed at line #59 -> offsets [50]";
-    assert false : "Decompilation failed at line #60 -> offsets [66]";
-    assert false : "Decompilation failed at line #61 -> offsets [72]";
-    assert false : "Decompilation failed at line #62 -> offsets [78]";
-    assert false : "Decompilation failed at line #64 -> offsets [84]";
-  }
-  
-  public void setServerBrand(String serverBrand) {
-    this.serverBrand = serverBrand;
-  }
+   private boolean eventSent;
+   private TelemetryProperty.@Nullable GameMode gameMode;
+   private @Nullable String serverBrand;
+   private final @Nullable String minigameName;
+
+   public WorldLoadEvent(final @Nullable String minigameName) {
+      this.minigameName = minigameName;
+   }
+
+   public void addProperties(final TelemetryPropertyMap.Builder properties) {
+      if (this.serverBrand != null) {
+         properties.put(TelemetryProperty.SERVER_MODDED, !this.serverBrand.equals("vanilla"));
+      }
+
+      properties.put(TelemetryProperty.SERVER_TYPE, this.getServerType());
+   }
+
+   private TelemetryProperty.ServerType getServerType() {
+      ServerData server = Minecraft.getInstance().getCurrentServer();
+      if (server != null && server.isRealm()) {
+         return TelemetryProperty.ServerType.REALM;
+      } else {
+         return Minecraft.getInstance().hasSingleplayerServer() ? TelemetryProperty.ServerType.LOCAL : TelemetryProperty.ServerType.OTHER;
+      }
+   }
+
+   public boolean send(final TelemetryEventSender eventSender) {
+      if (!this.eventSent && this.gameMode != null && this.serverBrand != null) {
+         this.eventSent = true;
+         eventSender.send(TelemetryEventType.WORLD_LOADED, properties -> {
+            properties.put(TelemetryProperty.GAME_MODE, this.gameMode);
+            if (this.minigameName != null) {
+               properties.put(TelemetryProperty.REALMS_MAP_CONTENT, this.minigameName);
+            }
+         });
+         return true;
+      } else {
+         return false;
+      }
+   }
+
+   public void setGameMode(final GameType type, final boolean hardcore) {
+      this.gameMode = switch (type) {
+         case SURVIVAL -> hardcore ? TelemetryProperty.GameMode.HARDCORE : TelemetryProperty.GameMode.SURVIVAL;
+         case CREATIVE -> TelemetryProperty.GameMode.CREATIVE;
+         case ADVENTURE -> TelemetryProperty.GameMode.ADVENTURE;
+         case SPECTATOR -> TelemetryProperty.GameMode.SPECTATOR;
+      };
+   }
+
+   public void setServerBrand(final String serverBrand) {
+      this.serverBrand = serverBrand;
+   }
 }

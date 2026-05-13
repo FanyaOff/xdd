@@ -8,27 +8,28 @@ import java.util.function.Supplier;
 import net.minecraft.util.datafix.fixes.References;
 
 public class V3078 extends NamespacedSchema {
-  public V3078(int versionKey, Schema parent) {
-    super(versionKey, parent);
-  }
-  
-  protected static void registerMob(Schema schema, Map<String, Supplier<TypeTemplate>> map, String name) {
-    schema.registerSimple(map, name);
-  }
-  
-  public Map<String, Supplier<TypeTemplate>> registerEntities(Schema schema) {
-    Map<String, Supplier<TypeTemplate>> map = super.registerEntities(schema);
-    registerMob(schema, map, "minecraft:frog");
-    registerMob(schema, map, "minecraft:tadpole");
-    return map;
-  }
-  
-  public Map<String, Supplier<TypeTemplate>> registerBlockEntities(Schema schema) {
-    Map<String, Supplier<TypeTemplate>> map = super.registerBlockEntities(schema);
-    schema.register(map, "minecraft:sculk_shrieker", () -> DSL.optionalFields("listener", 
-          DSL.optionalFields("event", 
-            DSL.optionalFields("game_event", 
-              References.GAME_EVENT_NAME.in(schema)))));
-    return map;
-  }
+   public V3078(final int versionKey, final Schema parent) {
+      super(versionKey, parent);
+   }
+
+   protected static void registerMob(final Schema schema, final Map<String, Supplier<TypeTemplate>> map, final String name) {
+      schema.registerSimple(map, name);
+   }
+
+   public Map<String, Supplier<TypeTemplate>> registerEntities(final Schema schema) {
+      Map<String, Supplier<TypeTemplate>> map = super.registerEntities(schema);
+      registerMob(schema, map, "minecraft:frog");
+      registerMob(schema, map, "minecraft:tadpole");
+      return map;
+   }
+
+   public Map<String, Supplier<TypeTemplate>> registerBlockEntities(final Schema schema) {
+      Map<String, Supplier<TypeTemplate>> map = super.registerBlockEntities(schema);
+      schema.register(
+         map,
+         "minecraft:sculk_shrieker",
+         () -> DSL.optionalFields("listener", DSL.optionalFields("event", DSL.optionalFields("game_event", References.GAME_EVENT_NAME.in(schema))))
+      );
+      return map;
+   }
 }

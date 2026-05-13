@@ -4,7 +4,8 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
 
 public class UndeadRenderState extends HumanoidRenderState {
-  public ItemStack getUseItemStackForArm(HumanoidArm arm) {
-    return getMainHandItemStack();
-  }
+   @Override
+   public ItemStack getUseItemStackForArm(final HumanoidArm arm) {
+      return this.getMainHandItemStack();
+   }
 }

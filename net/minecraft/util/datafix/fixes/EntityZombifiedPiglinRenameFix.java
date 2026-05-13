@@ -6,15 +6,16 @@ import java.util.Map;
 import java.util.Objects;
 
 public class EntityZombifiedPiglinRenameFix extends SimplestEntityRenameFix {
-  public static final Map<String, String> RENAMED_IDS = (Map<String, String>)ImmutableMap.builder()
-    .put("minecraft:zombie_pigman_spawn_egg", "minecraft:zombified_piglin_spawn_egg")
-    .build();
-  
-  public EntityZombifiedPiglinRenameFix(Schema outputSchema) {
-    super("EntityZombifiedPiglinRenameFix", outputSchema, true);
-  }
-  
-  protected String rename(String name) {
-    return Objects.equals("minecraft:zombie_pigman", name) ? "minecraft:zombified_piglin" : name;
-  }
+   public static final Map<String, String> RENAMED_IDS = ImmutableMap.builder()
+      .put("minecraft:zombie_pigman_spawn_egg", "minecraft:zombified_piglin_spawn_egg")
+      .build();
+
+   public EntityZombifiedPiglinRenameFix(final Schema outputSchema) {
+      super("EntityZombifiedPiglinRenameFix", outputSchema, true);
+   }
+
+   @Override
+   protected String rename(final String name) {
+      return Objects.equals("minecraft:zombie_pigman", name) ? "minecraft:zombified_piglin" : name;
+   }
 }

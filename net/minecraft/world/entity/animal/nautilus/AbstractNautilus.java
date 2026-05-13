@@ -27,6 +27,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HasCustomInventoryScreen;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.PlayerRideableJumping;
 import net.minecraft.world.entity.SlotAccess;
@@ -56,438 +57,480 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 public abstract class AbstractNautilus extends TamableAnimal implements PlayerRideableJumping, HasCustomInventoryScreen {
-  public static final int INVENTORY_SLOT_OFFSET = 500;
-  
-  public static final int INVENTORY_ROWS = 3;
-  
-  public static final int SMALL_RESTRICTION_RADIUS = 16;
-  
-  public static final int LARGE_RESTRICTION_RADIUS = 32;
-  
-  public static final int RESTRICTION_RADIUS_BUFFER = 8;
-  
-  private static final int EFFECT_DURATION = 60;
-  
-  private static final int EFFECT_REFRESH_RATE = 40;
-  
-  private static final double NAUTILUS_WATER_RESISTANCE = 0.9D;
-  
-  private static final float IN_WATER_SPEED_MODIFIER = 0.011F;
-  
-  private static final float RIDDEN_SPEED_MODIFIER_IN_WATER = 0.0325F;
-  
-  private static final float RIDDEN_SPEED_MODIFIER_ON_LAND = 0.02F;
-  
-  private static final EntityDataAccessor<Boolean> DASH = SynchedEntityData.defineId(AbstractNautilus.class, EntityDataSerializers.BOOLEAN);
-  
-  private static final int DASH_COOLDOWN_TICKS = 40;
-  
-  private static final int DASH_MINIMUM_DURATION_TICKS = 5;
-  
-  private static final float DASH_MOMENTUM_IN_WATER = 1.2F;
-  
-  private static final float DASH_MOMENTUM_ON_LAND = 0.5F;
-  
-  private int dashCooldown = 0;
-  
-  protected float playerJumpPendingScale;
-  
-  protected SimpleContainer inventory;
-  
-  private static final double BUBBLE_SPREAD_FACTOR = 0.8D;
-  
-  private static final double BUBBLE_DIRECTION_SCALE = 1.1D;
-  
-  private static final double BUBBLE_Y_OFFSET = 0.25D;
-  
-  private static final double BUBBLE_PROBABILITY_MULTIPLIER = 2.0D;
-  
-  private static final float BUBBLE_PROBABILITY_MIN = 0.15F;
-  
-  private static final float BUBBLE_PROBABILITY_MAX = 1.0F;
-  
-  protected AbstractNautilus(EntityType<? extends AbstractNautilus> type, Level level) {
-    super((EntityType)type, level);
-    this.moveControl = new SmoothSwimmingMoveControl(this, 85, 10, 0.011F, 0.0F, true);
-    this.lookControl = new SmoothSwimmingLookControl(this, 10);
-    setPathfindingMalus(PathType.WATER, 0.0F);
-    createInventory();
-  }
-  
-  public boolean isFood(ItemStack itemStack) {
-    return (isTame() || isBaby()) ? itemStack.is(ItemTags.NAUTILUS_FOOD) : itemStack.is(ItemTags.NAUTILUS_TAMING_ITEMS);
-  }
-  
-  protected void usePlayerItem(Player player, InteractionHand hand, ItemStack itemStack) {
-    if (itemStack.is(ItemTags.NAUTILUS_BUCKET_FOOD)) {
-      player.setItemInHand(hand, ItemUtils.createFilledResult(itemStack, player, new ItemStack(Items.WATER_BUCKET)));
-    } else {
-      super.usePlayerItem(player, hand, itemStack);
-    } 
-  }
-  
-  public static AttributeSupplier.Builder createAttributes() {
-    return Animal.createAnimalAttributes()
-      .add(Attributes.MAX_HEALTH, 15.0D)
-      .add(Attributes.MOVEMENT_SPEED, 1.0D)
-      .add(Attributes.ATTACK_DAMAGE, 3.0D)
-      .add(Attributes.KNOCKBACK_RESISTANCE, 0.30000001192092896D);
-  }
-  
-  public boolean isPushedByFluid() {
-    return false;
-  }
-  
-  protected PathNavigation createNavigation(Level level) {
-    return new WaterBoundPathNavigation(this, level);
-  }
-  
-  public float getWalkTargetValue(BlockPos pos, LevelReader level) {
-    return 0.0F;
-  }
-  
-  public static boolean checkNautilusSpawnRules(EntityType<? extends AbstractNautilus> type, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random) {
-    int seaLevel = level.getSeaLevel();
-    int minSpawnLevel = seaLevel - 25;
-    return (pos.getY() >= minSpawnLevel && 
-      pos.getY() <= seaLevel - 5 && 
-      level.getFluidState(pos.below()).is(FluidTags.WATER) && 
-      level.getBlockState(pos.above()).is(Blocks.WATER));
-  }
-  
-  public boolean checkSpawnObstruction(LevelReader level) {
-    return level.isUnobstructed(this);
-  }
-  
-  public boolean canUseSlot(EquipmentSlot slot) {
-    if (slot == EquipmentSlot.SADDLE || slot == EquipmentSlot.BODY)
-      return (isAlive() && !isBaby() && isTame()); 
-    return super.canUseSlot(slot);
-  }
-  
-  protected boolean canDispenserEquipIntoSlot(EquipmentSlot slot) {
-    return (slot == EquipmentSlot.BODY || slot == EquipmentSlot.SADDLE || super.canDispenserEquipIntoSlot(slot));
-  }
-  
-  protected boolean canAddPassenger(Entity passenger) {
-    return !isVehicle();
-  }
-  
-  public LivingEntity getControllingPassenger() {
-    Entity firstPassenger = getFirstPassenger();
-    if (isSaddled() && firstPassenger instanceof Player) {
-      Player player = (Player)firstPassenger;
-      return player;
-    } 
-    return super.getControllingPassenger();
-  }
-  
-  protected Vec3 getRiddenInput(Player controller, Vec3 selfInput) {
-    float strafe = controller.xxa;
-    float forward = 0.0F;
-    float up = 0.0F;
-    if (controller.zza != 0.0F) {
-      float forwardLook = Mth.cos((double)(controller.getXRot() * 0.017453292F));
-      float upLook = -Mth.sin((double)(controller.getXRot() * 0.017453292F));
-      if (controller.zza < 0.0F) {
-        forwardLook *= -0.5F;
-        upLook *= -0.5F;
-      } 
-      up = upLook;
-      forward = forwardLook;
-    } 
-    return new Vec3((double)strafe, (double)up, (double)forward);
-  }
-  
-  protected Vec2 getRiddenRotation(LivingEntity controller) {
-    return new Vec2(controller.getXRot() * 0.5F, controller.getYRot());
-  }
-  
-  protected void tickRidden(Player controller, Vec3 riddenInput) {
-    super.tickRidden(controller, riddenInput);
-    Vec2 rotation = getRiddenRotation(controller);
-    float yRot = getYRot();
-    float diff = Mth.wrapDegrees(rotation.y - yRot);
-    float turnSpeed = 0.5F;
-    yRot += diff * 0.5F;
-    setRot(yRot, rotation.x);
-    this.yRotO = this.yBodyRot = this.yHeadRot = yRot;
-    if (isLocalInstanceAuthoritative()) {
-      if (this.playerJumpPendingScale > 0.0F && !isJumping())
-        executeRidersJump(this.playerJumpPendingScale, controller); 
-      this.playerJumpPendingScale = 0.0F;
-    } 
-  }
-  
-  protected void travelInWater(Vec3 input, double baseGravity, boolean isFalling, double oldY) {
-    float speed = getSpeed();
-    moveRelative(speed, input);
-    move(MoverType.SELF, getDeltaMovement());
-    setDeltaMovement(getDeltaMovement().scale(0.9D));
-  }
-  
-  protected float getRiddenSpeed(Player controller) {
-    return isInWater() ? (0.0325F * (float)getAttributeValue(Attributes.MOVEMENT_SPEED)) : (0.02F * (float)getAttributeValue(Attributes.MOVEMENT_SPEED));
-  }
-  
-  protected void doPlayerRide(Player player) {
-    if (!level().isClientSide()) {
-      player.startRiding(this);
-      if (!isVehicle())
-        clearHome(); 
-    } 
-  }
-  
-  private int getNautilusRestrictionRadius() {
-    if (!isBaby() && getItemBySlot(EquipmentSlot.SADDLE).isEmpty())
-      return 32; 
-    return 16;
-  }
-  
-  protected void checkRestriction() {
-    if (isLeashed() || isVehicle() || !isTame())
-      return; 
-    int radius = getNautilusRestrictionRadius();
-    if (hasHome() && getHomePosition().closerThan(blockPosition(), (double)(radius + 8)) && radius == getHomeRadius())
-      return; 
-    setHomeTo(blockPosition(), radius);
-  }
-  
-  protected void customServerAiStep(ServerLevel level) {
-    checkRestriction();
-    super.customServerAiStep(level);
-  }
-  
-  private void applyEffects(Level level) {
-    Entity passenger = getFirstPassenger();
-    if (passenger instanceof Player) {
-      Player player = (Player)passenger;
-      boolean hasEffect = player.hasEffect(MobEffects.BREATH_OF_THE_NAUTILUS);
-      boolean shouldRefresh = (level.getGameTime() % 40L == 0L);
-      if (!hasEffect || shouldRefresh)
-        player.addEffect(new MobEffectInstance(MobEffects.BREATH_OF_THE_NAUTILUS, 60, 0, true, true, true)); 
-    } 
-  }
-  
-  private void spawnBubbles() {
-    double speed = getDeltaMovement().length();
-    double bubbleProbability = Mth.clamp(speed * 2.0D, 0.15000000596046448D, 1.0D);
-    if ((double)this.random.nextFloat() < bubbleProbability) {
-      float yRot = getYRot();
-      float xRot = Mth.clamp(getXRot(), -10.0F, 10.0F);
-      Vec3 mouthDirectionVector = calculateViewVector(xRot, yRot);
-      double spread = this.random.nextDouble() * 0.8D * (1.0D + speed);
-      double dx = ((double)this.random.nextFloat() - 0.5D) * spread;
-      double dy = ((double)this.random.nextFloat() - 0.5D) * spread;
-      double dz = ((double)this.random.nextFloat() - 0.5D) * spread;
-      level().addParticle(ParticleTypes.BUBBLE, getX() - mouthDirectionVector.x * 1.1D, getY() - mouthDirectionVector.y + 0.25D, getZ() - mouthDirectionVector.z * 1.1D, dx, dy, dz);
-    } 
-  }
-  
-  public void tick() {
-    super.tick();
-    if (!level().isClientSide())
-      applyEffects(level()); 
-    if (isDashing() && this.dashCooldown < 35)
-      setDashing(false); 
-    if (this.dashCooldown > 0) {
-      this.dashCooldown--;
-      if (this.dashCooldown == 0)
-        makeSound(getDashReadySound()); 
-    } 
-    if (isInWater())
-      spawnBubbles(); 
-  }
-  
-  public boolean canJump() {
-    return isSaddled();
-  }
-  
-  public void onPlayerJump(int jumpAmount) {
-    if (!isSaddled() || this.dashCooldown > 0)
-      return; 
-    this.playerJumpPendingScale = getPlayerJumpPendingScale(jumpAmount);
-  }
-  
-  protected void defineSynchedData(SynchedEntityData.Builder entityData) {
-    super.defineSynchedData(entityData);
-    entityData.define(DASH, Boolean.valueOf(false));
-  }
-  
-  public boolean isDashing() {
-    return this.entityData.get(DASH);
-  }
-  
-  public void setDashing(boolean isDashing) {
-    this.entityData.set(DASH, Boolean.valueOf(isDashing));
-  }
-  
-  protected void executeRidersJump(float amount, Player controller) {
-    addDeltaMovement(controller.getLookAngle()
-        .scale((double)((isInWater() ? 1.2F : 0.5F) * amount) * getAttributeValue(Attributes.MOVEMENT_SPEED) * (double)getBlockSpeedFactor()));
-    this.dashCooldown = 40;
-    setDashing(true);
-    this.needsSync = true;
-  }
-  
-  public void handleStartJump(int jumpScale) {
-    makeSound(getDashSound());
-    gameEvent(GameEvent.ENTITY_ACTION);
-    setDashing(true);
-  }
-  
-  public int getJumpCooldown() {
-    return this.dashCooldown;
-  }
-  
-  public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
-    if (!this.firstTick && 
-      DASH.equals(accessor))
-      this.dashCooldown = (this.dashCooldown == 0) ? 40 : this.dashCooldown; 
-    super.onSyncedDataUpdated(accessor);
-  }
-  
-  public void handleStopJump() {}
-  
-  protected void playStepSound(BlockPos pos, BlockState blockState) {}
-  
-  protected SoundEvent getDashSound() {
-    return null;
-  }
-  
-  protected SoundEvent getDashReadySound() {
-    return null;
-  }
-  
-  public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
-    setPersistenceRequired();
-    return super.interact(player, hand, location);
-  }
-  
-  public InteractionResult mobInteract(Player player, InteractionHand hand) {
-    ItemStack itemStack = player.getItemInHand(hand);
-    if (isBaby())
-      return super.mobInteract(player, hand); 
-    if (isTame() && player.isSecondaryUseActive()) {
-      openCustomInventoryScreen(player);
-      return InteractionResult.SUCCESS;
-    } 
-    if (!itemStack.isEmpty()) {
-      if (!level().isClientSide() && !isTame() && isFood(itemStack)) {
-        usePlayerItem(player, hand, itemStack);
-        tryToTame(player);
-        return InteractionResult.SUCCESS_SERVER;
-      } 
-      if (isFood(itemStack) && getHealth() < getMaxHealth()) {
-        feed(player, hand, itemStack, 2.0F, 1.0F);
-        return InteractionResult.SUCCESS;
-      } 
-      InteractionResult interactionResult = itemStack.interactLivingEntity(player, this, hand);
-      if (interactionResult.consumesAction())
-        return interactionResult; 
-    } 
-    if (isTame() && !player.isSecondaryUseActive() && !isFood(itemStack)) {
-      doPlayerRide(player);
-      return InteractionResult.SUCCESS;
-    } 
-    return super.mobInteract(player, hand);
-  }
-  
-  private void tryToTame(Player player) {
-    if (this.random.nextInt(3) == 0) {
-      tame(player);
-      this.navigation.stop();
-      level().broadcastEntityEvent(this, (byte)7);
-    } else {
-      level().broadcastEntityEvent(this, (byte)6);
-    } 
-    playEatingSound();
-  }
-  
-  public boolean removeWhenFarAway(double distSqr) {
-    return true;
-  }
-  
-  public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
-    boolean wasHurt = super.hurtServer(level, source, damage);
-    if (wasHurt) {
-      Entity entity = source.getEntity();
-      if (entity instanceof LivingEntity) {
-        LivingEntity sourceEntity = (LivingEntity)entity;
-        NautilusAi.setAngerTarget(level, this, sourceEntity);
-      } 
-    } 
-    return wasHurt;
-  }
-  
-  public boolean canBeAffected(MobEffectInstance newEffect) {
-    if (newEffect.getEffect() == MobEffects.POISON)
-      return false; 
-    return super.canBeAffected(newEffect);
-  }
-  
-  public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, SpawnGroupData groupData) {
-    RandomSource random = level.getRandom();
-    NautilusAi.initMemories(this, random);
-    return super.finalizeSpawn(level, difficulty, spawnReason, groupData);
-  }
-  
-  protected Holder<SoundEvent> getEquipSound(EquipmentSlot slot, ItemStack stack, Equippable equippable) {
-    if (slot == EquipmentSlot.SADDLE && isUnderWater())
-      return SoundEvents.NAUTILUS_SADDLE_UNDERWATER_EQUIP; 
-    if (slot == EquipmentSlot.SADDLE)
-      return SoundEvents.NAUTILUS_SADDLE_EQUIP; 
-    return super.getEquipSound(slot, stack, equippable);
-  }
-  
-  public final int getInventorySize() {
-    return AbstractMountInventoryMenu.getInventorySize(getInventoryColumns());
-  }
-  
-  protected void createInventory() {
-    SimpleContainer old = this.inventory;
-    this.inventory = new SimpleContainer(getInventorySize());
-    if (old != null) {
-      int max = Math.min(old.getContainerSize(), this.inventory.getContainerSize());
-      for (int slot = 0; slot < max; slot++) {
-        ItemStack itemStack = old.getItem(slot);
-        if (!itemStack.isEmpty())
-          this.inventory.setItem(slot, itemStack.copy()); 
-      } 
-    } 
-  }
-  
-  public void openCustomInventoryScreen(Player player) {
-    if (!level().isClientSide() && (!isVehicle() || hasPassenger(player)) && isTame())
-      player.openNautilusInventory(this, this.inventory); 
-  }
-  
-  public SlotAccess getSlot(int slot) {
-    int inventorySlot = slot - 500;
-    if (inventorySlot >= 0 && inventorySlot < this.inventory.getContainerSize())
-      return this.inventory.getSlot(inventorySlot); 
-    return super.getSlot(slot);
-  }
-  
-  public boolean hasInventoryChanged(Container oldInventory) {
-    return (this.inventory != oldInventory);
-  }
-  
-  public int getInventoryColumns() {
-    return 0;
-  }
-  
-  protected boolean isMobControlled() {
-    return getFirstPassenger() instanceof net.minecraft.world.entity.Mob;
-  }
-  
-  protected boolean isAggravated() {
-    return (getBrain().hasMemoryValue(MemoryModuleType.ANGRY_AT) || getBrain().hasMemoryValue(MemoryModuleType.ATTACK_TARGET));
-  }
-  
-  public boolean requiresCustomPersistence() {
-    return (super.requiresCustomPersistence() || isTame());
-  }
+   public static final int INVENTORY_SLOT_OFFSET = 500;
+   public static final int INVENTORY_ROWS = 3;
+   public static final int SMALL_RESTRICTION_RADIUS = 16;
+   public static final int LARGE_RESTRICTION_RADIUS = 32;
+   public static final int RESTRICTION_RADIUS_BUFFER = 8;
+   private static final int EFFECT_DURATION = 60;
+   private static final int EFFECT_REFRESH_RATE = 40;
+   private static final double NAUTILUS_WATER_RESISTANCE = 0.9;
+   private static final float IN_WATER_SPEED_MODIFIER = 0.011F;
+   private static final float RIDDEN_SPEED_MODIFIER_IN_WATER = 0.0325F;
+   private static final float RIDDEN_SPEED_MODIFIER_ON_LAND = 0.02F;
+   private static final EntityDataAccessor<Boolean> DASH = SynchedEntityData.defineId(AbstractNautilus.class, EntityDataSerializers.BOOLEAN);
+   private static final int DASH_COOLDOWN_TICKS = 40;
+   private static final int DASH_MINIMUM_DURATION_TICKS = 5;
+   private static final float DASH_MOMENTUM_IN_WATER = 1.2F;
+   private static final float DASH_MOMENTUM_ON_LAND = 0.5F;
+   private int dashCooldown = 0;
+   protected float playerJumpPendingScale;
+   protected SimpleContainer inventory;
+   private static final double BUBBLE_SPREAD_FACTOR = 0.8;
+   private static final double BUBBLE_DIRECTION_SCALE = 1.1;
+   private static final double BUBBLE_Y_OFFSET = 0.25;
+   private static final double BUBBLE_PROBABILITY_MULTIPLIER = 2.0;
+   private static final float BUBBLE_PROBABILITY_MIN = 0.15F;
+   private static final float BUBBLE_PROBABILITY_MAX = 1.0F;
+
+   protected AbstractNautilus(final EntityType<? extends AbstractNautilus> type, final Level level) {
+      super(type, level);
+      this.moveControl = new SmoothSwimmingMoveControl<>(this, 85, 10, 0.011F, 0.0F, true);
+      this.lookControl = new SmoothSwimmingLookControl(this, 10);
+      this.setPathfindingMalus(PathType.WATER, 0.0F);
+      this.createInventory();
+   }
+
+   @Override
+   public boolean isFood(final ItemStack itemStack) {
+      return !this.isTame() && !this.isBaby() ? itemStack.is(ItemTags.NAUTILUS_TAMING_ITEMS) : itemStack.is(ItemTags.NAUTILUS_FOOD);
+   }
+
+   @Override
+   protected void usePlayerItem(final Player player, final InteractionHand hand, final ItemStack itemStack) {
+      if (itemStack.is(ItemTags.NAUTILUS_BUCKET_FOOD)) {
+         player.setItemInHand(hand, ItemUtils.createFilledResult(itemStack, player, new ItemStack(Items.WATER_BUCKET)));
+      } else {
+         super.usePlayerItem(player, hand, itemStack);
+      }
+   }
+
+   public static AttributeSupplier.Builder createAttributes() {
+      return Animal.createAnimalAttributes()
+         .add(Attributes.MAX_HEALTH, 15.0)
+         .add(Attributes.MOVEMENT_SPEED, 1.0)
+         .add(Attributes.ATTACK_DAMAGE, 3.0)
+         .add(Attributes.KNOCKBACK_RESISTANCE, 0.3F);
+   }
+
+   @Override
+   public boolean isPushedByFluid() {
+      return false;
+   }
+
+   @Override
+   protected PathNavigation createNavigation(final Level level) {
+      return new WaterBoundPathNavigation(this, level);
+   }
+
+   @Override
+   public float getWalkTargetValue(final BlockPos pos, final LevelReader level) {
+      return 0.0F;
+   }
+
+   public static boolean checkNautilusSpawnRules(
+      final EntityType<? extends AbstractNautilus> type,
+      final LevelAccessor level,
+      final EntitySpawnReason spawnReason,
+      final BlockPos pos,
+      final RandomSource random
+   ) {
+      int seaLevel = level.getSeaLevel();
+      int minSpawnLevel = seaLevel - 25;
+      return pos.getY() >= minSpawnLevel
+         && pos.getY() <= seaLevel - 5
+         && level.getFluidState(pos.below()).is(FluidTags.WATER)
+         && level.getBlockState(pos.above()).is(Blocks.WATER);
+   }
+
+   @Override
+   public boolean checkSpawnObstruction(final LevelReader level) {
+      return level.isUnobstructed(this);
+   }
+
+   @Override
+   public boolean canUseSlot(final EquipmentSlot slot) {
+      return slot != EquipmentSlot.SADDLE && slot != EquipmentSlot.BODY ? super.canUseSlot(slot) : this.isAlive() && !this.isBaby() && this.isTame();
+   }
+
+   @Override
+   protected boolean canDispenserEquipIntoSlot(final EquipmentSlot slot) {
+      return slot == EquipmentSlot.BODY || slot == EquipmentSlot.SADDLE || super.canDispenserEquipIntoSlot(slot);
+   }
+
+   @Override
+   protected boolean canAddPassenger(final Entity passenger) {
+      return !this.isVehicle();
+   }
+
+   @Override
+   public @Nullable LivingEntity getControllingPassenger() {
+      return this.isSaddled() && this.getFirstPassenger() instanceof Player player ? player : super.getControllingPassenger();
+   }
+
+   @Override
+   protected Vec3 getRiddenInput(final Player controller, final Vec3 selfInput) {
+      float strafe = controller.xxa;
+      float forward = 0.0F;
+      float up = 0.0F;
+      if (controller.zza != 0.0F) {
+         float forwardLook = Mth.cos(controller.getXRot() * (float) (Math.PI / 180.0));
+         float upLook = -Mth.sin(controller.getXRot() * (float) (Math.PI / 180.0));
+         if (controller.zza < 0.0F) {
+            forwardLook *= -0.5F;
+            upLook *= -0.5F;
+         }
+
+         up = upLook;
+         forward = forwardLook;
+      }
+
+      return new Vec3(strafe, up, forward);
+   }
+
+   protected Vec2 getRiddenRotation(final LivingEntity controller) {
+      return new Vec2(controller.getXRot() * 0.5F, controller.getYRot());
+   }
+
+   @Override
+   protected void tickRidden(final Player controller, final Vec3 riddenInput) {
+      super.tickRidden(controller, riddenInput);
+      Vec2 rotation = this.getRiddenRotation(controller);
+      float yRot = this.getYRot();
+      float diff = Mth.wrapDegrees(rotation.y - yRot);
+      float turnSpeed = 0.5F;
+      yRot += diff * 0.5F;
+      this.setRot(yRot, rotation.x);
+      this.yRotO = this.yBodyRot = this.yHeadRot = yRot;
+      if (this.isLocalInstanceAuthoritative()) {
+         if (this.playerJumpPendingScale > 0.0F && !this.isJumping()) {
+            this.executeRidersJump(this.playerJumpPendingScale, controller);
+         }
+
+         this.playerJumpPendingScale = 0.0F;
+      }
+   }
+
+   @Override
+   protected void travelInWater(final Vec3 input, final double baseGravity, final boolean isFalling, final double oldY) {
+      float speed = this.getSpeed();
+      this.moveRelative(speed, input);
+      this.move(MoverType.SELF, this.getDeltaMovement());
+      this.setDeltaMovement(this.getDeltaMovement().scale(0.9));
+   }
+
+   @Override
+   protected float getRiddenSpeed(final Player controller) {
+      return this.isInWater()
+         ? 0.0325F * (float)this.getAttributeValue(Attributes.MOVEMENT_SPEED)
+         : 0.02F * (float)this.getAttributeValue(Attributes.MOVEMENT_SPEED);
+   }
+
+   protected void doPlayerRide(final Player player) {
+      if (!this.level().isClientSide()) {
+         player.startRiding(this);
+         if (!this.isVehicle()) {
+            this.clearHome();
+         }
+      }
+   }
+
+   private int getNautilusRestrictionRadius() {
+      return !this.isBaby() && this.getItemBySlot(EquipmentSlot.SADDLE).isEmpty() ? 32 : 16;
+   }
+
+   protected void checkRestriction() {
+      if (!this.isLeashed() && !this.isVehicle() && this.isTame()) {
+         int radius = this.getNautilusRestrictionRadius();
+         if (!this.hasHome() || !this.getHomePosition().closerThan(this.blockPosition(), radius + 8) || radius != this.getHomeRadius()) {
+            this.setHomeTo(this.blockPosition(), radius);
+         }
+      }
+   }
+
+   @Override
+   protected void customServerAiStep(final ServerLevel level) {
+      this.checkRestriction();
+      super.customServerAiStep(level);
+   }
+
+   private void applyEffects(final Level level) {
+      if (this.getFirstPassenger() instanceof Player player) {
+         boolean hasEffect = player.hasEffect(MobEffects.BREATH_OF_THE_NAUTILUS);
+         boolean shouldRefresh = level.getGameTime() % 40L == 0L;
+         if (!hasEffect || shouldRefresh) {
+            player.addEffect(new MobEffectInstance(MobEffects.BREATH_OF_THE_NAUTILUS, 60, 0, true, true, true));
+         }
+      }
+   }
+
+   private void spawnBubbles() {
+      double speed = this.getDeltaMovement().length();
+      double bubbleProbability = Mth.clamp(speed * 2.0, 0.15F, 1.0);
+      if (this.random.nextFloat() < bubbleProbability) {
+         float yRot = this.getYRot();
+         float xRot = Mth.clamp(this.getXRot(), -10.0F, 10.0F);
+         Vec3 mouthDirectionVector = this.calculateViewVector(xRot, yRot);
+         double spread = this.random.nextDouble() * 0.8 * (1.0 + speed);
+         double dx = (this.random.nextFloat() - 0.5) * spread;
+         double dy = (this.random.nextFloat() - 0.5) * spread;
+         double dz = (this.random.nextFloat() - 0.5) * spread;
+         this.level()
+            .addParticle(
+               ParticleTypes.BUBBLE,
+               this.getX() - mouthDirectionVector.x * 1.1,
+               this.getY() - mouthDirectionVector.y + 0.25,
+               this.getZ() - mouthDirectionVector.z * 1.1,
+               dx,
+               dy,
+               dz
+            );
+      }
+   }
+
+   @Override
+   public void tick() {
+      super.tick();
+      if (!this.level().isClientSide()) {
+         this.applyEffects(this.level());
+      }
+
+      if (this.isDashing() && this.dashCooldown < 35) {
+         this.setDashing(false);
+      }
+
+      if (this.dashCooldown > 0) {
+         this.dashCooldown--;
+         if (this.dashCooldown == 0) {
+            this.makeSound(this.getDashReadySound());
+         }
+      }
+
+      if (this.isInWater()) {
+         this.spawnBubbles();
+      }
+   }
+
+   @Override
+   public boolean canJump() {
+      return this.isSaddled();
+   }
+
+   @Override
+   public void onPlayerJump(final int jumpAmount) {
+      if (this.isSaddled() && this.dashCooldown <= 0) {
+         this.playerJumpPendingScale = this.getPlayerJumpPendingScale(jumpAmount);
+      }
+   }
+
+   @Override
+   protected void defineSynchedData(final SynchedEntityData.Builder entityData) {
+      super.defineSynchedData(entityData);
+      entityData.define(DASH, false);
+   }
+
+   public boolean isDashing() {
+      return this.entityData.get(DASH);
+   }
+
+   public void setDashing(final boolean isDashing) {
+      this.entityData.set(DASH, isDashing);
+   }
+
+   protected void executeRidersJump(final float amount, final Player controller) {
+      this.addDeltaMovement(
+         controller.getLookAngle()
+            .scale((this.isInWater() ? 1.2F : 0.5F) * amount * this.getAttributeValue(Attributes.MOVEMENT_SPEED) * this.getBlockSpeedFactor())
+      );
+      this.dashCooldown = 40;
+      this.setDashing(true);
+      this.needsSync = true;
+   }
+
+   @Override
+   public void handleStartJump(final int jumpScale) {
+      this.makeSound(this.getDashSound());
+      this.gameEvent(GameEvent.ENTITY_ACTION);
+      this.setDashing(true);
+   }
+
+   @Override
+   public int getJumpCooldown() {
+      return this.dashCooldown;
+   }
+
+   @Override
+   public void onSyncedDataUpdated(final EntityDataAccessor<?> accessor) {
+      if (!this.firstTick && DASH.equals(accessor)) {
+         this.dashCooldown = this.dashCooldown == 0 ? 40 : this.dashCooldown;
+      }
+
+      super.onSyncedDataUpdated(accessor);
+   }
+
+   @Override
+   public void handleStopJump() {
+   }
+
+   @Override
+   protected void playStepSound(final BlockPos pos, final BlockState blockState) {
+   }
+
+   protected @Nullable SoundEvent getDashSound() {
+      return null;
+   }
+
+   protected @Nullable SoundEvent getDashReadySound() {
+      return null;
+   }
+
+   @Override
+   public InteractionResult interact(final Player player, final InteractionHand hand, final Vec3 location) {
+      this.setPersistenceRequired();
+      return super.interact(player, hand, location);
+   }
+
+   @Override
+   public InteractionResult mobInteract(final Player player, final InteractionHand hand) {
+      ItemStack itemStack = player.getItemInHand(hand);
+      if (this.isBaby()) {
+         return super.mobInteract(player, hand);
+      }
+
+      if (this.isTame() && player.isSecondaryUseActive()) {
+         this.openCustomInventoryScreen(player);
+         return InteractionResult.SUCCESS;
+      }
+
+      if (!itemStack.isEmpty()) {
+         if (!this.level().isClientSide() && !this.isTame() && this.isFood(itemStack)) {
+            this.usePlayerItem(player, hand, itemStack);
+            this.tryToTame(player);
+            return InteractionResult.SUCCESS_SERVER;
+         }
+
+         if (this.isFood(itemStack) && this.getHealth() < this.getMaxHealth()) {
+            this.feed(player, hand, itemStack, 2.0F, 1.0F);
+            return InteractionResult.SUCCESS;
+         }
+
+         InteractionResult interactionResult = itemStack.interactLivingEntity(player, this, hand);
+         if (interactionResult.consumesAction()) {
+            return interactionResult;
+         }
+      }
+
+      if (this.isTame() && !player.isSecondaryUseActive() && !this.isFood(itemStack)) {
+         this.doPlayerRide(player);
+         return InteractionResult.SUCCESS;
+      } else {
+         return super.mobInteract(player, hand);
+      }
+   }
+
+   private void tryToTame(final Player player) {
+      if (this.random.nextInt(3) == 0) {
+         this.tame(player);
+         this.navigation.stop();
+         this.level().broadcastEntityEvent(this, (byte)7);
+      } else {
+         this.level().broadcastEntityEvent(this, (byte)6);
+      }
+
+      this.playEatingSound();
+   }
+
+   @Override
+   public boolean removeWhenFarAway(final double distSqr) {
+      return true;
+   }
+
+   @Override
+   public boolean hurtServer(final ServerLevel level, final DamageSource source, final float damage) {
+      boolean wasHurt = super.hurtServer(level, source, damage);
+      if (wasHurt && source.getEntity() instanceof LivingEntity sourceEntity) {
+         NautilusAi.setAngerTarget(level, this, sourceEntity);
+      }
+
+      return wasHurt;
+   }
+
+   @Override
+   public boolean canBeAffected(final MobEffectInstance newEffect) {
+      return newEffect.getEffect() == MobEffects.POISON ? false : super.canBeAffected(newEffect);
+   }
+
+   @Override
+   public SpawnGroupData finalizeSpawn(
+      final ServerLevelAccessor level, final DifficultyInstance difficulty, final EntitySpawnReason spawnReason, final @Nullable SpawnGroupData groupData
+   ) {
+      RandomSource random = level.getRandom();
+      NautilusAi.initMemories(this, random);
+      return super.finalizeSpawn(level, difficulty, spawnReason, groupData);
+   }
+
+   @Override
+   protected Holder<SoundEvent> getEquipSound(final EquipmentSlot slot, final ItemStack stack, final Equippable equippable) {
+      if (slot == EquipmentSlot.SADDLE && this.isUnderWater()) {
+         return SoundEvents.NAUTILUS_SADDLE_UNDERWATER_EQUIP;
+      } else {
+         return slot == EquipmentSlot.SADDLE ? SoundEvents.NAUTILUS_SADDLE_EQUIP : super.getEquipSound(slot, stack, equippable);
+      }
+   }
+
+   public final int getInventorySize() {
+      return AbstractMountInventoryMenu.getInventorySize(this.getInventoryColumns());
+   }
+
+   protected void createInventory() {
+      SimpleContainer old = this.inventory;
+      this.inventory = new SimpleContainer(this.getInventorySize());
+      if (old != null) {
+         int max = Math.min(old.getContainerSize(), this.inventory.getContainerSize());
+
+         for (int slot = 0; slot < max; slot++) {
+            ItemStack itemStack = old.getItem(slot);
+            if (!itemStack.isEmpty()) {
+               this.inventory.setItem(slot, itemStack.copy());
+            }
+         }
+      }
+   }
+
+   @Override
+   public void openCustomInventoryScreen(final Player player) {
+      if (!this.level().isClientSide() && (!this.isVehicle() || this.hasPassenger(player)) && this.isTame()) {
+         player.openNautilusInventory(this, this.inventory);
+      }
+   }
+
+   @Override
+   public @Nullable SlotAccess getSlot(final int slot) {
+      int inventorySlot = slot - 500;
+      return inventorySlot >= 0 && inventorySlot < this.inventory.getContainerSize() ? this.inventory.getSlot(inventorySlot) : super.getSlot(slot);
+   }
+
+   public boolean hasInventoryChanged(final Container oldInventory) {
+      return this.inventory != oldInventory;
+   }
+
+   public int getInventoryColumns() {
+      return 0;
+   }
+
+   protected boolean isMobControlled() {
+      return this.getFirstPassenger() instanceof Mob;
+   }
+
+   protected boolean isAggravated() {
+      return this.getBrain().hasMemoryValue(MemoryModuleType.ANGRY_AT) || this.getBrain().hasMemoryValue(MemoryModuleType.ATTACK_TARGET);
+   }
+
+   @Override
+   public boolean requiresCustomPersistence() {
+      return super.requiresCustomPersistence() || this.isTame();
+   }
 }

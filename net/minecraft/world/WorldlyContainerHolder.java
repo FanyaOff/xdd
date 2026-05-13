@@ -5,5 +5,5 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 
 public interface WorldlyContainerHolder {
-  WorldlyContainer getContainer(BlockState paramBlockState, LevelAccessor paramLevelAccessor, BlockPos paramBlockPos);
+   WorldlyContainer getContainer(BlockState state, LevelAccessor level, BlockPos pos);
 }

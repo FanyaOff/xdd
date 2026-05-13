@@ -1,17 +1,23 @@
 package net.minecraft.client.renderer.feature;
 
 import java.util.List;
+import net.minecraft.client.renderer.feature.submit.SubmitNode;
 
-public interface FeatureRenderer<Submit extends net.minecraft.client.renderer.feature.submit.SubmitNode> extends AutoCloseable {
-  default void beginPrepare(FeatureFrameContext context) {}
-  
-  void prepareGroup(FeatureFrameContext paramFeatureFrameContext, List<Submit> paramList, boolean paramBoolean);
-  
-  default void finishPrepare(FeatureFrameContext context) {}
-  
-  void executeGroup(FeatureFrameContext paramFeatureFrameContext, int paramInt, List<Submit> paramList, boolean paramBoolean);
-  
-  default void finishExecute(FeatureFrameContext context) {}
-  
-  default void close() {}
+public interface FeatureRenderer<Submit extends SubmitNode> extends AutoCloseable {
+   default void beginPrepare(final FeatureFrameContext context) {
+   }
+
+   void prepareGroup(FeatureFrameContext context, List<Submit> submits, boolean strictlyOrdered);
+
+   default void finishPrepare(final FeatureFrameContext context) {
+   }
+
+   void executeGroup(FeatureFrameContext context, int groupIndex, List<Submit> submits, boolean strictlyOrdered);
+
+   default void finishExecute(final FeatureFrameContext context) {
+   }
+
+   @Override
+   default void close() {
+   }
 }

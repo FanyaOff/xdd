@@ -5,11 +5,12 @@ import net.minecraft.util.filefix.FileFix;
 import net.minecraft.util.filefix.operations.FileFixOperations;
 
 public class ResourcePackLocationFileFix extends FileFix {
-  public ResourcePackLocationFileFix(Schema schema) {
-    super(schema);
-  }
-  
-  public void makeFixer() {
-    addFileFixOperation(FileFixOperations.move("resources.zip", "resourcepacks/resources.zip"));
-  }
+   public ResourcePackLocationFileFix(final Schema schema) {
+      super(schema);
+   }
+
+   @Override
+   public void makeFixer() {
+      this.addFileFixOperation(FileFixOperations.move("resources.zip", "resourcepacks/resources.zip"));
+   }
 }

@@ -6,12 +6,12 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.util.Unit;
 
 public class CopperGolemStatueModel extends Model<Unit> {
-  public CopperGolemStatueModel(ModelPart root) {
-    super(root, RenderTypes::entityCutout);
-  }
-  
-  public void setupAnim(Unit ignored) {
-    this.root.y = 0.0F;
-    this.root.zRot = 3.1415927F;
-  }
+   public CopperGolemStatueModel(final ModelPart root) {
+      super(root, RenderTypes::entityCutout);
+   }
+
+   public void setupAnim(final Unit ignored) {
+      this.root.y = 0.0F;
+      this.root.zRot = (float) Math.PI;
+   }
 }

@@ -1,29 +1,35 @@
 package net.minecraft.world.entity;
 
 import it.unimi.dsi.fastutil.objects.ObjectArraySet;
+import java.util.Set;
 import net.minecraft.world.level.Level;
+import org.jspecify.annotations.Nullable;
 
 public interface OwnableEntity {
-  EntityReference<LivingEntity> getOwnerReference();
-  
-  Level level();
-  
-  default LivingEntity getOwner() {
-    return EntityReference.getLivingEntity(getOwnerReference(), level());
-  }
-  
-  default LivingEntity getRootOwner() {
-    ObjectArraySet<LivingEntity> objectArraySet = new ObjectArraySet();
-    LivingEntity owner = getOwner();
-    objectArraySet.add(this);
-    while (owner instanceof OwnableEntity) {
-      OwnableEntity ownableOwner = (OwnableEntity)owner;
-      LivingEntity ownersOwner = ownableOwner.getOwner();
-      if (objectArraySet.contains(ownersOwner))
-        return null; 
-      objectArraySet.add(owner);
-      owner = ownableOwner.getOwner();
-    } 
-    return owner;
-  }
+   @Nullable EntityReference<LivingEntity> getOwnerReference();
+
+   Level level();
+
+   default @Nullable LivingEntity getOwner() {
+      return EntityReference.getLivingEntity(this.getOwnerReference(), this.level());
+   }
+
+   default @Nullable LivingEntity getRootOwner() {
+      Set<Object> seen = new ObjectArraySet();
+      LivingEntity owner = this.getOwner();
+      seen.add(this);
+
+      while (owner instanceof OwnableEntity) {
+         OwnableEntity ownableOwner = (OwnableEntity)owner;
+         LivingEntity ownersOwner = ownableOwner.getOwner();
+         if (seen.contains(ownersOwner)) {
+            return null;
+         }
+
+         seen.add(owner);
+         owner = ownableOwner.getOwner();
+      }
+
+      return owner;
+   }
 }

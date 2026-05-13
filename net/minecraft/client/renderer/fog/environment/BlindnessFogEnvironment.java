@@ -9,37 +9,39 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
 public class BlindnessFogEnvironment extends MobEffectFogEnvironment {
-  public Holder<MobEffect> getMobEffect() {
-    return MobEffects.BLINDNESS;
-  }
-  
-  public void setupFog(FogData fog, Camera camera, ClientLevel level, float renderDistance, DeltaTracker deltaTracker) {
-    Entity entity = camera.entity();
-    if (entity instanceof LivingEntity) {
-      LivingEntity livingEntity = (LivingEntity)entity;
-      MobEffectInstance effect = livingEntity.getEffect(getMobEffect());
-      if (effect != null) {
-        float distance = effect.isInfiniteDuration() ? 5.0F : Mth.lerp(Math.min(1.0F, (float)effect.getDuration() / 20.0F), renderDistance, 5.0F);
-        fog.environmentalStart = distance * 0.25F;
-        fog.environmentalEnd = distance;
-        fog.skyEnd = distance * 0.8F;
-        fog.cloudEnd = distance * 0.8F;
-      } 
-    } 
-  }
-  
-  public float getModifiedDarkness(LivingEntity entity, float darkness, float partialTickTime) {
-    MobEffectInstance instance = entity.getEffect(getMobEffect());
-    if (instance != null)
-      if (instance.endsWithin(19)) {
-        darkness = Math.max((float)instance.getDuration() / 20.0F, darkness);
-      } else {
-        darkness = 1.0F;
-      }  
-    return darkness;
-  }
+   @Override
+   public Holder<MobEffect> getMobEffect() {
+      return MobEffects.BLINDNESS;
+   }
+
+   @Override
+   public void setupFog(final FogData fog, final Camera camera, final ClientLevel level, final float renderDistance, final DeltaTracker deltaTracker) {
+      if (camera.entity() instanceof LivingEntity livingEntity) {
+         MobEffectInstance effect = livingEntity.getEffect(this.getMobEffect());
+         if (effect != null) {
+            float distance = effect.isInfiniteDuration() ? 5.0F : Mth.lerp(Math.min(1.0F, effect.getDuration() / 20.0F), renderDistance, 5.0F);
+            fog.environmentalStart = distance * 0.25F;
+            fog.environmentalEnd = distance;
+            fog.skyEnd = distance * 0.8F;
+            fog.cloudEnd = distance * 0.8F;
+         }
+      }
+   }
+
+   @Override
+   public float getModifiedDarkness(final LivingEntity entity, float darkness, final float partialTickTime) {
+      MobEffectInstance instance = entity.getEffect(this.getMobEffect());
+      if (instance != null) {
+         if (instance.endsWithin(19)) {
+            darkness = Math.max(instance.getDuration() / 20.0F, darkness);
+         } else {
+            darkness = 1.0F;
+         }
+      }
+
+      return darkness;
+   }
 }

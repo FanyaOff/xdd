@@ -6,9 +6,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 
 public abstract class RepeatingPlacement extends PlacementModifier {
-  protected abstract int count(RandomSource paramRandomSource, BlockPos paramBlockPos);
-  
-  public Stream<BlockPos> getPositions(PlacementContext context, RandomSource random, BlockPos origin) {
-    return IntStream.range(0, count(random, origin)).mapToObj(i -> origin);
-  }
+   protected abstract int count(final RandomSource random, final BlockPos origin);
+
+   @Override
+   public Stream<BlockPos> getPositions(final PlacementContext context, final RandomSource random, final BlockPos origin) {
+      return IntStream.range(0, this.count(random, origin)).mapToObj(i -> origin);
+   }
 }

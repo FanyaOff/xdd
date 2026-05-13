@@ -11,17 +11,18 @@ import net.minecraft.world.level.levelgen.feature.configurations.WeightedRandomF
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 
 public class WeightedRandomSelectorFeature extends Feature<WeightedRandomFeatureConfiguration> {
-  public WeightedRandomSelectorFeature(Codec<WeightedRandomFeatureConfiguration> codec) {
-    super(codec);
-  }
-  
-  public boolean place(FeaturePlaceContext<WeightedRandomFeatureConfiguration> context) {
-    WeightedRandomFeatureConfiguration config = context.config();
-    RandomSource random = context.random();
-    WorldGenLevel level = context.level();
-    ChunkGenerator chunkGenerator = context.chunkGenerator();
-    BlockPos origin = context.origin();
-    Optional<Holder<PlacedFeature>> featureToPlace = config.features().getRandom(random);
-    return featureToPlace.map(placedFeatureHolder -> placedFeatureHolder.value().place(level, chunkGenerator, random, origin)).orElse(Boolean.valueOf(false));
-  }
+   public WeightedRandomSelectorFeature(final Codec<WeightedRandomFeatureConfiguration> codec) {
+      super(codec);
+   }
+
+   @Override
+   public boolean place(final FeaturePlaceContext<WeightedRandomFeatureConfiguration> context) {
+      WeightedRandomFeatureConfiguration config = context.config();
+      RandomSource random = context.random();
+      WorldGenLevel level = context.level();
+      ChunkGenerator chunkGenerator = context.chunkGenerator();
+      BlockPos origin = context.origin();
+      Optional<Holder<PlacedFeature>> featureToPlace = config.features().getRandom(random);
+      return featureToPlace.<Boolean>map(placedFeatureHolder -> placedFeatureHolder.value().place(level, chunkGenerator, random, origin)).orElse(false);
+   }
 }

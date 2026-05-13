@@ -6,13 +6,13 @@ import net.minecraft.server.players.NameAndId;
 import net.minecraft.server.players.UserWhiteListEntry;
 
 public interface MinecraftAllowListService {
-  Collection<UserWhiteListEntry> getEntries();
-  
-  boolean add(UserWhiteListEntry paramUserWhiteListEntry, ClientInfo paramClientInfo);
-  
-  void clear(ClientInfo paramClientInfo);
-  
-  void remove(NameAndId paramNameAndId, ClientInfo paramClientInfo);
-  
-  void kickUnlistedPlayers(ClientInfo paramClientInfo);
+   Collection<UserWhiteListEntry> getEntries();
+
+   boolean add(UserWhiteListEntry infos, ClientInfo clientInfo);
+
+   void clear(ClientInfo clientInfo);
+
+   void remove(NameAndId nameAndId, ClientInfo clientInfo);
+
+   void kickUnlistedPlayers(ClientInfo clientInfo);
 }

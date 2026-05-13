@@ -9,34 +9,36 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.metadata.MetadataSectionType;
 import net.minecraft.server.packs.repository.KnownPack;
 import net.minecraft.server.packs.resources.IoSupplier;
+import org.jspecify.annotations.Nullable;
 
 public interface PackResources extends AutoCloseable {
-  public static final String METADATA_EXTENSION = ".mcmeta";
-  
-  public static final String PACK_META = "pack.mcmeta";
-  
-  IoSupplier<InputStream> getRootResource(String... paramVarArgs);
-  
-  IoSupplier<InputStream> getResource(PackType paramPackType, Identifier paramIdentifier);
-  
-  void listResources(PackType paramPackType, String paramString1, String paramString2, ResourceOutput paramResourceOutput);
-  
-  Set<String> getNamespaces(PackType paramPackType);
-  
-  <T> T getMetadataSection(MetadataSectionType<T> paramMetadataSectionType) throws IOException;
-  
-  PackLocationInfo location();
-  
-  default String packId() {
-    return location().id();
-  }
-  
-  default Optional<KnownPack> knownPackInfo() {
-    return location().knownPackInfo();
-  }
-  
-  void close();
-  
-  @FunctionalInterface
-  public static interface ResourceOutput extends BiConsumer<Identifier, IoSupplier<InputStream>> {}
+   String METADATA_EXTENSION = ".mcmeta";
+   String PACK_META = "pack.mcmeta";
+
+   @Nullable IoSupplier<InputStream> getRootResource(String... path);
+
+   @Nullable IoSupplier<InputStream> getResource(PackType type, Identifier location);
+
+   void listResources(PackType type, String namespace, String directory, PackResources.ResourceOutput output);
+
+   Set<String> getNamespaces(PackType type);
+
+   <T> @Nullable T getMetadataSection(MetadataSectionType<T> metadataSerializer) throws IOException;
+
+   PackLocationInfo location();
+
+   default String packId() {
+      return this.location().id();
+   }
+
+   default Optional<KnownPack> knownPackInfo() {
+      return this.location().knownPackInfo();
+   }
+
+   @Override
+   void close();
+
+   @FunctionalInterface
+   interface ResourceOutput extends BiConsumer<Identifier, IoSupplier<InputStream>> {
+   }
 }

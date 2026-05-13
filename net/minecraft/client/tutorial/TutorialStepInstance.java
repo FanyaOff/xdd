@@ -8,19 +8,27 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.HitResult;
 
 public interface TutorialStepInstance {
-  default void clear() {}
-  
-  default void tick() {}
-  
-  default void onInput(ClientInput input) {}
-  
-  default void onMouse(double xd, double yd) {}
-  
-  default void onLookAt(ClientLevel level, HitResult hit) {}
-  
-  default void onDestroyBlock(ClientLevel level, BlockPos pos, BlockState state, float percent) {}
-  
-  default void onOpenInventory() {}
-  
-  default void onGetItem(ItemStack itemStack) {}
+   default void clear() {
+   }
+
+   default void tick() {
+   }
+
+   default void onInput(final ClientInput input) {
+   }
+
+   default void onMouse(final double xd, final double yd) {
+   }
+
+   default void onLookAt(final ClientLevel level, final HitResult hit) {
+   }
+
+   default void onDestroyBlock(final ClientLevel level, final BlockPos pos, final BlockState state, final float percent) {
+   }
+
+   default void onOpenInventory() {
+   }
+
+   default void onGetItem(final ItemStack itemStack) {
+   }
 }

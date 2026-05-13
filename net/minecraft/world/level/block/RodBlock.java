@@ -13,27 +13,32 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public abstract class RodBlock extends DirectionalBlock {
-  private static final Map<Direction.Axis, VoxelShape> SHAPES = Shapes.rotateAllAxis(Block.cube(4.0D, 4.0D, 16.0D));
-  
-  protected RodBlock(BlockBehaviour.Properties properties) {
-    super(properties);
-  }
-  
-  protected abstract MapCodec<? extends RodBlock> codec();
-  
-  protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-    return SHAPES.get(((Direction)state.getValue(FACING)).getAxis());
-  }
-  
-  protected BlockState rotate(BlockState state, Rotation rotation) {
-    return state.setValue(FACING, rotation.rotate((Direction)state.getValue(FACING)));
-  }
-  
-  protected BlockState mirror(BlockState state, Mirror mirror) {
-    return state.setValue(FACING, mirror.mirror((Direction)state.getValue(FACING)));
-  }
-  
-  protected boolean isPathfindable(BlockState state, PathComputationType type) {
-    return false;
-  }
+   private static final Map<Direction.Axis, VoxelShape> SHAPES = Shapes.rotateAllAxis(Block.cube(4.0, 4.0, 16.0));
+
+   protected RodBlock(final BlockBehaviour.Properties properties) {
+      super(properties);
+   }
+
+   @Override
+   protected abstract MapCodec<? extends RodBlock> codec();
+
+   @Override
+   protected VoxelShape getShape(final BlockState state, final BlockGetter level, final BlockPos pos, final CollisionContext context) {
+      return SHAPES.get(state.getValue(FACING).getAxis());
+   }
+
+   @Override
+   protected BlockState rotate(final BlockState state, final Rotation rotation) {
+      return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+   }
+
+   @Override
+   protected BlockState mirror(final BlockState state, final Mirror mirror) {
+      return state.setValue(FACING, mirror.mirror(state.getValue(FACING)));
+   }
+
+   @Override
+   protected boolean isPathfindable(final BlockState state, final PathComputationType type) {
+      return false;
+   }
 }

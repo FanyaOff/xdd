@@ -11,146 +11,169 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.Tag;
 
 public class ValueInputContextHelper {
-  private final HolderLookup.Provider lookup;
-  
-  private final DynamicOps<Tag> ops;
-  
-  private final ValueInput.ValueInputList emptyChildList = new ValueInput.ValueInputList(this) {
+   private final HolderLookup.Provider lookup;
+   private final DynamicOps<Tag> ops;
+   private final ValueInput.ValueInputList emptyChildList = new ValueInput.ValueInputList() {
+      @Override
       public boolean isEmpty() {
-        return true;
+         return true;
       }
-      
+
+      @Override
       public Stream<ValueInput> stream() {
-        return Stream.empty();
+         return Stream.empty();
       }
-      
+
+      @Override
       public Iterator<ValueInput> iterator() {
-        return Collections.emptyIterator();
+         return Collections.emptyIterator();
       }
-    };
-  
-  private final ValueInput.TypedInputList<Object> emptyTypedList = new ValueInput.TypedInputList<>(this) {
+   };
+   private final ValueInput.TypedInputList<Object> emptyTypedList = new ValueInput.TypedInputList<Object>() {
+      @Override
       public boolean isEmpty() {
-        return true;
+         return true;
       }
-      
+
+      @Override
       public Stream<Object> stream() {
-        return Stream.empty();
+         return Stream.empty();
       }
-      
+
+      @Override
       public Iterator<Object> iterator() {
-        return Collections.emptyIterator();
+         return Collections.emptyIterator();
       }
-    };
-  
-  private final ValueInput empty = new ValueInput() {
-      public <T> Optional<T> read(String name, Codec<T> codec) {
-        return Optional.empty();
+   };
+   private final ValueInput empty = new ValueInput() {
+      @Override
+      public <T> Optional<T> read(final String name, final Codec<T> codec) {
+         return Optional.empty();
       }
-      
-      public <T> Optional<T> read(MapCodec<T> codec) {
-        return Optional.empty();
+
+      @Override
+      public <T> Optional<T> read(final MapCodec<T> codec) {
+         return Optional.empty();
       }
-      
-      public Optional<ValueInput> child(String name) {
-        return Optional.empty();
+
+      @Override
+      public Optional<ValueInput> child(final String name) {
+         return Optional.empty();
       }
-      
-      public ValueInput childOrEmpty(String name) {
-        return this;
+
+      @Override
+      public ValueInput childOrEmpty(final String name) {
+         return this;
       }
-      
-      public Optional<ValueInput.ValueInputList> childrenList(String name) {
-        return Optional.empty();
+
+      @Override
+      public Optional<ValueInput.ValueInputList> childrenList(final String name) {
+         return Optional.empty();
       }
-      
-      public ValueInput.ValueInputList childrenListOrEmpty(String name) {
-        return ValueInputContextHelper.this.emptyChildList;
+
+      @Override
+      public ValueInput.ValueInputList childrenListOrEmpty(final String name) {
+         return ValueInputContextHelper.this.emptyChildList;
       }
-      
-      public <T> Optional<ValueInput.TypedInputList<T>> list(String name, Codec<T> codec) {
-        return Optional.empty();
+
+      @Override
+      public <T> Optional<ValueInput.TypedInputList<T>> list(final String name, final Codec<T> codec) {
+         return Optional.empty();
       }
-      
-      public <T> ValueInput.TypedInputList<T> listOrEmpty(String name, Codec<T> codec) {
-        return ValueInputContextHelper.this.emptyTypedList();
+
+      @Override
+      public <T> ValueInput.TypedInputList<T> listOrEmpty(final String name, final Codec<T> codec) {
+         return ValueInputContextHelper.this.emptyTypedList();
       }
-      
-      public boolean getBooleanOr(String name, boolean defaultValue) {
-        return defaultValue;
+
+      @Override
+      public boolean getBooleanOr(final String name, final boolean defaultValue) {
+         return defaultValue;
       }
-      
-      public byte getByteOr(String name, byte defaultValue) {
-        return defaultValue;
+
+      @Override
+      public byte getByteOr(final String name, final byte defaultValue) {
+         return defaultValue;
       }
-      
-      public int getShortOr(String name, short defaultValue) {
-        return defaultValue;
+
+      @Override
+      public int getShortOr(final String name, final short defaultValue) {
+         return defaultValue;
       }
-      
-      public Optional<Integer> getInt(String name) {
-        return Optional.empty();
+
+      @Override
+      public Optional<Integer> getInt(final String name) {
+         return Optional.empty();
       }
-      
-      public int getIntOr(String name, int defaultValue) {
-        return defaultValue;
+
+      @Override
+      public int getIntOr(final String name, final int defaultValue) {
+         return defaultValue;
       }
-      
-      public long getLongOr(String name, long defaultValue) {
-        return defaultValue;
+
+      @Override
+      public long getLongOr(final String name, final long defaultValue) {
+         return defaultValue;
       }
-      
-      public Optional<Long> getLong(String name) {
-        return Optional.empty();
+
+      @Override
+      public Optional<Long> getLong(final String name) {
+         return Optional.empty();
       }
-      
-      public float getFloatOr(String name, float defaultValue) {
-        return defaultValue;
+
+      @Override
+      public float getFloatOr(final String name, final float defaultValue) {
+         return defaultValue;
       }
-      
-      public double getDoubleOr(String name, double defaultValue) {
-        return defaultValue;
+
+      @Override
+      public double getDoubleOr(final String name, final double defaultValue) {
+         return defaultValue;
       }
-      
-      public Optional<String> getString(String name) {
-        return Optional.empty();
+
+      @Override
+      public Optional<String> getString(final String name) {
+         return Optional.empty();
       }
-      
-      public String getStringOr(String name, String defaultValue) {
-        return defaultValue;
+
+      @Override
+      public String getStringOr(final String name, final String defaultValue) {
+         return defaultValue;
       }
-      
+
+      @Override
       public HolderLookup.Provider lookup() {
-        return ValueInputContextHelper.this.lookup;
+         return ValueInputContextHelper.this.lookup;
       }
-      
-      public Optional<int[]> getIntArray(String name) {
-        return Optional.empty();
+
+      @Override
+      public Optional<int[]> getIntArray(final String name) {
+         return Optional.empty();
       }
-    };
-  
-  public ValueInputContextHelper(HolderLookup.Provider lookup, DynamicOps<Tag> ops) {
-    this.lookup = lookup;
-    this.ops = lookup.createSerializationContext(ops);
-  }
-  
-  public DynamicOps<Tag> ops() {
-    return this.ops;
-  }
-  
-  public HolderLookup.Provider lookup() {
-    return this.lookup;
-  }
-  
-  public ValueInput empty() {
-    return this.empty;
-  }
-  
-  public ValueInput.ValueInputList emptyList() {
-    return this.emptyChildList;
-  }
-  
-  public <T> ValueInput.TypedInputList<T> emptyTypedList() {
-    return (ValueInput.TypedInputList<T>)this.emptyTypedList;
-  }
+   };
+
+   public ValueInputContextHelper(final HolderLookup.Provider lookup, final DynamicOps<Tag> ops) {
+      this.lookup = lookup;
+      this.ops = lookup.createSerializationContext(ops);
+   }
+
+   public DynamicOps<Tag> ops() {
+      return this.ops;
+   }
+
+   public HolderLookup.Provider lookup() {
+      return this.lookup;
+   }
+
+   public ValueInput empty() {
+      return this.empty;
+   }
+
+   public ValueInput.ValueInputList emptyList() {
+      return this.emptyChildList;
+   }
+
+   public <T> ValueInput.TypedInputList<T> emptyTypedList() {
+      return (ValueInput.TypedInputList<T>)this.emptyTypedList;
+   }
 }

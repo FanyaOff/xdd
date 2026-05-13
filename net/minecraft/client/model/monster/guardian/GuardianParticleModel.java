@@ -6,7 +6,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.util.Unit;
 
 public class GuardianParticleModel extends Model<Unit> {
-  public GuardianParticleModel(ModelPart root) {
-    super(root, RenderTypes::entityCutout);
-  }
+   public GuardianParticleModel(final ModelPart root) {
+      super(root, RenderTypes::entityCutout);
+   }
 }

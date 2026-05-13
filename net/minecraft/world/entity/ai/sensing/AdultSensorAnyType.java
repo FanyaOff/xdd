@@ -7,8 +7,9 @@ import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.NearestVisibleLivingEntities;
 
 public class AdultSensorAnyType extends AdultSensor {
-  protected void setNearestVisibleAdult(LivingEntity body, NearestVisibleLivingEntities visibleLivingEntities) {
-    Optional<LivingEntity> adult = visibleLivingEntities.findClosest(entity -> (entity.is(EntityTypeTags.FOLLOWABLE_FRIENDLY_MOBS) && !entity.isBaby()));
-    body.getBrain().setMemory(MemoryModuleType.NEAREST_VISIBLE_ADULT, adult);
-  }
+   @Override
+   protected void setNearestVisibleAdult(final LivingEntity body, final NearestVisibleLivingEntities visibleLivingEntities) {
+      Optional<LivingEntity> adult = visibleLivingEntities.findClosest(entity -> entity.is(EntityTypeTags.FOLLOWABLE_FRIENDLY_MOBS) && !entity.isBaby());
+      body.getBrain().setMemory(MemoryModuleType.NEAREST_VISIBLE_ADULT, adult);
+   }
 }

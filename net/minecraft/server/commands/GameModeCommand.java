@@ -4,7 +4,6 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.Collection;
 import java.util.Collections;
 import net.minecraft.commands.CommandSourceStack;
@@ -19,49 +18,61 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.gamerules.GameRules;
 
 public class GameModeCommand {
-  public static final PermissionCheck PERMISSION_CHECK = new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER);
-  
-  public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-    dispatcher.register(
-        (LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.literal("gamemode")
-        .requires(Commands.hasPermission(PERMISSION_CHECK)))
-        .then((
-          (RequiredArgumentBuilder)Commands.argument("gamemode", GameModeArgument.gameMode())
-          .executes(c -> setMode(c, Collections.singleton(((CommandSourceStack)c.getSource()).getPlayerOrException()), GameModeArgument.getGameMode(c, "gamemode"))))
-          .then(
-            Commands.argument("target", EntityArgument.players())
-            .executes(c -> setMode(c, EntityArgument.getPlayers(c, "target"), GameModeArgument.getGameMode(c, "gamemode"))))));
-  }
-  
-  private static void logGamemodeChange(CommandSourceStack source, ServerPlayer target, GameType newType) {
-    Component mode = Component.translatable("gameMode." + newType.getName());
-    if (source.getEntity() == target) {
-      source.sendSuccess(() -> Component.translatable("commands.gamemode.success.self", new Object[] { mode }), true);
-    } else {
-      if (source.getLevel().getGameRules().get(GameRules.SEND_COMMAND_FEEDBACK))
-        target.sendSystemMessage(Component.translatable("gameMode.changed", new Object[] { mode })); 
-      source.sendSuccess(() -> Component.translatable("commands.gamemode.success.other", new Object[] { target.getDisplayName(), mode }), true);
-    } 
-  }
-  
-  private static int setMode(CommandContext<CommandSourceStack> context, Collection<ServerPlayer> players, GameType type) {
-    int count = 0;
-    for (ServerPlayer player : players) {
-      if (setGameMode((CommandSourceStack)context.getSource(), player, type))
-        count++; 
-    } 
-    return count;
-  }
-  
-  public static void setGameMode(ServerPlayer player, GameType type) {
-    setGameMode(player.createCommandSourceStack(), player, type);
-  }
-  
-  private static boolean setGameMode(CommandSourceStack source, ServerPlayer player, GameType type) {
-    if (player.setGameMode(type)) {
-      logGamemodeChange(source, player, type);
-      return true;
-    } 
-    return false;
-  }
+   public static final PermissionCheck PERMISSION_CHECK = new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER);
+
+   public static void register(final CommandDispatcher<CommandSourceStack> dispatcher) {
+      dispatcher.register(
+         (LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.literal("gamemode").requires(Commands.hasPermission(PERMISSION_CHECK)))
+            .then(
+               ((RequiredArgumentBuilder)Commands.argument("gamemode", GameModeArgument.gameMode())
+                     .executes(
+                        c -> setMode(
+                           c, Collections.singleton(((CommandSourceStack)c.getSource()).getPlayerOrException()), GameModeArgument.getGameMode(c, "gamemode")
+                        )
+                     ))
+                  .then(
+                     Commands.argument("target", EntityArgument.players())
+                        .executes(c -> setMode(c, EntityArgument.getPlayers(c, "target"), GameModeArgument.getGameMode(c, "gamemode")))
+                  )
+            )
+      );
+   }
+
+   private static void logGamemodeChange(final CommandSourceStack source, final ServerPlayer target, final GameType newType) {
+      Component mode = Component.translatable("gameMode." + newType.getName());
+      if (source.getEntity() == target) {
+         source.sendSuccess(() -> Component.translatable("commands.gamemode.success.self", mode), true);
+      } else {
+         if (source.getLevel().getGameRules().get(GameRules.SEND_COMMAND_FEEDBACK)) {
+            target.sendSystemMessage(Component.translatable("gameMode.changed", mode));
+         }
+
+         source.sendSuccess(() -> Component.translatable("commands.gamemode.success.other", target.getDisplayName(), mode), true);
+      }
+   }
+
+   private static int setMode(final CommandContext<CommandSourceStack> context, final Collection<ServerPlayer> players, final GameType type) {
+      int count = 0;
+
+      for (ServerPlayer player : players) {
+         if (setGameMode((CommandSourceStack)context.getSource(), player, type)) {
+            count++;
+         }
+      }
+
+      return count;
+   }
+
+   public static void setGameMode(final ServerPlayer player, final GameType type) {
+      setGameMode(player.createCommandSourceStack(), player, type);
+   }
+
+   private static boolean setGameMode(final CommandSourceStack source, final ServerPlayer player, final GameType type) {
+      if (player.setGameMode(type)) {
+         logGamemodeChange(source, player, type);
+         return true;
+      } else {
+         return false;
+      }
+   }
 }

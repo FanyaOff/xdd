@@ -26,7 +26,6 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.commands.FillBiomeCommand;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
@@ -70,7 +69,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.Property;
-import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -78,1024 +76,1110 @@ import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 public class GameTestHelper {
-  private final GameTestInfo testInfo;
-  
-  private boolean finalCheckAdded;
-  
-  public GameTestHelper(GameTestInfo testInfo) {
-    this.testInfo = testInfo;
-  }
-  
-  public GameTestAssertException assertionException(Component description) {
-    return new GameTestAssertException(description, this.testInfo.getTick());
-  }
-  
-  public GameTestAssertException assertionException(String descriptionId, Object... arguments) {
-    return assertionException(Component.translatableEscape(descriptionId, arguments));
-  }
-  
-  public GameTestAssertPosException assertionException(BlockPos pos, Component description) {
-    return new GameTestAssertPosException(description, absolutePos(pos), pos, this.testInfo.getTick());
-  }
-  
-  public GameTestAssertPosException assertionException(BlockPos pos, String descriptionId, Object... arguments) {
-    return assertionException(pos, Component.translatableEscape(descriptionId, arguments));
-  }
-  
-  public ServerLevel getLevel() {
-    return this.testInfo.getLevel();
-  }
-  
-  public BlockState getBlockState(BlockPos pos) {
-    return getLevel().getBlockState(absolutePos(pos));
-  }
-  
-  public <T extends BlockEntity> T getBlockEntity(BlockPos pos, Class<T> type) {
-    BlockEntity blockEntity = getLevel().getBlockEntity(absolutePos(pos));
-    if (blockEntity == null)
-      throw assertionException(pos, "test.error.missing_block_entity", new Object[0]); 
-    if (type.isInstance(blockEntity))
-      return type.cast(blockEntity); 
-    throw assertionException(pos, "test.error.wrong_block_entity", new Object[] { blockEntity.typeHolder().getRegisteredName() });
-  }
-  
-  public void killAllEntities() {
-    killAllEntitiesOfClass(Entity.class);
-  }
-  
-  public void killAllEntitiesOfClass(Class<? extends Entity> baseClass) {
-    AABB bounds = getBounds();
-    List<? extends Entity> entities = getLevel().getEntitiesOfClass(baseClass, bounds.inflate(1.0D), mob -> !(mob instanceof Player));
-    entities.forEach(entity -> entity.kill(getLevel()));
-  }
-  
-  public ItemEntity spawnItem(Item item, Vec3 pos) {
-    ServerLevel level = getLevel();
-    Vec3 absoluteVec = absoluteVec(pos);
-    ItemEntity itemEntity = new ItemEntity(level, absoluteVec.x, absoluteVec.y, absoluteVec.z, new ItemStack(item, 1));
-    itemEntity.setDeltaMovement(0.0D, 0.0D, 0.0D);
-    level.addFreshEntity(itemEntity);
-    return itemEntity;
-  }
-  
-  public ItemEntity spawnItem(Item item, float x, float y, float z) {
-    return spawnItem(item, new Vec3((double)x, (double)y, (double)z));
-  }
-  
-  public ItemEntity spawnItem(Item item, BlockPos pos) {
-    return spawnItem(item, (float)pos.getX(), (float)pos.getY(), (float)pos.getZ());
-  }
-  
-  public void despawnItem(BlockPos pos, double distance) {
-    BlockPos absolutePos = absolutePos(pos);
-    List<ItemEntity> despawnItem = getLevel().getEntities(EntityTypes.ITEM, new AABB(absolutePos).inflate(distance), Entity::isAlive);
-    for (ItemEntity entity : despawnItem)
-      entity.remove(Entity.RemovalReason.KILLED); 
-  }
-  
-  public <E extends Entity> E spawn(EntityType<E> entityType, BlockPos pos) {
-    return spawn(entityType, Vec3.atBottomCenterOf(pos));
-  }
-  
-  public <E extends Entity> List<E> spawn(EntityType<E> entityType, BlockPos pos, int amount) {
-    return spawn(entityType, Vec3.atBottomCenterOf(pos), amount);
-  }
-  
-  public <E extends Entity> List<E> spawn(EntityType<E> entityType, Vec3 pos, int amount) {
-    return spawnEntity(entityType, pos).spawn(amount);
-  }
-  
-  public <E extends Entity> E spawn(EntityType<E> entityType, Vec3 pos) {
-    return spawn(entityType, pos, null);
-  }
-  
-  public <E extends Mob> E spawn(EntityType<E> entityType, double x, double y, double z, EntitySpawnReason entitySpawnReason) {
-    return (E)spawn(entityType, new Vec3(x, y, z), entitySpawnReason);
-  }
-  
-  public <E extends Entity> E spawn(EntityType<E> entityType, BlockPos pos, EntitySpawnReason spawnReason) {
-    return spawnEntity(entityType, pos).spawnReason(spawnReason).spawn();
-  }
-  
-  public <E extends Entity> E spawn(EntityType<E> entityType, Vec3 pos, EntitySpawnReason spawnReason) {
-    return spawnEntity(entityType, pos).spawnReason(spawnReason).spawn();
-  }
-  
-  public <E extends Entity> GameTestEntityBuilder<E> spawnEntity(EntityType<E> entityType, Vec3 position) {
-    return new GameTestEntityBuilder<>(this, entityType, position);
-  }
-  
-  public <E extends Entity> GameTestEntityBuilder<E> spawnEntity(EntityType<E> entityType, BlockPos position) {
-    return spawnEntity(entityType, Vec3.atBottomCenterOf(position));
-  }
-  
-  public <E extends Entity> GameTestEntityBuilder<E> spawnEntity(EntityType<E> entityType, int x, int y, int z) {
-    return spawnEntity(entityType, new BlockPos(x, y, z));
-  }
-  
-  public <E extends Entity> GameTestEntityBuilder<E> spawnEntity(EntityType<E> entityType, float x, float y, float z) {
-    return spawnEntity(entityType, new Vec3((double)x, (double)y, (double)z));
-  }
-  
-  public <E extends Mob> GameTestMobBuilder<E> spawnMob(EntityType<E> entityType, Vec3 position) {
-    return new GameTestMobBuilder<>(this, entityType, position);
-  }
-  
-  public <E extends Mob> GameTestMobBuilder<E> spawnMob(EntityType<E> entityType, BlockPos position) {
-    return spawnMob(entityType, Vec3.atBottomCenterOf(position));
-  }
-  
-  public <E extends Mob> GameTestMobBuilder<E> spawnMob(EntityType<E> entityType, int x, int y, int z) {
-    return spawnMob(entityType, new BlockPos(x, y, z));
-  }
-  
-  public <E extends Mob> GameTestMobBuilder<E> spawnMob(EntityType<E> entityType, float x, float y, float z) {
-    return spawnMob(entityType, new Vec3((double)x, (double)y, (double)z));
-  }
-  
-  public void hurt(Entity entity, DamageSource source, float damage) {
-    entity.hurtServer(getLevel(), source, damage);
-  }
-  
-  public void kill(Entity entity) {
-    entity.kill(getLevel());
-  }
-  
-  public void discard(Entity entity) {
-    entity.discard();
-  }
-  
-  public <E extends Entity> E findOneEntity(EntityType<E> entityType) {
-    return findClosestEntity(entityType, 0, 0, 0, Integer.MAX_VALUE);
-  }
-  
-  public <E extends Entity> E findClosestEntity(EntityType<E> entityType, int x, int y, int z, double distance) {
-    List<E> entities = findEntities(entityType, x, y, z, distance);
-    if (entities.isEmpty())
-      throw assertionException("test.error.expected_entity_around", new Object[] { entityType.getDescription(), x, y, z }); 
-    if (entities.size() > 1)
-      throw assertionException("test.error.too_many_entities", new Object[] { entityType.toShortString(), x, y, z, entities.size() }); 
-    Vec3 center = absoluteVec(new Vec3((double)x, (double)y, (double)z));
-    entities.sort((e1, e2) -> {
-          double d1 = e1.position().distanceTo(center);
-          double d2 = e2.position().distanceTo(center);
-          return Double.compare(d1, d2);
-        });
-    return entities.get(0);
-  }
-  
-  public <E extends Entity> List<E> findEntities(EntityType<E> entityType, int x, int y, int z, double distance) {
-    return findEntities(entityType, Vec3.atBottomCenterOf(new BlockPos(x, y, z)), distance);
-  }
-  
-  public <E extends Entity> List<E> findEntities(EntityType<E> entityType, Vec3 pos, double distance) {
-    ServerLevel level = getLevel();
-    Vec3 absoluteVec = absoluteVec(pos);
-    AABB structureBounds = this.testInfo.getStructureBounds();
-    AABB containedBounds = new AABB(absoluteVec.add(-distance, -distance, -distance), absoluteVec.add(distance, distance, distance));
-    return level.getEntities(entityType, structureBounds, e -> (e.getBoundingBox().intersects(containedBounds) && e.isAlive()));
-  }
-  
-  public <E extends Entity> E spawn(EntityType<E> entityType, int x, int y, int z) {
-    return spawn(entityType, new BlockPos(x, y, z));
-  }
-  
-  public <E extends Entity> E spawn(EntityType<E> entityType, float x, float y, float z) {
-    return spawn(entityType, new Vec3((double)x, (double)y, (double)z));
-  }
-  
-  public <E extends Mob> E spawnWithNoFreeWill(EntityType<E> entityType, BlockPos pos) {
-    return spawnMob(entityType, pos).withNoFreeWill().spawn();
-  }
-  
-  public <E extends Mob> E spawnWithNoFreeWill(EntityType<E> entityType, int x, int y, int z) {
-    return spawnWithNoFreeWill(entityType, new BlockPos(x, y, z));
-  }
-  
-  public <E extends Mob> E spawnWithNoFreeWill(EntityType<E> entityType, Vec3 pos) {
-    E entity = (E)spawn(entityType, pos);
-    entity.removeFreeWill();
-    return entity;
-  }
-  
-  public <E extends Mob> E spawnWithNoFreeWill(EntityType<E> entityType, float x, float y, float z) {
-    return spawnWithNoFreeWill(entityType, new Vec3((double)x, (double)y, (double)z));
-  }
-  
-  public void moveTo(Mob mob, float x, float y, float z) {
-    moveTo(mob, new Vec3((double)x, (double)y, (double)z));
-  }
-  
-  public void moveTo(Mob mob, BlockPos pos) {
-    moveTo(mob, Vec3.atBottomCenterOf(pos));
-  }
-  
-  public void moveTo(Mob mob, Vec3 pos) {
-    Vec3 absoluteVec = absoluteVec(pos);
-    mob.snapTo(absoluteVec.x, absoluteVec.y, absoluteVec.z, mob.getYRot(), mob.getXRot());
-  }
-  
-  public GameTestSequence walkTo(Mob mob, BlockPos targetPos, float speedModifier) {
-    return startSequence().thenExecuteAfter(2, () -> {
-          Path path = mob.getNavigation().createPath(absolutePos(targetPos), 0);
-          mob.getNavigation().moveTo(path, (double)speedModifier);
-        });
-  }
-  
-  public void pressButton(int x, int y, int z) {
-    pressButton(new BlockPos(x, y, z));
-  }
-  
-  public void pressButton(BlockPos buttonPos) {
-    assertBlockTag(BlockTags.BUTTONS, buttonPos);
-    BlockPos absolutePos = absolutePos(buttonPos);
-    BlockState blockState = getLevel().getBlockState(absolutePos);
-    ButtonBlock buttonBlock = (ButtonBlock)blockState.getBlock();
-    buttonBlock.press(blockState, getLevel(), absolutePos, null);
-  }
-  
-  public void useBlock(BlockPos relativePos) {
-    useBlock(relativePos, makeMockPlayer(GameType.CREATIVE));
-  }
-  
-  public void useBlock(BlockPos relativePos, Player player) {
-    BlockPos absolutePos = absolutePos(relativePos);
-    useBlock(relativePos, player, new BlockHitResult(Vec3.atCenterOf(absolutePos), Direction.NORTH, absolutePos, true));
-  }
-  
-  public void useBlock(BlockPos relativePos, Player player, BlockHitResult hitResult) {
-    BlockPos absolutePos = absolutePos(relativePos);
-    BlockState blockState = getLevel().getBlockState(absolutePos);
-    InteractionHand hand = InteractionHand.MAIN_HAND;
-    InteractionResult itemInteractionResult = blockState.useItemOn(player.getItemInHand(hand), getLevel(), player, hand, hitResult);
-    if (itemInteractionResult.consumesAction())
-      return; 
-    if (itemInteractionResult instanceof InteractionResult.TryEmptyHandInteraction && blockState.useWithoutItem(getLevel(), player, hitResult).consumesAction())
-      return; 
-    UseOnContext context = new UseOnContext(player, hand, hitResult);
-    player.getItemInHand(hand).useOn(context);
-  }
-  
-  public LivingEntity makeAboutToDrown(LivingEntity entity) {
-    entity.setAirSupply(0);
-    entity.setHealth(0.25F);
-    return entity;
-  }
-  
-  public LivingEntity withLowHealth(LivingEntity entity) {
-    entity.setHealth(0.25F);
-    return entity;
-  }
-  
-  public Player makeMockPlayer(final GameType gameType) {
-    return new Player(this, getLevel(), new GameProfile(UUID.randomUUID(), "test-mock-player")) {
-        public GameType gameMode() {
-          return gameType;
-        }
-        
-        public boolean isClientAuthoritative() {
-          return false;
-        }
+   private final GameTestInfo testInfo;
+   private boolean finalCheckAdded;
+
+   public GameTestHelper(final GameTestInfo testInfo) {
+      this.testInfo = testInfo;
+   }
+
+   public GameTestAssertException assertionException(final Component description) {
+      return new GameTestAssertException(description, this.testInfo.getTick());
+   }
+
+   public GameTestAssertException assertionException(final String descriptionId, final Object... arguments) {
+      return this.assertionException(Component.translatableEscape(descriptionId, arguments));
+   }
+
+   public GameTestAssertPosException assertionException(final BlockPos pos, final Component description) {
+      return new GameTestAssertPosException(description, this.absolutePos(pos), pos, this.testInfo.getTick());
+   }
+
+   public GameTestAssertPosException assertionException(final BlockPos pos, final String descriptionId, final Object... arguments) {
+      return this.assertionException(pos, Component.translatableEscape(descriptionId, arguments));
+   }
+
+   public ServerLevel getLevel() {
+      return this.testInfo.getLevel();
+   }
+
+   public BlockState getBlockState(final BlockPos pos) {
+      return this.getLevel().getBlockState(this.absolutePos(pos));
+   }
+
+   public <T extends BlockEntity> T getBlockEntity(final BlockPos pos, final Class<T> type) {
+      BlockEntity blockEntity = this.getLevel().getBlockEntity(this.absolutePos(pos));
+      if (blockEntity == null) {
+         throw this.assertionException(pos, "test.error.missing_block_entity");
+      } else if (type.isInstance(blockEntity)) {
+         return type.cast(blockEntity);
+      } else {
+         throw this.assertionException(pos, "test.error.wrong_block_entity", blockEntity.typeHolder().getRegisteredName());
+      }
+   }
+
+   public void killAllEntities() {
+      this.killAllEntitiesOfClass(Entity.class);
+   }
+
+   public void killAllEntitiesOfClass(final Class<? extends Entity> baseClass) {
+      AABB bounds = this.getBounds();
+      List<? extends Entity> entities = this.getLevel().getEntitiesOfClass(baseClass, bounds.inflate(1.0), mob -> !(mob instanceof Player));
+      entities.forEach(entity -> entity.kill(this.getLevel()));
+   }
+
+   public ItemEntity spawnItem(final Item item, final Vec3 pos) {
+      ServerLevel level = this.getLevel();
+      Vec3 absoluteVec = this.absoluteVec(pos);
+      ItemEntity itemEntity = new ItemEntity(level, absoluteVec.x, absoluteVec.y, absoluteVec.z, new ItemStack(item, 1));
+      itemEntity.setDeltaMovement(0.0, 0.0, 0.0);
+      level.addFreshEntity(itemEntity);
+      return itemEntity;
+   }
+
+   public ItemEntity spawnItem(final Item item, final float x, final float y, final float z) {
+      return this.spawnItem(item, new Vec3(x, y, z));
+   }
+
+   public ItemEntity spawnItem(final Item item, final BlockPos pos) {
+      return this.spawnItem(item, pos.getX(), pos.getY(), pos.getZ());
+   }
+
+   public void despawnItem(final BlockPos pos, final double distance) {
+      BlockPos absolutePos = this.absolutePos(pos);
+
+      for (ItemEntity entity : this.getLevel().getEntities(EntityTypes.ITEM, new AABB(absolutePos).inflate(distance), Entity::isAlive)) {
+         entity.remove(Entity.RemovalReason.KILLED);
+      }
+   }
+
+   public <E extends Entity> E spawn(final EntityType<E> entityType, final BlockPos pos) {
+      return this.spawn(entityType, Vec3.atBottomCenterOf(pos));
+   }
+
+   public <E extends Entity> List<E> spawn(final EntityType<E> entityType, final BlockPos pos, final int amount) {
+      return this.spawn(entityType, Vec3.atBottomCenterOf(pos), amount);
+   }
+
+   public <E extends Entity> List<E> spawn(final EntityType<E> entityType, final Vec3 pos, final int amount) {
+      return this.spawnEntity(entityType, pos).spawn(amount);
+   }
+
+   public <E extends Entity> E spawn(final EntityType<E> entityType, final Vec3 pos) {
+      return this.spawn(entityType, pos, null);
+   }
+
+   public <E extends Mob> E spawn(final EntityType<E> entityType, final double x, final double y, final double z, final EntitySpawnReason entitySpawnReason) {
+      return this.spawn(entityType, new Vec3(x, y, z), entitySpawnReason);
+   }
+
+   public <E extends Entity> E spawn(final EntityType<E> entityType, final BlockPos pos, final @Nullable EntitySpawnReason spawnReason) {
+      return this.spawnEntity(entityType, pos).spawnReason(spawnReason).spawn();
+   }
+
+   public <E extends Entity> E spawn(final EntityType<E> entityType, final Vec3 pos, final @Nullable EntitySpawnReason spawnReason) {
+      return this.spawnEntity(entityType, pos).spawnReason(spawnReason).spawn();
+   }
+
+   public <E extends Entity> GameTestEntityBuilder<E> spawnEntity(final EntityType<E> entityType, final Vec3 position) {
+      return new GameTestEntityBuilder<>(this, entityType, position);
+   }
+
+   public <E extends Entity> GameTestEntityBuilder<E> spawnEntity(final EntityType<E> entityType, final BlockPos position) {
+      return this.spawnEntity(entityType, Vec3.atBottomCenterOf(position));
+   }
+
+   public <E extends Entity> GameTestEntityBuilder<E> spawnEntity(final EntityType<E> entityType, final int x, final int y, final int z) {
+      return this.spawnEntity(entityType, new BlockPos(x, y, z));
+   }
+
+   public <E extends Entity> GameTestEntityBuilder<E> spawnEntity(final EntityType<E> entityType, final float x, final float y, final float z) {
+      return this.spawnEntity(entityType, new Vec3(x, y, z));
+   }
+
+   public <E extends Mob> GameTestMobBuilder<E> spawnMob(final EntityType<E> entityType, final Vec3 position) {
+      return new GameTestMobBuilder<>(this, entityType, position);
+   }
+
+   public <E extends Mob> GameTestMobBuilder<E> spawnMob(final EntityType<E> entityType, final BlockPos position) {
+      return this.spawnMob(entityType, Vec3.atBottomCenterOf(position));
+   }
+
+   public <E extends Mob> GameTestMobBuilder<E> spawnMob(final EntityType<E> entityType, final int x, final int y, final int z) {
+      return this.spawnMob(entityType, new BlockPos(x, y, z));
+   }
+
+   public <E extends Mob> GameTestMobBuilder<E> spawnMob(final EntityType<E> entityType, final float x, final float y, final float z) {
+      return this.spawnMob(entityType, new Vec3(x, y, z));
+   }
+
+   public void hurt(final Entity entity, final DamageSource source, final float damage) {
+      entity.hurtServer(this.getLevel(), source, damage);
+   }
+
+   public void kill(final Entity entity) {
+      entity.kill(this.getLevel());
+   }
+
+   public void discard(final Entity entity) {
+      entity.discard();
+   }
+
+   public <E extends Entity> E findOneEntity(final EntityType<E> entityType) {
+      return this.findClosestEntity(entityType, 0, 0, 0, 2.147483647E9);
+   }
+
+   public <E extends Entity> E findClosestEntity(final EntityType<E> entityType, final int x, final int y, final int z, final double distance) {
+      List<E> entities = this.findEntities(entityType, x, y, z, distance);
+      if (entities.isEmpty()) {
+         throw this.assertionException("test.error.expected_entity_around", entityType.getDescription(), x, y, z);
+      }
+
+      if (entities.size() > 1) {
+         throw this.assertionException("test.error.too_many_entities", entityType.toShortString(), x, y, z, entities.size());
+      }
+
+      Vec3 center = this.absoluteVec(new Vec3(x, y, z));
+      entities.sort((e1, e2) -> {
+         double d1 = e1.position().distanceTo(center);
+         double d2 = e2.position().distanceTo(center);
+         return Double.compare(d1, d2);
+      });
+      return entities.get(0);
+   }
+
+   public <E extends Entity> List<E> findEntities(final EntityType<E> entityType, final int x, final int y, final int z, final double distance) {
+      return this.findEntities(entityType, Vec3.atBottomCenterOf(new BlockPos(x, y, z)), distance);
+   }
+
+   public <E extends Entity> List<E> findEntities(final EntityType<E> entityType, final Vec3 pos, final double distance) {
+      ServerLevel level = this.getLevel();
+      Vec3 absoluteVec = this.absoluteVec(pos);
+      AABB structureBounds = this.testInfo.getStructureBounds();
+      AABB containedBounds = new AABB(absoluteVec.add(-distance, -distance, -distance), absoluteVec.add(distance, distance, distance));
+      return level.getEntities(entityType, structureBounds, e -> e.getBoundingBox().intersects(containedBounds) && e.isAlive());
+   }
+
+   public <E extends Entity> E spawn(final EntityType<E> entityType, final int x, final int y, final int z) {
+      return this.spawn(entityType, new BlockPos(x, y, z));
+   }
+
+   public <E extends Entity> E spawn(final EntityType<E> entityType, final float x, final float y, final float z) {
+      return this.spawn(entityType, new Vec3(x, y, z));
+   }
+
+   public <E extends Mob> E spawnWithNoFreeWill(final EntityType<E> entityType, final BlockPos pos) {
+      return this.spawnMob(entityType, pos).withNoFreeWill().spawn();
+   }
+
+   public <E extends Mob> E spawnWithNoFreeWill(final EntityType<E> entityType, final int x, final int y, final int z) {
+      return this.spawnWithNoFreeWill(entityType, new BlockPos(x, y, z));
+   }
+
+   public <E extends Mob> E spawnWithNoFreeWill(final EntityType<E> entityType, final Vec3 pos) {
+      E entity = (E)this.spawn(entityType, pos);
+      entity.removeFreeWill();
+      return entity;
+   }
+
+   public <E extends Mob> E spawnWithNoFreeWill(final EntityType<E> entityType, final float x, final float y, final float z) {
+      return this.spawnWithNoFreeWill(entityType, new Vec3(x, y, z));
+   }
+
+   public void moveTo(final Mob mob, final float x, final float y, final float z) {
+      this.moveTo(mob, new Vec3(x, y, z));
+   }
+
+   public void moveTo(final Mob mob, final BlockPos pos) {
+      this.moveTo(mob, Vec3.atBottomCenterOf(pos));
+   }
+
+   public void moveTo(final Mob mob, final Vec3 pos) {
+      Vec3 absoluteVec = this.absoluteVec(pos);
+      mob.snapTo(absoluteVec.x, absoluteVec.y, absoluteVec.z, mob.getYRot(), mob.getXRot());
+   }
+
+   public GameTestSequence walkTo(final Mob mob, final BlockPos targetPos, final float speedModifier) {
+      return this.startSequence().thenExecuteAfter(2, () -> {
+         Path path = mob.getNavigation().createPath(this.absolutePos(targetPos), 0);
+         mob.getNavigation().moveTo(path, speedModifier);
+      });
+   }
+
+   public void pressButton(final int x, final int y, final int z) {
+      this.pressButton(new BlockPos(x, y, z));
+   }
+
+   public void pressButton(final BlockPos buttonPos) {
+      this.assertBlockTag(BlockTags.BUTTONS, buttonPos);
+      BlockPos absolutePos = this.absolutePos(buttonPos);
+      BlockState blockState = this.getLevel().getBlockState(absolutePos);
+      ButtonBlock buttonBlock = (ButtonBlock)blockState.getBlock();
+      buttonBlock.press(blockState, this.getLevel(), absolutePos, null);
+   }
+
+   public void useBlock(final BlockPos relativePos) {
+      this.useBlock(relativePos, this.makeMockPlayer(GameType.CREATIVE));
+   }
+
+   public void useBlock(final BlockPos relativePos, final Player player) {
+      BlockPos absolutePos = this.absolutePos(relativePos);
+      this.useBlock(relativePos, player, new BlockHitResult(Vec3.atCenterOf(absolutePos), Direction.NORTH, absolutePos, true));
+   }
+
+   public void useBlock(final BlockPos relativePos, final Player player, final BlockHitResult hitResult) {
+      BlockPos absolutePos = this.absolutePos(relativePos);
+      BlockState blockState = this.getLevel().getBlockState(absolutePos);
+      InteractionHand hand = InteractionHand.MAIN_HAND;
+      InteractionResult itemInteractionResult = blockState.useItemOn(player.getItemInHand(hand), this.getLevel(), player, hand, hitResult);
+      if (!itemInteractionResult.consumesAction()) {
+         if (!(itemInteractionResult instanceof InteractionResult.TryEmptyHandInteraction)
+            || !blockState.useWithoutItem(this.getLevel(), player, hitResult).consumesAction()) {
+            UseOnContext context = new UseOnContext(player, hand, hitResult);
+            player.getItemInHand(hand).useOn(context);
+         }
+      }
+   }
+
+   public LivingEntity makeAboutToDrown(final LivingEntity entity) {
+      entity.setAirSupply(0);
+      entity.setHealth(0.25F);
+      return entity;
+   }
+
+   public LivingEntity withLowHealth(final LivingEntity entity) {
+      entity.setHealth(0.25F);
+      return entity;
+   }
+
+   public Player makeMockPlayer(final GameType gameType) {
+      return new Player(this.getLevel(), new GameProfile(UUID.randomUUID(), "test-mock-player")) {
+         @Override
+         public GameType gameMode() {
+            return gameType;
+         }
+
+         @Override
+         public boolean isClientAuthoritative() {
+            return false;
+         }
       };
-  }
-  
-  public Player makeMockServerPlayer(final GameType gameType) {
-    ServerPlayer serverPlayer = new ServerPlayer(this, getLevel().getServer(), getLevel(), new GameProfile(UUID.randomUUID(), "test-mock-player"), ClientInformation.createDefault()) {
-        public GameType gameMode() {
-          return gameType;
-        }
-        
-        public boolean isClientAuthoritative() {
-          return false;
-        }
+   }
+
+   public Player makeMockServerPlayer(final GameType gameType) {
+      var player = new ServerPlayer(
+         this.getLevel().getServer(), this.getLevel(), new GameProfile(UUID.randomUUID(), "test-mock-player"), ClientInformation.createDefault()
+      ) {
+         @Override
+         public GameType gameMode() {
+            return gameType;
+         }
+
+         @Override
+         public boolean isClientAuthoritative() {
+            return false;
+         }
       };
-    gameType.updatePlayerAbilities(serverPlayer.getAbilities());
-    return serverPlayer;
-  }
-  
-  @Deprecated(forRemoval = true)
-  public ServerPlayer makeMockServerPlayerInLevel() {
-    CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "test-mock-player"), false);
-    ServerPlayer player = new ServerPlayer(this, getLevel().getServer(), getLevel(), cookie.gameProfile(), cookie.clientInformation()) {
-        public GameType gameMode() {
-          return GameType.CREATIVE;
-        }
+      gameType.updatePlayerAbilities(player.getAbilities());
+      return player;
+   }
+
+   @Deprecated(forRemoval = true)
+   public ServerPlayer makeMockServerPlayerInLevel() {
+      CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "test-mock-player"), false);
+      ServerPlayer player = new ServerPlayer(this.getLevel().getServer(), this.getLevel(), cookie.gameProfile(), cookie.clientInformation()) {
+         @Override
+         public GameType gameMode() {
+            return GameType.CREATIVE;
+         }
       };
-    Connection connection = new Connection(PacketFlow.SERVERBOUND);
-    EmbeddedChannel channel = new EmbeddedChannel(new ChannelHandler[] { (ChannelHandler)connection });
-    getLevel().getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
-    return player;
-  }
-  
-  public void pullLever(int x, int y, int z) {
-    pullLever(new BlockPos(x, y, z));
-  }
-  
-  public void pullLever(BlockPos leverPos) {
-    assertBlockPresent(Blocks.LEVER, leverPos);
-    BlockPos absolutePos = absolutePos(leverPos);
-    BlockState blockState = getLevel().getBlockState(absolutePos);
-    LeverBlock leverBlock = (LeverBlock)blockState.getBlock();
-    leverBlock.pull(blockState, getLevel(), absolutePos, null);
-  }
-  
-  private class TestBlockPlaceContext extends BlockPlaceContext {
-    private final Direction placeDirection;
-    
-    public TestBlockPlaceContext(GameTestHelper this$0, Level level, InteractionHand hand, ItemStack itemStackInHand, BlockHitResult hitResult, Direction placeDirection) {
-      super(level, null, hand, itemStackInHand, hitResult);
-      this.placeDirection = placeDirection;
-    }
-    
-    public Direction getNearestLookingDirection() {
-      return this.placeDirection;
-    }
-    
-    public Direction[] getNearestLookingDirections() {
-      Direction[] directions = Direction.values();
-      Arrays.sort(directions, Comparator.comparingDouble(d -> d.getUnitVec3().distanceTo(this.placeDirection.getUnitVec3())));
-      return directions;
-    }
-  }
-  
-  public void placeBlock(BlockPos relativePos, Block block, Direction relativePlaceDirection) {
-    BlockPos pos = absolutePos(relativePos);
-    Direction placeDirection = getAbsoluteDirection(relativePlaceDirection);
-    Item item = block.asItem();
-    if (item instanceof BlockItem) {
-      BlockItem blockItem = (BlockItem)item;
-      BlockHitResult hitResult = new BlockHitResult(Vec3.atCenterOf(pos), Direction.DOWN, pos, true);
-      BlockPlaceContext context = new TestBlockPlaceContext(this, getLevel(), InteractionHand.MAIN_HAND, item.getDefaultInstance(), hitResult, placeDirection);
-      blockItem.place(context);
-    } else {
-      fail(Component.translatable("test.error.not_a_block_item"));
-    } 
-  }
-  
-  public void placeBlock(int x, int y, int z, Block block, Direction placeDirection) {
-    placeBlock(new BlockPos(x, y, z), block, placeDirection);
-  }
-  
-  public void pulseRedstone(BlockPos pos, long duration) {
-    setBlock(pos, Blocks.REDSTONE_BLOCK);
-    runAfterDelay(duration, () -> setBlock(pos, Blocks.AIR));
-  }
-  
-  public void destroyBlock(BlockPos pos) {
-    getLevel().destroyBlock(absolutePos(pos), false, null);
-  }
-  
-  public void setBlock(int x, int y, int z, Block block) {
-    setBlock(new BlockPos(x, y, z), block);
-  }
-  
-  public void setBlock(int x, int y, int z, BlockState state) {
-    setBlock(new BlockPos(x, y, z), state);
-  }
-  
-  public void setBlock(BlockPos blockPos, Block block) {
-    setBlock(blockPos, block.defaultBlockState());
-  }
-  
-  public void setBlock(BlockPos blockPos, BlockState state) {
-    getLevel().setBlock(absolutePos(blockPos), state, 3);
-  }
-  
-  public void setBlock(BlockPos blockPos, Block block, Direction direction) {
-    setBlock(blockPos, block.defaultBlockState(), direction);
-  }
-  
-  public void setBlock(BlockPos blockPos, BlockState blockState, Direction direction) {
-    BlockState state = blockState;
-    if (blockState.hasProperty(HorizontalDirectionalBlock.FACING))
-      state = blockState.setValue(HorizontalDirectionalBlock.FACING, direction); 
-    if (blockState.hasProperty(BlockStateProperties.FACING))
-      state = blockState.setValue(BlockStateProperties.FACING, direction); 
-    getLevel().setBlock(absolutePos(blockPos), state, 3);
-  }
-  
-  public void assertBlockPresent(Block blockType, int x, int y, int z) {
-    assertBlockPresent(blockType, new BlockPos(x, y, z));
-  }
-  
-  public void assertBlockPresent(Block blockType, BlockPos pos) {
-    BlockState state = getBlockState(pos);
-    assertBlock(pos, block -> state.is(blockType), block -> Component.translatable("test.error.expected_block", new Object[] { blockType.getName(), block.getName() }));
-  }
-  
-  public void assertBlockPresent(Block blockType) {
-    AABB aabb = getRelativeBounds().contract(1.0D, 1.0D, 1.0D);
-    boolean foundBlock = BlockPos.MutableBlockPos.betweenClosedStream(aabb).anyMatch(blockPos -> getBlockState(blockPos).is(blockType));
-    if (!foundBlock)
-      throw assertionException(Component.translatable("test.error.expected_block_present", new Object[] { blockType.getName() })); 
-  }
-  
-  public void assertBlockNotPresent(Block blockType, int x, int y, int z) {
-    assertBlockNotPresent(blockType, new BlockPos(x, y, z));
-  }
-  
-  public void assertBlockNotPresent(Block blockType, BlockPos pos) {
-    assertBlock(pos, block -> !getBlockState(pos).is(blockType), block -> Component.translatable("test.error.unexpected_block", new Object[] { blockType.getName() }));
-  }
-  
-  public void assertBlockTag(TagKey<Block> tag, BlockPos pos) {
-    assertBlockState(pos, state -> state.is(tag), state -> Component.translatable("test.error.expected_block_tag", new Object[] { Component.translationArg(tag.location()), state.getBlock().getName() }));
-  }
-  
-  public void succeedWhenBlockPresent(Block block, int x, int y, int z) {
-    succeedWhenBlockPresent(block, new BlockPos(x, y, z));
-  }
-  
-  public void succeedWhenBlockPresent(Block block, BlockPos pos) {
-    succeedWhen(() -> 
-        assertBlockPresent(block, pos));
-  }
-  
-  public void assertBlock(BlockPos pos, Predicate<Block> predicate, Function<Block, Component> errorMessage) {
-    assertBlockState(pos, blockState -> predicate.test(blockState.getBlock()), state -> errorMessage.apply(state.getBlock()));
-  }
-  
-  public <T extends Comparable<T>> void assertBlockProperty(BlockPos pos, Property<T> property, T value) {
-    BlockState blockState = getBlockState(pos);
-    boolean hasProperty = blockState.hasProperty(property);
-    if (!hasProperty)
-      throw assertionException(pos, "test.error.block_property_missing", new Object[] { property.getName(), value }); 
-    if (!blockState.getValue(property).equals(value))
-      throw assertionException(pos, "test.error.block_property_mismatch", new Object[] { property.getName(), value, blockState.getValue(property) }); 
-  }
-  
-  public <T extends Comparable<T>> void assertBlockProperty(BlockPos pos, Property<T> property, Predicate<T> predicate, Component errorMessage) {
-    assertBlockState(pos, blockState -> {
-          if (!blockState.hasProperty(property))
-            return false; 
-          T value = blockState.getValue(property);
-          return predicate.test(value);
-        }, state -> errorMessage);
-  }
-  
-  public void assertBlockState(BlockPos pos, BlockState expected) {
-    BlockState blockState = getBlockState(pos);
-    if (!blockState.equals(expected))
-      throw assertionException(pos, "test.error.state_not_equal", new Object[] { expected, blockState }); 
-  }
-  
-  public void assertBlockState(BlockPos pos, Predicate<BlockState> predicate, Function<BlockState, Component> errorMessage) {
-    BlockState blockState = getBlockState(pos);
-    if (!predicate.test(blockState))
-      throw assertionException(pos, (Component)errorMessage.apply(blockState)); 
-  }
-  
-  public <T extends BlockEntity> void assertBlockEntityData(BlockPos pos, Class<T> type, Predicate<T> predicate, Supplier<Component> errorMessage) {
-    T blockEntity = getBlockEntity(pos, type);
-    if (!predicate.test(blockEntity))
-      throw assertionException(pos, (Component)errorMessage.get()); 
-  }
-  
-  public void assertRedstoneSignal(BlockPos pos, Direction direction, IntPredicate levelPredicate, Supplier<Component> errorMessage) {
-    BlockPos blockPos = absolutePos(pos);
-    ServerLevel level = getLevel();
-    BlockState blockState = level.getBlockState(blockPos);
-    int signal = blockState.getSignal(level, blockPos, direction);
-    if (!levelPredicate.test(signal))
-      throw assertionException(pos, (Component)errorMessage.get()); 
-  }
-  
-  public void assertEntityPresent(EntityType<?> entityType) {
-    if (!getLevel().hasEntities((EntityTypeTest)entityType, getBounds(), Entity::isAlive))
-      throw assertionException("test.error.expected_entity_in_test", new Object[] { entityType.getDescription() }); 
-  }
-  
-  public void assertEntityPresent(EntityType<?> entityType, int x, int y, int z) {
-    assertEntityPresent(entityType, new BlockPos(x, y, z));
-  }
-  
-  public void assertEntityPresent(EntityType<?> entityType, BlockPos pos) {
-    BlockPos absolutePos = absolutePos(pos);
-    if (!getLevel().hasEntities((EntityTypeTest)entityType, new AABB(absolutePos), Entity::isAlive))
-      throw assertionException(pos, "test.error.expected_entity", new Object[] { entityType.getDescription() }); 
-  }
-  
-  public void assertEntityPresent(EntityType<?> entityType, AABB relativeAABB) {
-    AABB absoluteAABB = absoluteAABB(relativeAABB);
-    if (!getLevel().hasEntities((EntityTypeTest)entityType, absoluteAABB, Entity::isAlive))
-      throw assertionException(BlockPos.containing(relativeAABB.getCenter()), "test.error.expected_entity", new Object[] { entityType.getDescription() }); 
-  }
-  
-  public void assertEntityPresent(EntityType<?> entityType, AABB relativeAABB, Component message) {
-    AABB absoluteAABB = absoluteAABB(relativeAABB);
-    if (!getLevel().hasEntities((EntityTypeTest)entityType, absoluteAABB, Entity::isAlive))
-      throw assertionException(BlockPos.containing(relativeAABB.getCenter()), message); 
-  }
-  
-  public void assertEntitiesPresent(EntityType<?> entityType, int expectedEntities) {
-    List<? extends Entity> entities = getLevel().getEntities((EntityTypeTest)entityType, getBounds(), Entity::isAlive);
-    if (entities.size() != expectedEntities)
-      throw assertionException("test.error.expected_entity_count", new Object[] { expectedEntities, entityType.getDescription(), entities.size() }); 
-  }
-  
-  public void assertEntitiesPresent(EntityType<?> entityType, BlockPos pos, int numOfExpectedEntities, double distance) {
-    BlockPos absolutePos = absolutePos(pos);
-    List<? extends Entity> entities = getEntities((EntityType)entityType, pos, distance);
-    if (entities.size() != numOfExpectedEntities)
-      throw assertionException(pos, "test.error.expected_entity_count", new Object[] { numOfExpectedEntities, entityType.getDescription(), entities.size() }); 
-  }
-  
-  public void assertEntityPresent(EntityType<?> entityType, BlockPos pos, double distance) {
-    List<? extends Entity> entities = getEntities((EntityType)entityType, pos, distance);
-    if (entities.isEmpty()) {
-      BlockPos absolutePos = absolutePos(pos);
-      throw assertionException(pos, "test.error.expected_entity", new Object[] { entityType.getDescription() });
-    } 
-  }
-  
-  public <T extends Entity> List<T> getEntities(EntityType<T> entityType, BlockPos pos, double distance) {
-    BlockPos absolutePos = absolutePos(pos);
-    return getLevel().getEntities(entityType, new AABB(absolutePos).inflate(distance), Entity::isAlive);
-  }
-  
-  public <T extends Entity> List<T> getEntities(EntityType<T> entityType) {
-    return getLevel().getEntities(entityType, getBounds(), Entity::isAlive);
-  }
-  
-  public void assertEntityInstancePresent(Entity entity, int x, int y, int z) {
-    assertEntityInstancePresent(entity, new BlockPos(x, y, z));
-  }
-  
-  public void assertEntityInstancePresent(Entity entity, BlockPos pos) {
-    assertEntityInstancePresent(entity, pos, 0.0D);
-  }
-  
-  public void assertEntityInstancePresent(Entity entity, BlockPos pos, double inflate) {
-    BlockPos absolutePos = absolutePos(pos);
-    List<? extends Entity> entities = getLevel().getEntities((EntityTypeTest)entity.getType(), new AABB(absolutePos).inflate(inflate), Entity::isAlive);
-    entities.stream().filter(it -> (it == entity)).findFirst().orElseThrow(() -> assertionException(pos, "test.error.expected_entity", new Object[] { entity.getType().getDescription() }));
-  }
-  
-  public void assertItemEntityCountIs(Item itemType, BlockPos pos, double distance, int count) {
-    BlockPos absolutePos = absolutePos(pos);
-    List<ItemEntity> entities = getLevel().getEntities(EntityTypes.ITEM, new AABB(absolutePos).inflate(distance), Entity::isAlive);
-    int num = 0;
-    for (ItemEntity entity : entities) {
-      ItemStack itemStack = entity.getItem();
-      if (itemStack.is(itemType))
-        num += itemStack.getCount(); 
-    } 
-    if (num != count)
-      throw assertionException(pos, "test.error.expected_items_count", new Object[] { count, getItemName(itemType), num }); 
-  }
-  
-  public void assertItemEntityPresent(Item itemType, BlockPos pos, double distance) {
-    BlockPos absolutePos = absolutePos(pos);
-    Predicate<ItemEntity> isSameItem = entity -> (entity.isAlive() && entity.getItem().is(itemType));
-    if (!getLevel().hasEntities(EntityTypes.ITEM, new AABB(absolutePos).inflate(distance), isSameItem))
-      throw assertionException(pos, "test.error.expected_item", new Object[] { getItemName(itemType) }); 
-  }
-  
-  public void assertItemEntityNotPresent(Item itemType, BlockPos pos, double distance) {
-    BlockPos absolutePos = absolutePos(pos);
-    Predicate<ItemEntity> isSameItem = entity -> (entity.isAlive() && entity.getItem().is(itemType));
-    if (getLevel().hasEntities(EntityTypes.ITEM, new AABB(absolutePos).inflate(distance), isSameItem))
-      throw assertionException(pos, "test.error.unexpected_item", new Object[] { getItemName(itemType) }); 
-  }
-  
-  public void assertItemEntityPresent(Item itemType) {
-    Predicate<ItemEntity> isSameItem = entity -> (entity.isAlive() && entity.getItem().is(itemType));
-    if (!getLevel().hasEntities(EntityTypes.ITEM, getBounds(), isSameItem))
-      throw assertionException("test.error.expected_item", new Object[] { getItemName(itemType) }); 
-  }
-  
-  public void assertItemEntityNotPresent(Item itemType) {
-    Predicate<ItemEntity> isSameItem = entity -> (entity.isAlive() && entity.getItem().is(itemType));
-    if (getLevel().hasEntities(EntityTypes.ITEM, getBounds(), isSameItem))
-      throw assertionException("test.error.unexpected_item", new Object[] { getItemName(itemType) }); 
-  }
-  
-  public void assertEntityNotPresent(EntityType<?> entityType) {
-    List<? extends Entity> entities = getLevel().getEntities((EntityTypeTest)entityType, getBounds(), Entity::isAlive);
-    if (!entities.isEmpty())
-      throw assertionException(((Entity)entities.getFirst()).blockPosition(), "test.error.unexpected_entity", new Object[] { entityType.getDescription() }); 
-  }
-  
-  public void assertEntityNotPresent(EntityType<?> entityType, int x, int y, int z) {
-    assertEntityNotPresent(entityType, new BlockPos(x, y, z));
-  }
-  
-  public void assertEntityNotPresent(EntityType<?> entityType, BlockPos pos) {
-    BlockPos absolutePos = absolutePos(pos);
-    if (getLevel().hasEntities((EntityTypeTest)entityType, new AABB(absolutePos), Entity::isAlive))
-      throw assertionException(pos, "test.error.unexpected_entity", new Object[] { entityType.getDescription() }); 
-  }
-  
-  public void assertEntityNotPresent(EntityType<?> entityType, AABB relativeAABB) {
-    AABB absoluteAABB = absoluteAABB(relativeAABB);
-    List<? extends Entity> entities = getLevel().getEntities((EntityTypeTest)entityType, absoluteAABB, Entity::isAlive);
-    if (!entities.isEmpty())
-      throw assertionException(((Entity)entities.getFirst()).blockPosition(), "test.error.unexpected_entity", new Object[] { entityType.getDescription() }); 
-  }
-  
-  public void assertEntityTouching(EntityType<?> entityType, double x, double y, double z) {
-    Vec3 vec = new Vec3(x, y, z);
-    Vec3 absoluteVec = absoluteVec(vec);
-    Predicate<? super Entity> predicate = e -> e.getBoundingBox().intersects(absoluteVec, absoluteVec);
-    if (!getLevel().hasEntities((EntityTypeTest)entityType, getBounds(), predicate))
-      throw assertionException("test.error.expected_entity_touching", new Object[] { entityType.getDescription(), absoluteVec.x(), absoluteVec.y(), absoluteVec.z(), x, y, z }); 
-  }
-  
-  public void assertEntityNotTouching(EntityType<?> entityType, double x, double y, double z) {
-    Vec3 vec = new Vec3(x, y, z);
-    Vec3 absoluteVec = absoluteVec(vec);
-    Predicate<? super Entity> predicate = e -> !e.getBoundingBox().intersects(absoluteVec, absoluteVec);
-    if (!getLevel().hasEntities((EntityTypeTest)entityType, getBounds(), predicate))
-      throw assertionException("test.error.expected_entity_not_touching", new Object[] { entityType.getDescription(), absoluteVec.x(), absoluteVec.y(), absoluteVec.z(), x, y, z }); 
-  }
-  
-  public <E extends Entity, T> void assertEntityData(BlockPos pos, EntityType<E> entityType, Predicate<E> test) {
-    BlockPos absolutePos = absolutePos(pos);
-    List<E> entities = getLevel().getEntities(entityType, new AABB(absolutePos), Entity::isAlive);
-    if (entities.isEmpty())
-      throw assertionException(pos, "test.error.expected_entity", new Object[] { entityType.getDescription() }); 
-    for (E entity : (Iterable<E>)entities) {
-      if (!test.test(entity))
-        throw assertionException(entity.blockPosition(), "test.error.expected_entity_data_predicate", new Object[] { entity.getName() }); 
-    } 
-  }
-  
-  public <E extends Entity, T> void assertEntityData(BlockPos pos, EntityType<E> entityType, Function<? super E, T> dataAccessor, T data) {
-    assertEntityData(new AABB(pos), entityType, dataAccessor, data);
-  }
-  
-  public <E extends Entity, T> void assertEntityData(AABB box, EntityType<E> entityType, Function<? super E, T> dataAccessor, T data) {
-    List<E> entities = getLevel().getEntities(entityType, absoluteAABB(box), Entity::isAlive);
-    if (entities.isEmpty())
-      throw assertionException(BlockPos.containing(box.getBottomCenter()), "test.error.expected_entity", new Object[] { entityType.getDescription() }); 
-    for (E entity : (Iterable<E>)entities) {
-      T actual = dataAccessor.apply(entity);
-      if (!Objects.equals(actual, data))
-        throw assertionException(BlockPos.containing(box.getBottomCenter()), "test.error.expected_entity_data", new Object[] { data, actual }); 
-    } 
-  }
-  
-  public <E extends LivingEntity> void assertEntityIsHolding(BlockPos pos, EntityType<E> entityType, Item item) {
-    BlockPos absolutePos = absolutePos(pos);
-    List<E> entities = getLevel().getEntities(entityType, new AABB(absolutePos), Entity::isAlive);
-    if (entities.isEmpty())
-      throw assertionException(pos, "test.error.expected_entity", new Object[] { entityType.getDescription() }); 
-    for (E entity : (Iterable<E>)entities) {
-      if (entity.isHolding(item))
-        return; 
-    } 
-    throw assertionException(pos, "test.error.expected_entity_holding", new Object[] { getItemName(item) });
-  }
-  
-  public <E extends Entity & InventoryCarrier> void assertEntityInventoryContains(BlockPos pos, EntityType<E> entityType, Item item) {
-    BlockPos absolutePos = absolutePos(pos);
-    List<E> entities = getLevel().getEntities(entityType, new AABB(absolutePos), rec$ -> rec$.isAlive());
-    if (entities.isEmpty())
-      throw assertionException(pos, "test.error.expected_entity", new Object[] { entityType.getDescription() }); 
-    for (Entity entity : (Iterable<Entity>)entities) {
-      if (((InventoryCarrier)entity).getInventory().hasAnyMatching(itemStack -> itemStack.is(item)))
-        return; 
-    } 
-    throw assertionException(pos, "test.error.expected_entity_having", new Object[] { getItemName(item) });
-  }
-  
-  public void assertContainerEmpty(BlockPos pos) {
-    BaseContainerBlockEntity container = getBlockEntity(pos, BaseContainerBlockEntity.class);
-    if (!container.isEmpty())
-      throw assertionException(pos, "test.error.expected_empty_container", new Object[0]); 
-  }
-  
-  public void assertContainerContainsSingle(BlockPos pos, Item item) {
-    BaseContainerBlockEntity container = getBlockEntity(pos, BaseContainerBlockEntity.class);
-    if (container.countItem(item) != 1)
-      throw assertionException(pos, "test.error.expected_container_contents_single", new Object[] { getItemName(item) }); 
-  }
-  
-  public void assertContainerContains(BlockPos pos, Item item) {
-    BaseContainerBlockEntity container = getBlockEntity(pos, BaseContainerBlockEntity.class);
-    if (container.countItem(item) == 0)
-      throw assertionException(pos, "test.error.expected_container_contents", new Object[] { getItemName(item) }); 
-  }
-  
-  public void assertSameBlockStates(BoundingBox sourceBoundingBox, BlockPos targetBoundingBoxCorner) {
-    BlockPos.betweenClosedStream(sourceBoundingBox)
-      .forEach(sourcePos -> {
-          BlockPos targetPos = targetBoundingBoxCorner.offset(sourcePos.getX() - sourceBoundingBox.minX(), sourcePos.getY() - sourceBoundingBox.minY(), sourcePos.getZ() - sourceBoundingBox.minZ());
-          assertSameBlockState(sourcePos, targetPos);
-        });
-  }
-  
-  public void assertSameBlockState(BlockPos sourcePos, BlockPos targetPos) {
-    BlockState sourceState = getBlockState(sourcePos);
-    BlockState targetState = getBlockState(targetPos);
-    if (sourceState != targetState)
-      throw assertionException(sourcePos, "test.error.state_not_equal", new Object[] { targetState, sourceState }); 
-  }
-  
-  public void assertAtTickTimeContainerContains(long time, BlockPos pos, Item item) {
-    runAtTickTime(time, () -> assertContainerContainsSingle(pos, item));
-  }
-  
-  public void assertAtTickTimeContainerEmpty(long time, BlockPos pos) {
-    runAtTickTime(time, () -> assertContainerEmpty(pos));
-  }
-  
-  public <E extends Entity, T> void succeedWhenEntityData(BlockPos pos, EntityType<E> entityType, Function<E, T> dataAccessor, T data) {
-    succeedWhen(() -> assertEntityData(pos, entityType, dataAccessor, data));
-  }
-  
-  public <E extends Entity> void assertEntityProperty(E entity, Predicate<E> test, Component description) {
-    if (!test.test(entity))
-      throw assertionException(entity.blockPosition(), "test.error.entity_property", new Object[] { entity.getName(), description }); 
-  }
-  
-  public <E extends Entity, T> void assertEntityProperty(E entity, Function<E, T> test, T expected, Component description) {
-    T actual = test.apply(entity);
-    if (!actual.equals(expected))
-      throw assertionException(entity.blockPosition(), "test.error.entity_property_details", new Object[] { entity.getName(), description, actual, expected }); 
-  }
-  
-  public void assertLivingEntityHasMobEffect(LivingEntity entity, Holder<MobEffect> mobEffect, int amplifier) {
-    MobEffectInstance mobEffectInstance = entity.getEffect(mobEffect);
-    if (mobEffectInstance == null || mobEffectInstance.getAmplifier() != amplifier)
-      throw assertionException("test.error.expected_entity_effect", new Object[] { entity.getName(), PotionContents.getPotionDescription(mobEffect, amplifier) }); 
-  }
-  
-  public void succeedWhenEntityPresent(EntityType<?> entityType, int x, int y, int z) {
-    succeedWhenEntityPresent(entityType, new BlockPos(x, y, z));
-  }
-  
-  public void succeedWhenEntityPresent(EntityType<?> entityType, BlockPos pos) {
-    succeedWhen(() -> 
-        assertEntityPresent(entityType, pos));
-  }
-  
-  public void succeedWhenEntityNotPresent(EntityType<?> entityType, int x, int y, int z) {
-    succeedWhenEntityNotPresent(entityType, new BlockPos(x, y, z));
-  }
-  
-  public void succeedWhenEntityNotPresent(EntityType<?> entityType, BlockPos pos) {
-    succeedWhen(() -> 
-        assertEntityNotPresent(entityType, pos));
-  }
-  
-  public void succeed() {
-    this.testInfo.succeed();
-  }
-  
-  private void ensureSingleFinalCheck() {
-    if (this.finalCheckAdded)
-      throw new IllegalStateException("This test already has final clause"); 
-    this.finalCheckAdded = true;
-  }
-  
-  public void succeedIf(Runnable asserter) {
-    ensureSingleFinalCheck();
-    this.testInfo.createSequence()
-      .thenWaitUntil(0L, asserter)
-      .thenSucceed();
-  }
-  
-  public void succeedWhen(Runnable asserter) {
-    ensureSingleFinalCheck();
-    this.testInfo.createSequence()
-      .thenWaitUntil(asserter)
-      .thenSucceed();
-  }
-  
-  public void succeedOnTickWhen(int tick, Runnable asserter) {
-    ensureSingleFinalCheck();
-    this.testInfo.createSequence()
-      .thenWaitUntil((long)tick, asserter)
-      .thenSucceed();
-  }
-  
-  public void runAtTickTime(long time, Runnable asserter) {
-    this.testInfo.setRunAtTickTime(time, asserter);
-  }
-  
-  public void runBeforeTestEnd(Runnable asserter) {
-    runAtTickTime((long)(this.testInfo.getTimeoutTicks() - 1), asserter);
-  }
-  
-  public void runAfterDelay(long ticksToDelay, Runnable whatToRun) {
-    runAtTickTime((long)this.testInfo.getTick() + ticksToDelay, whatToRun);
-  }
-  
-  public void setTime(long ticks) {
-    ServerLevel level = getLevel();
-    Holder<WorldClock> clock = level.dimensionType().defaultClock().orElseThrow();
-    level.clockManager().setTotalTicks(clock, ticks);
-  }
-  
-  public void randomTick(BlockPos pos) {
-    BlockPos absolutePos = absolutePos(pos);
-    ServerLevel level = getLevel();
-    level.getBlockState(absolutePos).randomTick(level, absolutePos, level.getRandom());
-  }
-  
-  public void tickBlock(BlockPos pos) {
-    BlockPos absolutePos = absolutePos(pos);
-    ServerLevel level = getLevel();
-    level.getBlockState(absolutePos).tick(level, absolutePos, level.getRandom());
-  }
-  
-  public void tickPrecipitation(BlockPos pos) {
-    BlockPos absolutePos = absolutePos(pos);
-    ServerLevel level = getLevel();
-    level.tickPrecipitation(absolutePos);
-  }
-  
-  public void tickPrecipitation() {
-    AABB aabb = getRelativeBounds();
-    int maxX = (int)Math.floor(aabb.maxX);
-    int maxZ = (int)Math.floor(aabb.maxZ);
-    int maxY = (int)Math.floor(aabb.maxY);
-    for (int x = (int)Math.floor(aabb.minX); x < maxX; x++) {
-      for (int z = (int)Math.floor(aabb.minZ); z < maxZ; z++)
-        tickPrecipitation(new BlockPos(x, maxY, z)); 
-    } 
-  }
-  
-  public int getHeight(Heightmap.Types heightmap, int x, int z) {
-    BlockPos absolutePos = absolutePos(new BlockPos(x, 0, z));
-    return relativePos(getLevel().getHeightmapPos(heightmap, absolutePos)).getY();
-  }
-  
-  public void fail(Component message, BlockPos pos) {
-    throw assertionException(pos, message);
-  }
-  
-  public void fail(Component message, Entity entity) {
-    throw assertionException(entity.blockPosition(), message);
-  }
-  
-  public void fail(Component message) {
-    throw assertionException(message);
-  }
-  
-  public void fail(String message) {
-    throw assertionException(Component.literal(message));
-  }
-  
-  public void failIf(Runnable asserter) {
-    this.testInfo.createSequence()
-      .thenWaitUntil(asserter)
-      .thenFail(() -> assertionException("test.error.fail", new Object[0]));
-  }
-  
-  public void failIfEver(Runnable asserter) {
-    LongStream.range((long)this.testInfo.getTick(), (long)this.testInfo.getTimeoutTicks())
-      .forEach(i -> {
-          Objects.requireNonNull(asserter);
-          this.testInfo.setRunAtTickTime(i, asserter::run);
-        });
-  }
-  
-  public GameTestSequence startSequence() {
-    return this.testInfo.createSequence();
-  }
-  
-  public BlockPos absolutePos(BlockPos relativePos) {
-    BlockPos testPos = this.testInfo.getTestOrigin();
-    BlockPos absolutePosBeforeTransform = testPos.offset(relativePos);
-    return StructureTemplate.transform(absolutePosBeforeTransform, Mirror.NONE, this.testInfo.getRotation(), testPos);
-  }
-  
-  public BlockPos relativePos(BlockPos absolutePos) {
-    BlockPos testPos = this.testInfo.getTestOrigin();
-    Rotation inverseRotation = this.testInfo.getRotation().getRotated(Rotation.CLOCKWISE_180);
-    BlockPos absolutePosBeforeTransform = StructureTemplate.transform(absolutePos, Mirror.NONE, inverseRotation, testPos);
-    return absolutePosBeforeTransform.subtract(testPos);
-  }
-  
-  public AABB absoluteAABB(AABB relativeAABB) {
-    Vec3 min = absoluteVec(relativeAABB.getMinPosition());
-    Vec3 max = absoluteVec(relativeAABB.getMaxPosition());
-    return new AABB(min, max);
-  }
-  
-  public AABB relativeAABB(AABB absoluteAABB) {
-    Vec3 min = relativeVec(absoluteAABB.getMinPosition());
-    Vec3 max = relativeVec(absoluteAABB.getMaxPosition());
-    return new AABB(min, max);
-  }
-  
-  public Vec3 absoluteVec(Vec3 relativeVec) {
-    Vec3 testPosVec = Vec3.atLowerCornerOf(this.testInfo.getTestOrigin());
-    return StructureTemplate.transform(testPosVec.add(relativeVec), Mirror.NONE, this.testInfo.getRotation(), this.testInfo.getTestOrigin());
-  }
-  
-  public Vec3 relativeVec(Vec3 absoluteVec) {
-    Vec3 testPosVec = Vec3.atLowerCornerOf(this.testInfo.getTestOrigin());
-    return StructureTemplate.transform(absoluteVec.subtract(testPosVec), Mirror.NONE, this.testInfo.getRotation(), this.testInfo.getTestOrigin());
-  }
-  
-  public Rotation getTestRotation() {
-    return this.testInfo.getRotation();
-  }
-  
-  public Direction getTestDirection() {
-    return this.testInfo.getRotation().rotate(Direction.SOUTH);
-  }
-  
-  public Direction getAbsoluteDirection(Direction direction) {
-    return getTestRotation().rotate(direction);
-  }
-  
-  public void assertTrue(boolean condition, Component errorMessage) {
-    if (!condition)
-      throw assertionException(errorMessage); 
-  }
-  
-  public void assertTrue(boolean condition, String errorMessage) {
-    assertTrue(condition, Component.literal(errorMessage));
-  }
-  
-  public <N> void assertValueEqual(N value, N expected, String valueName) {
-    assertValueEqual(value, expected, Component.literal(valueName));
-  }
-  
-  public <N> void assertValueEqual(N value, N expected, Component valueName) {
-    if (!value.equals(expected))
-      throw assertionException("test.error.value_not_equal", new Object[] { valueName, expected, value }); 
-  }
-  
-  public <N extends Comparable<N>> void assertValueInBetween(N lowerBound, N value, N upperBound, String valueName) {
-    assertValueInBetween(lowerBound, value, upperBound, Component.literal(valueName));
-  }
-  
-  public <N extends Comparable<N>> void assertValueInBetween(N lowerBound, N value, N upperBound, Component valueName) {
-    if (value.compareTo(lowerBound) < 0 || value.compareTo(upperBound) > 0)
-      throw assertionException("test.error.value_not_in_between", new Object[] { valueName, lowerBound, upperBound, value }); 
-  }
-  
-  public void assertFalse(boolean condition, Component errorMessage) {
-    assertTrue(!condition, errorMessage);
-  }
-  
-  public void assertFalse(boolean condition, String errorMessage) {
-    assertFalse(condition, Component.literal(errorMessage));
-  }
-  
-  public long getTick() {
-    return (long)this.testInfo.getTick();
-  }
-  
-  public AABB getBounds() {
-    return this.testInfo.getStructureBounds();
-  }
-  
-  public AABB getBoundsWithPadding() {
-    return getBounds().inflate((double)this.testInfo.getTest().padding());
-  }
-  
-  public AABB getRelativeBounds() {
-    AABB absolute = this.testInfo.getStructureBounds();
-    Rotation rotation = this.testInfo.getRotation();
-    switch (rotation) {
-      case COUNTERCLOCKWISE_90:
-      case CLOCKWISE_90:
-      
-      default:
-        break;
-    } 
-    return 
-      
-      new AABB(0.0D, 0.0D, 0.0D, absolute.getXsize(), absolute.getYsize(), absolute.getZsize());
-  }
-  
-  public void forEveryBlockInStructure(Consumer<BlockPos> forBlock) {
-    AABB aabb = getRelativeBounds().contract(1.0D, 1.0D, 1.0D);
-    BlockPos.MutableBlockPos.betweenClosedStream(aabb).forEach(forBlock);
-  }
-  
-  public void onEachTick(Runnable action) {
-    LongStream.range((long)this.testInfo.getTick(), (long)this.testInfo.getTimeoutTicks()).forEach(i -> {
-          Objects.requireNonNull(action);
-          this.testInfo.setRunAtTickTime(i, action::run);
-        });
-  }
-  
-  public void placeAt(Player player, ItemStack blockStack, BlockPos pos, Direction face) {
-    BlockPos absolute = absolutePos(pos.relative(face));
-    BlockHitResult hitResult = new BlockHitResult(Vec3.atCenterOf(absolute), face, absolute, false);
-    UseOnContext context = new UseOnContext(player, InteractionHand.MAIN_HAND, hitResult);
-    blockStack.useOn(context);
-  }
-  
-  public void setBiome(ResourceKey<Biome> biome) {
-    AABB bounds = getBoundsWithPadding();
-    BlockPos low = BlockPos.containing(bounds.minX, bounds.minY, bounds.minZ);
-    BlockPos high = BlockPos.containing(bounds.maxX, bounds.maxY, bounds.maxZ);
-    Either<Integer, CommandSyntaxException> result = FillBiomeCommand.fill(getLevel(), low, high, getLevel().registryAccess().<Biome>lookupOrThrow(Registries.BIOME).getOrThrow(biome));
-    if (result.right().isPresent())
-      throw assertionException("test.error.set_biome", new Object[0]); 
-  }
-  
-  private static Component getItemName(Item itemType) {
-    return itemType.components().<Component>getOrDefault(DataComponents.ITEM_NAME, CommonComponents.EMPTY);
-  }
+      Connection connection = new Connection(PacketFlow.SERVERBOUND);
+      new EmbeddedChannel(new ChannelHandler[]{connection});
+      this.getLevel().getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
+      return player;
+   }
+
+   public void pullLever(final int x, final int y, final int z) {
+      this.pullLever(new BlockPos(x, y, z));
+   }
+
+   public void pullLever(final BlockPos leverPos) {
+      this.assertBlockPresent(Blocks.LEVER, leverPos);
+      BlockPos absolutePos = this.absolutePos(leverPos);
+      BlockState blockState = this.getLevel().getBlockState(absolutePos);
+      LeverBlock leverBlock = (LeverBlock)blockState.getBlock();
+      leverBlock.pull(blockState, this.getLevel(), absolutePos, null);
+   }
+
+   public void placeBlock(final BlockPos relativePos, final Block block, final Direction relativePlaceDirection) {
+      BlockPos pos = this.absolutePos(relativePos);
+      Direction placeDirection = this.getAbsoluteDirection(relativePlaceDirection);
+      Item item = block.asItem();
+      if (item instanceof BlockItem blockItem) {
+         BlockHitResult hitResult = new BlockHitResult(Vec3.atCenterOf(pos), Direction.DOWN, pos, true);
+         BlockPlaceContext context = new GameTestHelper.TestBlockPlaceContext(
+            this.getLevel(), InteractionHand.MAIN_HAND, item.getDefaultInstance(), hitResult, placeDirection
+         );
+         blockItem.place(context);
+      } else {
+         this.fail(Component.translatable("test.error.not_a_block_item"));
+      }
+   }
+
+   public void placeBlock(final int x, final int y, final int z, final Block block, final Direction placeDirection) {
+      this.placeBlock(new BlockPos(x, y, z), block, placeDirection);
+   }
+
+   public void pulseRedstone(final BlockPos pos, final long duration) {
+      this.setBlock(pos, Blocks.REDSTONE_BLOCK);
+      this.runAfterDelay(duration, () -> this.setBlock(pos, Blocks.AIR));
+   }
+
+   public void destroyBlock(final BlockPos pos) {
+      this.getLevel().destroyBlock(this.absolutePos(pos), false, null);
+   }
+
+   public void setBlock(final int x, final int y, final int z, final Block block) {
+      this.setBlock(new BlockPos(x, y, z), block);
+   }
+
+   public void setBlock(final int x, final int y, final int z, final BlockState state) {
+      this.setBlock(new BlockPos(x, y, z), state);
+   }
+
+   public void setBlock(final BlockPos blockPos, final Block block) {
+      this.setBlock(blockPos, block.defaultBlockState());
+   }
+
+   public void setBlock(final BlockPos blockPos, final BlockState state) {
+      this.getLevel().setBlock(this.absolutePos(blockPos), state, 3);
+   }
+
+   public void setBlock(final BlockPos blockPos, final Block block, final Direction direction) {
+      this.setBlock(blockPos, block.defaultBlockState(), direction);
+   }
+
+   public void setBlock(final BlockPos blockPos, final BlockState blockState, final Direction direction) {
+      BlockState state = blockState;
+      if (blockState.hasProperty(HorizontalDirectionalBlock.FACING)) {
+         state = blockState.setValue(HorizontalDirectionalBlock.FACING, direction);
+      }
+
+      if (blockState.hasProperty(BlockStateProperties.FACING)) {
+         state = blockState.setValue(BlockStateProperties.FACING, direction);
+      }
+
+      this.getLevel().setBlock(this.absolutePos(blockPos), state, 3);
+   }
+
+   public void assertBlockPresent(final Block blockType, final int x, final int y, final int z) {
+      this.assertBlockPresent(blockType, new BlockPos(x, y, z));
+   }
+
+   public void assertBlockPresent(final Block blockType, final BlockPos pos) {
+      BlockState state = this.getBlockState(pos);
+      this.assertBlock(pos, block -> state.is(blockType), block -> Component.translatable("test.error.expected_block", blockType.getName(), block.getName()));
+   }
+
+   public void assertBlockPresent(final Block blockType) {
+      AABB aabb = this.getRelativeBounds().contract(1.0, 1.0, 1.0);
+      boolean foundBlock = BlockPos.MutableBlockPos.betweenClosedStream(aabb).anyMatch(blockPos -> this.getBlockState(blockPos).is(blockType));
+      if (!foundBlock) {
+         throw this.assertionException(Component.translatable("test.error.expected_block_present", blockType.getName()));
+      }
+   }
+
+   public void assertBlockNotPresent(final Block blockType, final int x, final int y, final int z) {
+      this.assertBlockNotPresent(blockType, new BlockPos(x, y, z));
+   }
+
+   public void assertBlockNotPresent(final Block blockType, final BlockPos pos) {
+      this.assertBlock(
+         pos, block -> !this.getBlockState(pos).is(blockType), block -> Component.translatable("test.error.unexpected_block", blockType.getName())
+      );
+   }
+
+   public void assertBlockTag(final TagKey<Block> tag, final BlockPos pos) {
+      this.assertBlockState(
+         pos,
+         state -> state.is(tag),
+         state -> Component.translatable("test.error.expected_block_tag", Component.translationArg(tag.location()), state.getBlock().getName())
+      );
+   }
+
+   public void succeedWhenBlockPresent(final Block block, final int x, final int y, final int z) {
+      this.succeedWhenBlockPresent(block, new BlockPos(x, y, z));
+   }
+
+   public void succeedWhenBlockPresent(final Block block, final BlockPos pos) {
+      this.succeedWhen(() -> this.assertBlockPresent(block, pos));
+   }
+
+   public void assertBlock(final BlockPos pos, final Predicate<Block> predicate, final Function<Block, Component> errorMessage) {
+      this.assertBlockState(pos, blockState -> predicate.test(blockState.getBlock()), state -> errorMessage.apply(state.getBlock()));
+   }
+
+   public <T extends Comparable<T>> void assertBlockProperty(final BlockPos pos, final Property<T> property, final T value) {
+      BlockState blockState = this.getBlockState(pos);
+      boolean hasProperty = blockState.hasProperty(property);
+      if (!hasProperty) {
+         throw this.assertionException(pos, "test.error.block_property_missing", property.getName(), value);
+      }
+
+      if (!blockState.<T>getValue(property).equals(value)) {
+         throw this.assertionException(pos, "test.error.block_property_mismatch", property.getName(), value, blockState.getValue(property));
+      }
+   }
+
+   public <T extends Comparable<T>> void assertBlockProperty(
+      final BlockPos pos, final Property<T> property, final Predicate<T> predicate, final Component errorMessage
+   ) {
+      this.assertBlockState(pos, blockState -> {
+         if (!blockState.hasProperty(property)) {
+            return false;
+         }
+
+         T value = blockState.getValue(property);
+         return predicate.test(value);
+      }, state -> errorMessage);
+   }
+
+   public void assertBlockState(final BlockPos pos, final BlockState expected) {
+      BlockState blockState = this.getBlockState(pos);
+      if (!blockState.equals(expected)) {
+         throw this.assertionException(pos, "test.error.state_not_equal", expected, blockState);
+      }
+   }
+
+   public void assertBlockState(final BlockPos pos, final Predicate<BlockState> predicate, final Function<BlockState, Component> errorMessage) {
+      BlockState blockState = this.getBlockState(pos);
+      if (!predicate.test(blockState)) {
+         throw this.assertionException(pos, errorMessage.apply(blockState));
+      }
+   }
+
+   public <T extends BlockEntity> void assertBlockEntityData(
+      final BlockPos pos, final Class<T> type, final Predicate<T> predicate, final Supplier<Component> errorMessage
+   ) {
+      T blockEntity = this.getBlockEntity(pos, type);
+      if (!predicate.test(blockEntity)) {
+         throw this.assertionException(pos, errorMessage.get());
+      }
+   }
+
+   public void assertRedstoneSignal(final BlockPos pos, final Direction direction, final IntPredicate levelPredicate, final Supplier<Component> errorMessage) {
+      BlockPos blockPos = this.absolutePos(pos);
+      ServerLevel level = this.getLevel();
+      BlockState blockState = level.getBlockState(blockPos);
+      int signal = blockState.getSignal(level, blockPos, direction);
+      if (!levelPredicate.test(signal)) {
+         throw this.assertionException(pos, errorMessage.get());
+      }
+   }
+
+   public void assertEntityPresent(final EntityType<?> entityType) {
+      if (!this.getLevel().hasEntities(entityType, this.getBounds(), Entity::isAlive)) {
+         throw this.assertionException("test.error.expected_entity_in_test", entityType.getDescription());
+      }
+   }
+
+   public void assertEntityPresent(final EntityType<?> entityType, final int x, final int y, final int z) {
+      this.assertEntityPresent(entityType, new BlockPos(x, y, z));
+   }
+
+   public void assertEntityPresent(final EntityType<?> entityType, final BlockPos pos) {
+      BlockPos absolutePos = this.absolutePos(pos);
+      if (!this.getLevel().hasEntities(entityType, new AABB(absolutePos), Entity::isAlive)) {
+         throw this.assertionException(pos, "test.error.expected_entity", entityType.getDescription());
+      }
+   }
+
+   public void assertEntityPresent(final EntityType<?> entityType, final AABB relativeAABB) {
+      AABB absoluteAABB = this.absoluteAABB(relativeAABB);
+      if (!this.getLevel().hasEntities(entityType, absoluteAABB, Entity::isAlive)) {
+         throw this.assertionException(BlockPos.containing(relativeAABB.getCenter()), "test.error.expected_entity", entityType.getDescription());
+      }
+   }
+
+   public void assertEntityPresent(final EntityType<?> entityType, final AABB relativeAABB, final Component message) {
+      AABB absoluteAABB = this.absoluteAABB(relativeAABB);
+      if (!this.getLevel().hasEntities(entityType, absoluteAABB, Entity::isAlive)) {
+         throw this.assertionException(BlockPos.containing(relativeAABB.getCenter()), message);
+      }
+   }
+
+   public void assertEntitiesPresent(final EntityType<?> entityType, final int expectedEntities) {
+      List<? extends Entity> entities = this.getLevel().getEntities(entityType, this.getBounds(), Entity::isAlive);
+      if (entities.size() != expectedEntities) {
+         throw this.assertionException("test.error.expected_entity_count", expectedEntities, entityType.getDescription(), entities.size());
+      }
+   }
+
+   public void assertEntitiesPresent(final EntityType<?> entityType, final BlockPos pos, final int numOfExpectedEntities, final double distance) {
+      BlockPos absolutePos = this.absolutePos(pos);
+      List<? extends Entity> entities = this.getEntities((EntityType<? extends Entity>)entityType, pos, distance);
+      if (entities.size() != numOfExpectedEntities) {
+         throw this.assertionException(pos, "test.error.expected_entity_count", numOfExpectedEntities, entityType.getDescription(), entities.size());
+      }
+   }
+
+   public void assertEntityPresent(final EntityType<?> entityType, final BlockPos pos, final double distance) {
+      List<? extends Entity> entities = this.getEntities((EntityType<? extends Entity>)entityType, pos, distance);
+      if (entities.isEmpty()) {
+         BlockPos absolutePos = this.absolutePos(pos);
+         throw this.assertionException(pos, "test.error.expected_entity", entityType.getDescription());
+      }
+   }
+
+   public <T extends Entity> List<T> getEntities(final EntityType<T> entityType, final BlockPos pos, final double distance) {
+      BlockPos absolutePos = this.absolutePos(pos);
+      return this.getLevel().getEntities(entityType, new AABB(absolutePos).inflate(distance), Entity::isAlive);
+   }
+
+   public <T extends Entity> List<T> getEntities(final EntityType<T> entityType) {
+      return this.getLevel().getEntities(entityType, this.getBounds(), Entity::isAlive);
+   }
+
+   public void assertEntityInstancePresent(final Entity entity, final int x, final int y, final int z) {
+      this.assertEntityInstancePresent(entity, new BlockPos(x, y, z));
+   }
+
+   public void assertEntityInstancePresent(final Entity entity, final BlockPos pos) {
+      this.assertEntityInstancePresent(entity, pos, 0.0);
+   }
+
+   public void assertEntityInstancePresent(final Entity entity, final BlockPos pos, final double inflate) {
+      BlockPos absolutePos = this.absolutePos(pos);
+      List<? extends Entity> entities = this.getLevel().getEntities(entity.getType(), new AABB(absolutePos).inflate(inflate), Entity::isAlive);
+      entities.stream()
+         .filter(it -> it == entity)
+         .findFirst()
+         .orElseThrow(() -> this.assertionException(pos, "test.error.expected_entity", entity.getType().getDescription()));
+   }
+
+   public void assertItemEntityCountIs(final Item itemType, final BlockPos pos, final double distance, final int count) {
+      BlockPos absolutePos = this.absolutePos(pos);
+      List<ItemEntity> entities = this.getLevel().getEntities(EntityTypes.ITEM, new AABB(absolutePos).inflate(distance), Entity::isAlive);
+      int num = 0;
+
+      for (ItemEntity entity : entities) {
+         ItemStack itemStack = entity.getItem();
+         if (itemStack.is(itemType)) {
+            num += itemStack.getCount();
+         }
+      }
+
+      if (num != count) {
+         throw this.assertionException(pos, "test.error.expected_items_count", count, getItemName(itemType), num);
+      }
+   }
+
+   public void assertItemEntityPresent(final Item itemType, final BlockPos pos, final double distance) {
+      BlockPos absolutePos = this.absolutePos(pos);
+      Predicate<ItemEntity> isSameItem = entity -> entity.isAlive() && entity.getItem().is(itemType);
+      if (!this.getLevel().hasEntities(EntityTypes.ITEM, new AABB(absolutePos).inflate(distance), isSameItem)) {
+         throw this.assertionException(pos, "test.error.expected_item", getItemName(itemType));
+      }
+   }
+
+   public void assertItemEntityNotPresent(final Item itemType, final BlockPos pos, final double distance) {
+      BlockPos absolutePos = this.absolutePos(pos);
+      Predicate<ItemEntity> isSameItem = entity -> entity.isAlive() && entity.getItem().is(itemType);
+      if (this.getLevel().hasEntities(EntityTypes.ITEM, new AABB(absolutePos).inflate(distance), isSameItem)) {
+         throw this.assertionException(pos, "test.error.unexpected_item", getItemName(itemType));
+      }
+   }
+
+   public void assertItemEntityPresent(final Item itemType) {
+      Predicate<ItemEntity> isSameItem = entity -> entity.isAlive() && entity.getItem().is(itemType);
+      if (!this.getLevel().hasEntities(EntityTypes.ITEM, this.getBounds(), isSameItem)) {
+         throw this.assertionException("test.error.expected_item", getItemName(itemType));
+      }
+   }
+
+   public void assertItemEntityNotPresent(final Item itemType) {
+      Predicate<ItemEntity> isSameItem = entity -> entity.isAlive() && entity.getItem().is(itemType);
+      if (this.getLevel().hasEntities(EntityTypes.ITEM, this.getBounds(), isSameItem)) {
+         throw this.assertionException("test.error.unexpected_item", getItemName(itemType));
+      }
+   }
+
+   public void assertEntityNotPresent(final EntityType<?> entityType) {
+      List<? extends Entity> entities = this.getLevel().getEntities(entityType, this.getBounds(), Entity::isAlive);
+      if (!entities.isEmpty()) {
+         throw this.assertionException(entities.getFirst().blockPosition(), "test.error.unexpected_entity", entityType.getDescription());
+      }
+   }
+
+   public void assertEntityNotPresent(final EntityType<?> entityType, final int x, final int y, final int z) {
+      this.assertEntityNotPresent(entityType, new BlockPos(x, y, z));
+   }
+
+   public void assertEntityNotPresent(final EntityType<?> entityType, final BlockPos pos) {
+      BlockPos absolutePos = this.absolutePos(pos);
+      if (this.getLevel().hasEntities(entityType, new AABB(absolutePos), Entity::isAlive)) {
+         throw this.assertionException(pos, "test.error.unexpected_entity", entityType.getDescription());
+      }
+   }
+
+   public void assertEntityNotPresent(final EntityType<?> entityType, final AABB relativeAABB) {
+      AABB absoluteAABB = this.absoluteAABB(relativeAABB);
+      List<? extends Entity> entities = this.getLevel().getEntities(entityType, absoluteAABB, Entity::isAlive);
+      if (!entities.isEmpty()) {
+         throw this.assertionException(entities.getFirst().blockPosition(), "test.error.unexpected_entity", entityType.getDescription());
+      }
+   }
+
+   public void assertEntityTouching(final EntityType<?> entityType, final double x, final double y, final double z) {
+      Vec3 vec = new Vec3(x, y, z);
+      Vec3 absoluteVec = this.absoluteVec(vec);
+      Predicate<? super Entity> predicate = e -> e.getBoundingBox().intersects(absoluteVec, absoluteVec);
+      if (!this.getLevel().hasEntities(entityType, this.getBounds(), predicate)) {
+         throw this.assertionException(
+            "test.error.expected_entity_touching", entityType.getDescription(), absoluteVec.x(), absoluteVec.y(), absoluteVec.z(), x, y, z
+         );
+      }
+   }
+
+   public void assertEntityNotTouching(final EntityType<?> entityType, final double x, final double y, final double z) {
+      Vec3 vec = new Vec3(x, y, z);
+      Vec3 absoluteVec = this.absoluteVec(vec);
+      Predicate<? super Entity> predicate = e -> !e.getBoundingBox().intersects(absoluteVec, absoluteVec);
+      if (!this.getLevel().hasEntities(entityType, this.getBounds(), predicate)) {
+         throw this.assertionException(
+            "test.error.expected_entity_not_touching", entityType.getDescription(), absoluteVec.x(), absoluteVec.y(), absoluteVec.z(), x, y, z
+         );
+      }
+   }
+
+   public <E extends Entity, T> void assertEntityData(final BlockPos pos, final EntityType<E> entityType, final Predicate<E> test) {
+      BlockPos absolutePos = this.absolutePos(pos);
+      List<E> entities = this.getLevel().getEntities(entityType, new AABB(absolutePos), Entity::isAlive);
+      if (entities.isEmpty()) {
+         throw this.assertionException(pos, "test.error.expected_entity", entityType.getDescription());
+      }
+
+      for (E entity : entities) {
+         if (!test.test(entity)) {
+            throw this.assertionException(entity.blockPosition(), "test.error.expected_entity_data_predicate", entity.getName());
+         }
+      }
+   }
+
+   public <E extends Entity, T> void assertEntityData(
+      final BlockPos pos, final EntityType<E> entityType, final Function<? super E, T> dataAccessor, final @Nullable T data
+   ) {
+      this.assertEntityData(new AABB(pos), entityType, dataAccessor, data);
+   }
+
+   public <E extends Entity, T> void assertEntityData(
+      final AABB box, final EntityType<E> entityType, final Function<? super E, T> dataAccessor, final @Nullable T data
+   ) {
+      List<E> entities = this.getLevel().getEntities(entityType, this.absoluteAABB(box), Entity::isAlive);
+      if (entities.isEmpty()) {
+         throw this.assertionException(BlockPos.containing(box.getBottomCenter()), "test.error.expected_entity", entityType.getDescription());
+      }
+
+      for (E entity : entities) {
+         T actual = dataAccessor.apply(entity);
+         if (!Objects.equals(actual, data)) {
+            throw this.assertionException(BlockPos.containing(box.getBottomCenter()), "test.error.expected_entity_data", data, actual);
+         }
+      }
+   }
+
+   public <E extends LivingEntity> void assertEntityIsHolding(final BlockPos pos, final EntityType<E> entityType, final Item item) {
+      BlockPos absolutePos = this.absolutePos(pos);
+      List<E> entities = this.getLevel().getEntities(entityType, new AABB(absolutePos), Entity::isAlive);
+      if (entities.isEmpty()) {
+         throw this.assertionException(pos, "test.error.expected_entity", entityType.getDescription());
+      }
+
+      for (E entity : entities) {
+         if (entity.isHolding(item)) {
+            return;
+         }
+      }
+
+      throw this.assertionException(pos, "test.error.expected_entity_holding", getItemName(item));
+   }
+
+   public <E extends Entity & InventoryCarrier> void assertEntityInventoryContains(final BlockPos pos, final EntityType<E> entityType, final Item item) {
+      BlockPos absolutePos = this.absolutePos(pos);
+      List<E> entities = this.getLevel().getEntities(entityType, new AABB(absolutePos), rec$ -> rec$.isAlive());
+      if (entities.isEmpty()) {
+         throw this.assertionException(pos, "test.error.expected_entity", entityType.getDescription());
+      }
+
+      for (E entity : entities) {
+         if (entity.getInventory().hasAnyMatching(itemStack -> itemStack.is(item))) {
+            return;
+         }
+      }
+
+      throw this.assertionException(pos, "test.error.expected_entity_having", getItemName(item));
+   }
+
+   public void assertContainerEmpty(final BlockPos pos) {
+      BaseContainerBlockEntity container = this.getBlockEntity(pos, BaseContainerBlockEntity.class);
+      if (!container.isEmpty()) {
+         throw this.assertionException(pos, "test.error.expected_empty_container");
+      }
+   }
+
+   public void assertContainerContainsSingle(final BlockPos pos, final Item item) {
+      BaseContainerBlockEntity container = this.getBlockEntity(pos, BaseContainerBlockEntity.class);
+      if (container.countItem(item) != 1) {
+         throw this.assertionException(pos, "test.error.expected_container_contents_single", getItemName(item));
+      }
+   }
+
+   public void assertContainerContains(final BlockPos pos, final Item item) {
+      BaseContainerBlockEntity container = this.getBlockEntity(pos, BaseContainerBlockEntity.class);
+      if (container.countItem(item) == 0) {
+         throw this.assertionException(pos, "test.error.expected_container_contents", getItemName(item));
+      }
+   }
+
+   public void assertSameBlockStates(final BoundingBox sourceBoundingBox, final BlockPos targetBoundingBoxCorner) {
+      BlockPos.betweenClosedStream(sourceBoundingBox)
+         .forEach(
+            sourcePos -> {
+               BlockPos targetPos = targetBoundingBoxCorner.offset(
+                  sourcePos.getX() - sourceBoundingBox.minX(), sourcePos.getY() - sourceBoundingBox.minY(), sourcePos.getZ() - sourceBoundingBox.minZ()
+               );
+               this.assertSameBlockState(sourcePos, targetPos);
+            }
+         );
+   }
+
+   public void assertSameBlockState(final BlockPos sourcePos, final BlockPos targetPos) {
+      BlockState sourceState = this.getBlockState(sourcePos);
+      BlockState targetState = this.getBlockState(targetPos);
+      if (sourceState != targetState) {
+         throw this.assertionException(sourcePos, "test.error.state_not_equal", targetState, sourceState);
+      }
+   }
+
+   public void assertAtTickTimeContainerContains(final long time, final BlockPos pos, final Item item) {
+      this.runAtTickTime(time, () -> this.assertContainerContainsSingle(pos, item));
+   }
+
+   public void assertAtTickTimeContainerEmpty(final long time, final BlockPos pos) {
+      this.runAtTickTime(time, () -> this.assertContainerEmpty(pos));
+   }
+
+   public <E extends Entity, T> void succeedWhenEntityData(final BlockPos pos, final EntityType<E> entityType, final Function<E, T> dataAccessor, final T data) {
+      this.succeedWhen(() -> this.assertEntityData(pos, entityType, dataAccessor, data));
+   }
+
+   public <E extends Entity> void assertEntityProperty(final E entity, final Predicate<E> test, final Component description) {
+      if (!test.test(entity)) {
+         throw this.assertionException(entity.blockPosition(), "test.error.entity_property", entity.getName(), description);
+      }
+   }
+
+   public <E extends Entity, T> void assertEntityProperty(final E entity, final Function<E, T> test, final T expected, final Component description) {
+      T actual = test.apply(entity);
+      if (!actual.equals(expected)) {
+         throw this.assertionException(entity.blockPosition(), "test.error.entity_property_details", entity.getName(), description, actual, expected);
+      }
+   }
+
+   public void assertLivingEntityHasMobEffect(final LivingEntity entity, final Holder<MobEffect> mobEffect, final int amplifier) {
+      MobEffectInstance mobEffectInstance = entity.getEffect(mobEffect);
+      if (mobEffectInstance == null || mobEffectInstance.getAmplifier() != amplifier) {
+         throw this.assertionException("test.error.expected_entity_effect", entity.getName(), PotionContents.getPotionDescription(mobEffect, amplifier));
+      }
+   }
+
+   public void succeedWhenEntityPresent(final EntityType<?> entityType, final int x, final int y, final int z) {
+      this.succeedWhenEntityPresent(entityType, new BlockPos(x, y, z));
+   }
+
+   public void succeedWhenEntityPresent(final EntityType<?> entityType, final BlockPos pos) {
+      this.succeedWhen(() -> this.assertEntityPresent(entityType, pos));
+   }
+
+   public void succeedWhenEntityNotPresent(final EntityType<?> entityType, final int x, final int y, final int z) {
+      this.succeedWhenEntityNotPresent(entityType, new BlockPos(x, y, z));
+   }
+
+   public void succeedWhenEntityNotPresent(final EntityType<?> entityType, final BlockPos pos) {
+      this.succeedWhen(() -> this.assertEntityNotPresent(entityType, pos));
+   }
+
+   public void succeed() {
+      this.testInfo.succeed();
+   }
+
+   private void ensureSingleFinalCheck() {
+      if (this.finalCheckAdded) {
+         throw new IllegalStateException("This test already has final clause");
+      }
+
+      this.finalCheckAdded = true;
+   }
+
+   public void succeedIf(final Runnable asserter) {
+      this.ensureSingleFinalCheck();
+      this.testInfo.createSequence().thenWaitUntil(0L, asserter).thenSucceed();
+   }
+
+   public void succeedWhen(final Runnable asserter) {
+      this.ensureSingleFinalCheck();
+      this.testInfo.createSequence().thenWaitUntil(asserter).thenSucceed();
+   }
+
+   public void succeedOnTickWhen(final int tick, final Runnable asserter) {
+      this.ensureSingleFinalCheck();
+      this.testInfo.createSequence().thenWaitUntil(tick, asserter).thenSucceed();
+   }
+
+   public void runAtTickTime(final long time, final Runnable asserter) {
+      this.testInfo.setRunAtTickTime(time, asserter);
+   }
+
+   public void runBeforeTestEnd(final Runnable asserter) {
+      this.runAtTickTime(this.testInfo.getTimeoutTicks() - 1, asserter);
+   }
+
+   public void runAfterDelay(final long ticksToDelay, final Runnable whatToRun) {
+      this.runAtTickTime(this.testInfo.getTick() + ticksToDelay, whatToRun);
+   }
+
+   public void setTime(final long ticks) {
+      ServerLevel level = this.getLevel();
+      Holder<WorldClock> clock = level.dimensionType().defaultClock().orElseThrow();
+      level.clockManager().setTotalTicks(clock, ticks);
+   }
+
+   public void randomTick(final BlockPos pos) {
+      BlockPos absolutePos = this.absolutePos(pos);
+      ServerLevel level = this.getLevel();
+      level.getBlockState(absolutePos).randomTick(level, absolutePos, level.getRandom());
+   }
+
+   public void tickBlock(final BlockPos pos) {
+      BlockPos absolutePos = this.absolutePos(pos);
+      ServerLevel level = this.getLevel();
+      level.getBlockState(absolutePos).tick(level, absolutePos, level.getRandom());
+   }
+
+   public void tickPrecipitation(final BlockPos pos) {
+      BlockPos absolutePos = this.absolutePos(pos);
+      ServerLevel level = this.getLevel();
+      level.tickPrecipitation(absolutePos);
+   }
+
+   public void tickPrecipitation() {
+      AABB aabb = this.getRelativeBounds();
+      int maxX = (int)Math.floor(aabb.maxX);
+      int maxZ = (int)Math.floor(aabb.maxZ);
+      int maxY = (int)Math.floor(aabb.maxY);
+
+      for (int x = (int)Math.floor(aabb.minX); x < maxX; x++) {
+         for (int z = (int)Math.floor(aabb.minZ); z < maxZ; z++) {
+            this.tickPrecipitation(new BlockPos(x, maxY, z));
+         }
+      }
+   }
+
+   public int getHeight(final Heightmap.Types heightmap, final int x, final int z) {
+      BlockPos absolutePos = this.absolutePos(new BlockPos(x, 0, z));
+      return this.relativePos(this.getLevel().getHeightmapPos(heightmap, absolutePos)).getY();
+   }
+
+   public void fail(final Component message, final BlockPos pos) {
+      throw this.assertionException(pos, message);
+   }
+
+   public void fail(final Component message, final Entity entity) {
+      throw this.assertionException(entity.blockPosition(), message);
+   }
+
+   public void fail(final Component message) {
+      throw this.assertionException(message);
+   }
+
+   public void fail(final String message) {
+      throw this.assertionException(Component.literal(message));
+   }
+
+   public void failIf(final Runnable asserter) {
+      this.testInfo.createSequence().thenWaitUntil(asserter).thenFail(() -> this.assertionException("test.error.fail"));
+   }
+
+   public void failIfEver(final Runnable asserter) {
+      LongStream.range(this.testInfo.getTick(), this.testInfo.getTimeoutTicks()).forEach(i -> this.testInfo.setRunAtTickTime(i, asserter::run));
+   }
+
+   public GameTestSequence startSequence() {
+      return this.testInfo.createSequence();
+   }
+
+   public BlockPos absolutePos(final BlockPos relativePos) {
+      BlockPos testPos = this.testInfo.getTestOrigin();
+      BlockPos absolutePosBeforeTransform = testPos.offset(relativePos);
+      return StructureTemplate.transform(absolutePosBeforeTransform, Mirror.NONE, this.testInfo.getRotation(), testPos);
+   }
+
+   public BlockPos relativePos(final BlockPos absolutePos) {
+      BlockPos testPos = this.testInfo.getTestOrigin();
+      Rotation inverseRotation = this.testInfo.getRotation().getRotated(Rotation.CLOCKWISE_180);
+      BlockPos absolutePosBeforeTransform = StructureTemplate.transform(absolutePos, Mirror.NONE, inverseRotation, testPos);
+      return absolutePosBeforeTransform.subtract(testPos);
+   }
+
+   public AABB absoluteAABB(final AABB relativeAABB) {
+      Vec3 min = this.absoluteVec(relativeAABB.getMinPosition());
+      Vec3 max = this.absoluteVec(relativeAABB.getMaxPosition());
+      return new AABB(min, max);
+   }
+
+   public AABB relativeAABB(final AABB absoluteAABB) {
+      Vec3 min = this.relativeVec(absoluteAABB.getMinPosition());
+      Vec3 max = this.relativeVec(absoluteAABB.getMaxPosition());
+      return new AABB(min, max);
+   }
+
+   public Vec3 absoluteVec(final Vec3 relativeVec) {
+      Vec3 testPosVec = Vec3.atLowerCornerOf(this.testInfo.getTestOrigin());
+      return StructureTemplate.transform(testPosVec.add(relativeVec), Mirror.NONE, this.testInfo.getRotation(), this.testInfo.getTestOrigin());
+   }
+
+   public Vec3 relativeVec(final Vec3 absoluteVec) {
+      Vec3 testPosVec = Vec3.atLowerCornerOf(this.testInfo.getTestOrigin());
+      return StructureTemplate.transform(absoluteVec.subtract(testPosVec), Mirror.NONE, this.testInfo.getRotation(), this.testInfo.getTestOrigin());
+   }
+
+   public Rotation getTestRotation() {
+      return this.testInfo.getRotation();
+   }
+
+   public Direction getTestDirection() {
+      return this.testInfo.getRotation().rotate(Direction.SOUTH);
+   }
+
+   public Direction getAbsoluteDirection(final Direction direction) {
+      return this.getTestRotation().rotate(direction);
+   }
+
+   public void assertTrue(final boolean condition, final Component errorMessage) {
+      if (!condition) {
+         throw this.assertionException(errorMessage);
+      }
+   }
+
+   public void assertTrue(final boolean condition, final String errorMessage) {
+      this.assertTrue(condition, Component.literal(errorMessage));
+   }
+
+   public <N> void assertValueEqual(final N value, final N expected, final String valueName) {
+      this.assertValueEqual(value, expected, Component.literal(valueName));
+   }
+
+   public <N> void assertValueEqual(final N value, final N expected, final Component valueName) {
+      if (!value.equals(expected)) {
+         throw this.assertionException("test.error.value_not_equal", valueName, expected, value);
+      }
+   }
+
+   public <N extends Comparable<N>> void assertValueInBetween(final N lowerBound, final N value, final N upperBound, final String valueName) {
+      this.assertValueInBetween(lowerBound, value, upperBound, Component.literal(valueName));
+   }
+
+   public <N extends Comparable<N>> void assertValueInBetween(final N lowerBound, final N value, final N upperBound, final Component valueName) {
+      if (value.compareTo(lowerBound) < 0 || value.compareTo(upperBound) > 0) {
+         throw this.assertionException("test.error.value_not_in_between", valueName, lowerBound, upperBound, value);
+      }
+   }
+
+   public void assertFalse(final boolean condition, final Component errorMessage) {
+      this.assertTrue(!condition, errorMessage);
+   }
+
+   public void assertFalse(final boolean condition, final String errorMessage) {
+      this.assertFalse(condition, Component.literal(errorMessage));
+   }
+
+   public long getTick() {
+      return this.testInfo.getTick();
+   }
+
+   public AABB getBounds() {
+      return this.testInfo.getStructureBounds();
+   }
+
+   public AABB getBoundsWithPadding() {
+      return this.getBounds().inflate(this.testInfo.getTest().padding());
+   }
+
+   public AABB getRelativeBounds() {
+      AABB absolute = this.testInfo.getStructureBounds();
+      Rotation rotation = this.testInfo.getRotation();
+
+      return switch (rotation) {
+         case COUNTERCLOCKWISE_90, CLOCKWISE_90 -> new AABB(0.0, 0.0, 0.0, absolute.getZsize(), absolute.getYsize(), absolute.getXsize());
+         default -> new AABB(0.0, 0.0, 0.0, absolute.getXsize(), absolute.getYsize(), absolute.getZsize());
+      };
+   }
+
+   public void forEveryBlockInStructure(final Consumer<BlockPos> forBlock) {
+      AABB aabb = this.getRelativeBounds().contract(1.0, 1.0, 1.0);
+      BlockPos.MutableBlockPos.betweenClosedStream(aabb).forEach(forBlock);
+   }
+
+   public void onEachTick(final Runnable action) {
+      LongStream.range(this.testInfo.getTick(), this.testInfo.getTimeoutTicks()).forEach(i -> this.testInfo.setRunAtTickTime(i, action::run));
+   }
+
+   public void placeAt(final Player player, final ItemStack blockStack, final BlockPos pos, final Direction face) {
+      BlockPos absolute = this.absolutePos(pos.relative(face));
+      BlockHitResult hitResult = new BlockHitResult(Vec3.atCenterOf(absolute), face, absolute, false);
+      UseOnContext context = new UseOnContext(player, InteractionHand.MAIN_HAND, hitResult);
+      blockStack.useOn(context);
+   }
+
+   public void setBiome(final ResourceKey<Biome> biome) {
+      AABB bounds = this.getBoundsWithPadding();
+      BlockPos low = BlockPos.containing(bounds.minX, bounds.minY, bounds.minZ);
+      BlockPos high = BlockPos.containing(bounds.maxX, bounds.maxY, bounds.maxZ);
+      Either<Integer, CommandSyntaxException> result = FillBiomeCommand.fill(
+         this.getLevel(), low, high, this.getLevel().registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(biome)
+      );
+      if (result.right().isPresent()) {
+         throw this.assertionException("test.error.set_biome");
+      }
+   }
+
+   private static Component getItemName(final Item itemType) {
+      return itemType.components().getOrDefault(DataComponents.ITEM_NAME, CommonComponents.EMPTY);
+   }
+
+   private class TestBlockPlaceContext extends BlockPlaceContext {
+      private final Direction placeDirection;
+
+      public TestBlockPlaceContext(
+         final Level level, final InteractionHand hand, final ItemStack itemStackInHand, final BlockHitResult hitResult, final Direction placeDirection
+      ) {
+         super(level, null, hand, itemStackInHand, hitResult);
+         this.placeDirection = placeDirection;
+      }
+
+      @Override
+      public Direction getNearestLookingDirection() {
+         return this.placeDirection;
+      }
+
+      @Override
+      public Direction[] getNearestLookingDirections() {
+         Direction[] directions = Direction.values();
+         Arrays.sort(directions, Comparator.comparingDouble(d -> d.getUnitVec3().distanceTo(this.placeDirection.getUnitVec3())));
+         return directions;
+      }
+   }
 }

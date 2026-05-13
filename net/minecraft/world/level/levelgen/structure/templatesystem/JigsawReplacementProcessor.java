@@ -10,38 +10,52 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
 public class JigsawReplacementProcessor implements StructureProcessor {
-  private static final Logger LOGGER = LogUtils.getLogger();
-  
-  public static final MapCodec<JigsawReplacementProcessor> MAP_CODEC = MapCodec.unit(() -> INSTANCE);
-  
-  public static final JigsawReplacementProcessor INSTANCE = new JigsawReplacementProcessor();
-  
-  public StructureTemplate.StructureBlockInfo processBlock(LevelReader level, BlockPos targetPosition, BlockPos referencePos, BlockPos templateRelativePos, StructureTemplate.StructureBlockInfo processedBlockInfo, StructurePlaceSettings settings) {
-    BlockState blockState;
-    BlockState state = processedBlockInfo.state();
-    if (!state.is(Blocks.JIGSAW) || SharedConstants.DEBUG_KEEP_JIGSAW_BLOCKS_DURING_STRUCTURE_GEN)
-      return processedBlockInfo; 
-    if (processedBlockInfo.nbt() == null) {
-      LOGGER.warn("Jigsaw block at {} is missing nbt, will not replace", targetPosition);
-      return processedBlockInfo;
-    } 
-    String stateString = processedBlockInfo.nbt().getStringOr("final_state", "minecraft:air");
-    try {
-      BlockStateParser.BlockResult result = BlockStateParser.parseForBlock(level.holderLookup(Registries.BLOCK), stateString, true);
-      blockState = result.blockState();
-    } catch (CommandSyntaxException e) {
-      LOGGER.error("Failed to parse jigsaw replacement state '{}' at {}: {}", stateString, targetPosition, e.getMessage());
-      return null;
-    } 
-    if (blockState.is(Blocks.STRUCTURE_VOID))
-      return null; 
-    return new StructureTemplate.StructureBlockInfo(processedBlockInfo.pos(), blockState, null);
-  }
-  
-  public MapCodec<JigsawReplacementProcessor> codec() {
-    return MAP_CODEC;
-  }
+   private static final Logger LOGGER = LogUtils.getLogger();
+   public static final MapCodec<JigsawReplacementProcessor> MAP_CODEC = MapCodec.unit(() -> JigsawReplacementProcessor.INSTANCE);
+   public static final JigsawReplacementProcessor INSTANCE = new JigsawReplacementProcessor();
+
+   private JigsawReplacementProcessor() {
+   }
+
+   @Override
+   public StructureTemplate.@Nullable StructureBlockInfo processBlock(
+      final LevelReader level,
+      final BlockPos targetPosition,
+      final BlockPos referencePos,
+      final BlockPos templateRelativePos,
+      final StructureTemplate.StructureBlockInfo processedBlockInfo,
+      final StructurePlaceSettings settings
+   ) {
+      BlockState state = processedBlockInfo.state();
+      if (!state.is(Blocks.JIGSAW) || SharedConstants.DEBUG_KEEP_JIGSAW_BLOCKS_DURING_STRUCTURE_GEN) {
+         return processedBlockInfo;
+      }
+
+      if (processedBlockInfo.nbt() == null) {
+         LOGGER.warn("Jigsaw block at {} is missing nbt, will not replace", targetPosition);
+         return processedBlockInfo;
+      }
+
+      String stateString = processedBlockInfo.nbt().getStringOr("final_state", "minecraft:air");
+
+      BlockState blockState;
+      try {
+         BlockStateParser.BlockResult result = BlockStateParser.parseForBlock(level.holderLookup(Registries.BLOCK), stateString, true);
+         blockState = result.blockState();
+      } catch (CommandSyntaxException e) {
+         LOGGER.error("Failed to parse jigsaw replacement state '{}' at {}: {}", new Object[]{stateString, targetPosition, e.getMessage()});
+         return null;
+      }
+
+      return blockState.is(Blocks.STRUCTURE_VOID) ? null : new StructureTemplate.StructureBlockInfo(processedBlockInfo.pos(), blockState, null);
+   }
+
+   @Override
+   public MapCodec<JigsawReplacementProcessor> codec() {
+      return MAP_CODEC;
+   }
 }

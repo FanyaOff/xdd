@@ -8,34 +8,31 @@ import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 public class SignEditScreen extends AbstractSignEditScreen {
-  public static final float MAGIC_BACKGROUND_SCALE = 3.9F;
-  
-  public static final float MAGIC_TEXT_SCALE = 0.9765628F;
-  
-  private static final int TEXTURE_WIDTH = 24;
-  
-  private static final int TEXTURE_HEIGHT = 26;
-  
-  private static final Vector3fc TEXT_SCALE = new Vector3f(0.9765628F, 0.9765628F, 0.9765628F);
-  
-  private Identifier texture;
-  
-  public SignEditScreen(SignBlockEntity sign, boolean isFrontText, boolean shouldFilter) {
-    super(sign, isFrontText, shouldFilter);
-    this.texture = Identifier.withDefaultNamespace("textures/gui/signs/" + this.woodType.name() + ".png");
-  }
-  
-  protected float getSignYOffset() {
-    return 90.0F;
-  }
-  
-  protected void extractSignBackground(GuiGraphicsExtractor graphics) {
-    graphics.pose().translate(0.0F, 27.0F);
-    graphics.pose().scale(3.9F, 3.9F);
-    graphics.blit(RenderPipelines.GUI_TEXTURED, this.texture, -12, -13, 0.0F, 0.0F, 24, 26, 24, 26);
-  }
-  
-  protected Vector3fc getSignTextScale() {
-    return TEXT_SCALE;
-  }
+   public static final float MAGIC_BACKGROUND_SCALE = 3.9F;
+   public static final float MAGIC_TEXT_SCALE = 0.9765628F;
+   private static final int TEXTURE_WIDTH = 24;
+   private static final int TEXTURE_HEIGHT = 26;
+   private static final Vector3fc TEXT_SCALE = new Vector3f(0.9765628F, 0.9765628F, 0.9765628F);
+   private Identifier texture = Identifier.withDefaultNamespace("textures/gui/signs/" + this.woodType.name() + ".png");
+
+   public SignEditScreen(final SignBlockEntity sign, final boolean isFrontText, final boolean shouldFilter) {
+      super(sign, isFrontText, shouldFilter);
+   }
+
+   @Override
+   protected float getSignYOffset() {
+      return 90.0F;
+   }
+
+   @Override
+   protected void extractSignBackground(final GuiGraphicsExtractor graphics) {
+      graphics.pose().translate(0.0F, 27.0F);
+      graphics.pose().scale(3.9F, 3.9F);
+      graphics.blit(RenderPipelines.GUI_TEXTURED, this.texture, -12, -13, 0.0F, 0.0F, 24, 26, 24, 26);
+   }
+
+   @Override
+   protected Vector3fc getSignTextScale() {
+      return TEXT_SCALE;
+   }
 }

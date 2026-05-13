@@ -1,7 +1,10 @@
 package net.minecraft.client.renderer.block.model;
 
 public class BlockDisplayContext {
-  public static BlockDisplayContext create() {
-    return new BlockDisplayContext();
-  }
+   private BlockDisplayContext() {
+   }
+
+   public static BlockDisplayContext create() {
+      return new BlockDisplayContext();
+   }
 }

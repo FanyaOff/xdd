@@ -2,7 +2,6 @@ package net.minecraft.world.level.block;
 
 import com.mojang.serialization.MapCodec;
 import java.util.Map;
-import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
@@ -13,19 +12,20 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class PiglinWallSkullBlock extends WallSkullBlock {
-  public static final MapCodec<PiglinWallSkullBlock> CODEC = simpleCodec(PiglinWallSkullBlock::new);
-  
-  public MapCodec<PiglinWallSkullBlock> codec() {
-    return CODEC;
-  }
-  
-  private static final Map<Direction, VoxelShape> SHAPES = Shapes.rotateHorizontal(Block.boxZ(10.0D, 8.0D, 8.0D, 16.0D));
-  
-  public PiglinWallSkullBlock(BlockBehaviour.Properties properties) {
-    super(SkullBlock.Types.PIGLIN, properties);
-  }
-  
-  protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-    return SHAPES.get(state.getValue(FACING));
-  }
+   public static final MapCodec<PiglinWallSkullBlock> CODEC = simpleCodec(PiglinWallSkullBlock::new);
+   private static final Map<Direction, VoxelShape> SHAPES = Shapes.rotateHorizontal(Block.boxZ(10.0, 8.0, 8.0, 16.0));
+
+   @Override
+   public MapCodec<PiglinWallSkullBlock> codec() {
+      return CODEC;
+   }
+
+   public PiglinWallSkullBlock(final BlockBehaviour.Properties properties) {
+      super(SkullBlock.Types.PIGLIN, properties);
+   }
+
+   @Override
+   protected VoxelShape getShape(final BlockState state, final BlockGetter level, final BlockPos pos, final CollisionContext context) {
+      return SHAPES.get(state.getValue(FACING));
+   }
 }

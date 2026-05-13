@@ -8,9 +8,9 @@ import io.netty.handler.codec.http.websocketx.TextWebSocketFrame;
 import java.util.List;
 
 public class WebSocketToJsonCodec extends MessageToMessageDecoder<TextWebSocketFrame> {
-  protected void decode(ChannelHandlerContext ctx, TextWebSocketFrame msg, List<Object> out) {
-    String message = msg.text();
-    JsonElement parsedMessage = JsonParser.parseString(message);
-    out.add(parsedMessage);
-  }
+   protected void decode(final ChannelHandlerContext ctx, final TextWebSocketFrame msg, final List<Object> out) {
+      String message = msg.text();
+      JsonElement parsedMessage = JsonParser.parseString(message);
+      out.add(parsedMessage);
+   }
 }

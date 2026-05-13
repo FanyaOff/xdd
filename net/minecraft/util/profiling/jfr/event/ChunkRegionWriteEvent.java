@@ -10,11 +10,10 @@ import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
 @Name("minecraft.ChunkRegionWrite")
 @Label("Region File Write")
 public class ChunkRegionWriteEvent extends ChunkRegionIoEvent {
-  public static final String EVENT_NAME = "minecraft.ChunkRegionWrite";
-  
-  public static final EventType TYPE = EventType.getEventType(ChunkRegionWriteEvent.class);
-  
-  public ChunkRegionWriteEvent(RegionStorageInfo info, ChunkPos chunkPos, RegionFileVersion version, int bytes) {
-    super(info, chunkPos, version, bytes);
-  }
+   public static final String EVENT_NAME = "minecraft.ChunkRegionWrite";
+   public static final EventType TYPE = EventType.getEventType(ChunkRegionWriteEvent.class);
+
+   public ChunkRegionWriteEvent(final RegionStorageInfo info, final ChunkPos chunkPos, final RegionFileVersion version, final int bytes) {
+      super(info, chunkPos, version, bytes);
+   }
 }

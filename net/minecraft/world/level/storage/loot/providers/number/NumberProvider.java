@@ -5,11 +5,11 @@ import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootContextUser;
 
 public interface NumberProvider extends LootContextUser {
-  float getFloat(LootContext paramLootContext);
-  
-  default int getInt(LootContext context) {
-    return Math.round(getFloat(context));
-  }
-  
-  MapCodec<? extends NumberProvider> codec();
+   float getFloat(LootContext context);
+
+   default int getInt(final LootContext context) {
+      return Math.round(this.getFloat(context));
+   }
+
+   MapCodec<? extends NumberProvider> codec();
 }

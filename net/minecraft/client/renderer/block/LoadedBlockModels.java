@@ -1,6 +1,7 @@
 package net.minecraft.client.renderer.block;
 
 import com.google.common.collect.ImmutableMap;
+import com.google.common.collect.ImmutableMap.Builder;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -17,30 +18,38 @@ import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 
 public class LoadedBlockModels {
-  private static final Matrix4fc IDENTITY = new Matrix4f();
-  
-  private final Map<BlockState, BlockModel.Unbaked> unbakedModels;
-  
-  private final EntityModelSet entityModelSet;
-  
-  private final SpriteGetter sprites;
-  
-  private final PlayerSkinRenderCache playerSkinRenderCache;
-  
-  public LoadedBlockModels(Map<BlockState, BlockModel.Unbaked> unbakedModels, EntityModelSet entityModelSet, SpriteGetter sprites, PlayerSkinRenderCache playerSkinRenderCache) {
-    this.unbakedModels = unbakedModels;
-    this.entityModelSet = entityModelSet;
-    this.sprites = sprites;
-    this.playerSkinRenderCache = playerSkinRenderCache;
-  }
-  
-  public CompletableFuture<Map<BlockState, BlockModel>> bake(Function<BlockState, BlockStateModel> bakedBlockStateModels, BlockStateModel missingModel, Executor executor) {
-    return CompletableFuture.supplyAsync(() -> {
-          BlockModel wrappedMissingModel = new BlockStateModelWrapper(missingModel, List.of(), IDENTITY);
-          BlockModel.BakingContext context = new BlockModel.BakingContext(this.entityModelSet, this.sprites, this.playerSkinRenderCache, bakedBlockStateModels, wrappedMissingModel);
-          ImmutableMap.Builder<BlockState, BlockModel> result = ImmutableMap.builder();
-          this.unbakedModels.forEach((blockState, unbakedModel) -> result.put(blockState, unbakedModel.bake(context, IDENTITY)));
-          return result.build();
-        }, executor);
-  }
+   private static final Matrix4fc IDENTITY = new Matrix4f();
+   private final Map<BlockState, BlockModel.Unbaked> unbakedModels;
+   private final EntityModelSet entityModelSet;
+   private final SpriteGetter sprites;
+   private final PlayerSkinRenderCache playerSkinRenderCache;
+
+   public LoadedBlockModels(
+      final Map<BlockState, BlockModel.Unbaked> unbakedModels,
+      final EntityModelSet entityModelSet,
+      final SpriteGetter sprites,
+      final PlayerSkinRenderCache playerSkinRenderCache
+   ) {
+      this.unbakedModels = unbakedModels;
+      this.entityModelSet = entityModelSet;
+      this.sprites = sprites;
+      this.playerSkinRenderCache = playerSkinRenderCache;
+   }
+
+   public CompletableFuture<Map<BlockState, BlockModel>> bake(
+      final Function<BlockState, BlockStateModel> bakedBlockStateModels, final BlockStateModel missingModel, final Executor executor
+   ) {
+      return CompletableFuture.supplyAsync(
+         () -> {
+            BlockModel wrappedMissingModel = new BlockStateModelWrapper(missingModel, List.of(), IDENTITY);
+            BlockModel.BakingContext context = new BlockModel.BakingContext(
+               this.entityModelSet, this.sprites, this.playerSkinRenderCache, bakedBlockStateModels, wrappedMissingModel
+            );
+            Builder<BlockState, BlockModel> result = ImmutableMap.builder();
+            this.unbakedModels.forEach((blockState, unbakedModel) -> result.put(blockState, unbakedModel.bake(context, IDENTITY)));
+            return result.build();
+         },
+         executor
+      );
+   }
 }

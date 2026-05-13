@@ -1,7 +1,6 @@
 package net.minecraft.world.level.block;
 
 import com.mojang.serialization.MapCodec;
-import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -26,94 +25,100 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.BlockHitResult;
+import org.jspecify.annotations.Nullable;
 
 public class JukeboxBlock extends BaseEntityBlock {
-  public static final MapCodec<JukeboxBlock> CODEC = simpleCodec(JukeboxBlock::new);
-  
-  public MapCodec<JukeboxBlock> codec() {
-    return CODEC;
-  }
-  
-  public static final BooleanProperty HAS_RECORD = BlockStateProperties.HAS_RECORD;
-  
-  protected JukeboxBlock(BlockBehaviour.Properties properties) {
-    super(properties);
-    registerDefaultState(this.stateDefinition.any().setValue(HAS_RECORD, Boolean.valueOf(false)));
-  }
-  
-  public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity by, ItemStack itemStack) {
-    super.setPlacedBy(level, pos, state, by, itemStack);
-    TypedEntityData<BlockEntityType<?>> blockEntityData = itemStack.<TypedEntityData<BlockEntityType<?>>>get(DataComponents.BLOCK_ENTITY_DATA);
-    if (blockEntityData != null && blockEntityData.contains("RecordItem"))
-      level.setBlock(pos, state.setValue(HAS_RECORD, Boolean.valueOf(true)), 2); 
-  }
-  
-  protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-    if ((Boolean)state.getValue(HAS_RECORD)) {
-      BlockEntity blockEntity = level.getBlockEntity(pos);
-      if (blockEntity instanceof JukeboxBlockEntity) {
-        JukeboxBlockEntity jukebox = (JukeboxBlockEntity)blockEntity;
-        jukebox.popOutTheItem();
-        return InteractionResult.SUCCESS;
-      } 
-    } 
-    return InteractionResult.PASS;
-  }
-  
-  protected InteractionResult useItemOn(ItemStack itemStack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
-    if ((Boolean)state.getValue(HAS_RECORD))
-      return InteractionResult.TRY_WITH_EMPTY_HAND; 
-    ItemStack toInsert = player.getItemInHand(hand);
-    InteractionResult result = JukeboxPlayable.tryInsertIntoJukebox(level, pos, toInsert, player);
-    if (!result.consumesAction())
-      return InteractionResult.TRY_WITH_EMPTY_HAND; 
-    return result;
-  }
-  
-  protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
-    Containers.updateNeighboursAfterDestroy(state, level, pos);
-  }
-  
-  public BlockEntity newBlockEntity(BlockPos worldPosition, BlockState blockState) {
-    return new JukeboxBlockEntity(worldPosition, blockState);
-  }
-  
-  public boolean isSignalSource(BlockState state) {
-    return true;
-  }
-  
-  protected int ownSignal(BlockState state, BlockGetter level, BlockPos pos) {
-    BlockEntity blockEntity = level.getBlockEntity(pos);
-    if (blockEntity instanceof JukeboxBlockEntity) {
-      JukeboxBlockEntity jukebox = (JukeboxBlockEntity)blockEntity;
-      if (jukebox.getSongPlayer().isPlaying())
-        return 15; 
-    } 
-    return 0;
-  }
-  
-  protected boolean hasAnalogOutputSignal(BlockState state) {
-    return true;
-  }
-  
-  protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
-    BlockEntity blockEntity = level.getBlockEntity(pos);
-    if (blockEntity instanceof JukeboxBlockEntity) {
-      JukeboxBlockEntity jukebox = (JukeboxBlockEntity)blockEntity;
-      return jukebox.getComparatorOutput();
-    } 
-    return 0;
-  }
-  
-  protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-    builder.add(HAS_RECORD);
-  }
-  
-  public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState blockState, BlockEntityType<T> type) {
-    if ((Boolean)blockState.getValue(HAS_RECORD))
-      return createTickerHelper(type, BlockEntityTypes.JUKEBOX, JukeboxBlockEntity::tick); 
-    return null;
-  }
+   public static final MapCodec<JukeboxBlock> CODEC = simpleCodec(JukeboxBlock::new);
+   public static final BooleanProperty HAS_RECORD = BlockStateProperties.HAS_RECORD;
+
+   @Override
+   public MapCodec<JukeboxBlock> codec() {
+      return CODEC;
+   }
+
+   protected JukeboxBlock(final BlockBehaviour.Properties properties) {
+      super(properties);
+      this.registerDefaultState(this.stateDefinition.any().setValue(HAS_RECORD, false));
+   }
+
+   @Override
+   public void setPlacedBy(final Level level, final BlockPos pos, final BlockState state, final @Nullable LivingEntity by, final ItemStack itemStack) {
+      super.setPlacedBy(level, pos, state, by, itemStack);
+      TypedEntityData<BlockEntityType<?>> blockEntityData = itemStack.get(DataComponents.BLOCK_ENTITY_DATA);
+      if (blockEntityData != null && blockEntityData.contains("RecordItem")) {
+         level.setBlock(pos, state.setValue(HAS_RECORD, true), 2);
+      }
+   }
+
+   @Override
+   protected InteractionResult useWithoutItem(
+      final BlockState state, final Level level, final BlockPos pos, final Player player, final BlockHitResult hitResult
+   ) {
+      if (state.getValue(HAS_RECORD) && level.getBlockEntity(pos) instanceof JukeboxBlockEntity jukebox) {
+         jukebox.popOutTheItem();
+         return InteractionResult.SUCCESS;
+      } else {
+         return InteractionResult.PASS;
+      }
+   }
+
+   @Override
+   protected InteractionResult useItemOn(
+      final ItemStack itemStack,
+      final BlockState state,
+      final Level level,
+      final BlockPos pos,
+      final Player player,
+      final InteractionHand hand,
+      final BlockHitResult hitResult
+   ) {
+      if (state.getValue(HAS_RECORD)) {
+         return InteractionResult.TRY_WITH_EMPTY_HAND;
+      }
+
+      ItemStack toInsert = player.getItemInHand(hand);
+      InteractionResult result = JukeboxPlayable.tryInsertIntoJukebox(level, pos, toInsert, player);
+      return !result.consumesAction() ? InteractionResult.TRY_WITH_EMPTY_HAND : result;
+   }
+
+   @Override
+   protected void affectNeighborsAfterRemoval(final BlockState state, final ServerLevel level, final BlockPos pos, final boolean movedByPiston) {
+      Containers.updateNeighboursAfterDestroy(state, level, pos);
+   }
+
+   @Override
+   public BlockEntity newBlockEntity(final BlockPos worldPosition, final BlockState blockState) {
+      return new JukeboxBlockEntity(worldPosition, blockState);
+   }
+
+   @Override
+   public boolean isSignalSource(final BlockState state) {
+      return true;
+   }
+
+   @Override
+   protected int ownSignal(final BlockState state, final BlockGetter level, final BlockPos pos) {
+      return level.getBlockEntity(pos) instanceof JukeboxBlockEntity jukebox && jukebox.getSongPlayer().isPlaying() ? 15 : 0;
+   }
+
+   @Override
+   protected boolean hasAnalogOutputSignal(final BlockState state) {
+      return true;
+   }
+
+   @Override
+   protected int getAnalogOutputSignal(final BlockState state, final Level level, final BlockPos pos, final Direction direction) {
+      return level.getBlockEntity(pos) instanceof JukeboxBlockEntity jukebox ? jukebox.getComparatorOutput() : 0;
+   }
+
+   @Override
+   protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
+      builder.add(HAS_RECORD);
+   }
+
+   @Override
+   public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(final Level level, final BlockState blockState, final BlockEntityType<T> type) {
+      return blockState.getValue(HAS_RECORD) ? createTickerHelper(type, BlockEntityTypes.JUKEBOX, JukeboxBlockEntity::tick) : null;
+   }
 }

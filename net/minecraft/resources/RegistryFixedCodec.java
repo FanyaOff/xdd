@@ -12,47 +12,60 @@ import net.minecraft.core.HolderOwner;
 import net.minecraft.core.Registry;
 
 public final class RegistryFixedCodec<E> implements Codec<Holder<E>> {
-  private final ResourceKey<? extends Registry<E>> registryKey;
-  
-  public static <E> RegistryFixedCodec<E> create(ResourceKey<? extends Registry<E>> registryKey) {
-    return new RegistryFixedCodec<>(registryKey);
-  }
-  
-  private RegistryFixedCodec(ResourceKey<? extends Registry<E>> registryKey) {
-    this.registryKey = registryKey;
-  }
-  
-  public <T> DataResult<T> encode(Holder<E> input, DynamicOps<T> ops, T prefix) {
-    if (ops instanceof RegistryOps) {
-      RegistryOps<?> registryOps = (RegistryOps)ops;
-      Optional<HolderOwner<E>> maybeOwner = registryOps.owner(this.registryKey);
-      if (maybeOwner.isPresent()) {
-        if (!input.canSerializeIn((HolderOwner<T>)maybeOwner.get()))
-          return DataResult.error(() -> "Element " + String.valueOf(input) + " is not valid in current registry set"); 
-        return (DataResult<T>)input.unwrap().map(id -> 
-            Identifier.CODEC.encode(id.identifier(), ops, prefix), value -> 
-            DataResult.error(() -> "Elements from registry " + String.valueOf(this.registryKey) + " can't be serialized to a value"));
-      } 
-    } 
-    return DataResult.error(() -> "Can't access registry " + String.valueOf(this.registryKey));
-  }
-  
-  public <T> DataResult<Pair<Holder<E>, T>> decode(DynamicOps<T> ops, T input) {
-    if (ops instanceof RegistryOps) {
-      RegistryOps<?> registryOps = (RegistryOps)ops;
-      Optional<HolderGetter<E>> lookup = registryOps.getter(this.registryKey);
-      if (lookup.isPresent())
-        return Identifier.CODEC.decode(ops, input).flatMap(pair -> {
-              Identifier id = (Identifier)pair.getFirst();
-              return lookup.get().get(ResourceKey.create(this.registryKey, id))
-                .map(DataResult::success).orElseGet(() -> DataResult.error(() -> "Failed to get element " + String.valueOf(id)))
-                .map(h -> Pair.of(h, pair.getSecond())).setLifecycle(Lifecycle.stable());
-            }); 
-    } 
-    return DataResult.error(() -> "Can't access registry " + String.valueOf(this.registryKey));
-  }
-  
-  public String toString() {
-    return "RegistryFixedCodec[" + String.valueOf(this.registryKey) + "]";
-  }
+   private final ResourceKey<? extends Registry<E>> registryKey;
+
+   public static <E> RegistryFixedCodec<E> create(final ResourceKey<? extends Registry<E>> registryKey) {
+      return new RegistryFixedCodec<>(registryKey);
+   }
+
+   private RegistryFixedCodec(final ResourceKey<? extends Registry<E>> registryKey) {
+      this.registryKey = registryKey;
+   }
+
+   public <T> DataResult<T> encode(final Holder<E> input, final DynamicOps<T> ops, final T prefix) {
+      if (ops instanceof RegistryOps<?> registryOps) {
+         Optional<HolderOwner<E>> maybeOwner = registryOps.owner(this.registryKey);
+         if (maybeOwner.isPresent()) {
+            if (!input.canSerializeIn(maybeOwner.get())) {
+               return DataResult.error(() -> "Element " + input + " is not valid in current registry set");
+            }
+
+            return (DataResult<T>)input.unwrap()
+               .map(
+                  id -> Identifier.CODEC.encode(id.identifier(), ops, prefix),
+                  value -> DataResult.error(() -> "Elements from registry " + this.registryKey + " can't be serialized to a value")
+               );
+         }
+      }
+
+      return DataResult.error(() -> "Can't access registry " + this.registryKey);
+   }
+
+   public <T> DataResult<Pair<Holder<E>, T>> decode(final DynamicOps<T> ops, final T input) {
+      if (ops instanceof RegistryOps<?> registryOps) {
+         Optional<HolderGetter<E>> lookup = registryOps.getter(this.registryKey);
+         if (lookup.isPresent()) {
+            return Identifier.CODEC
+               .decode(ops, input)
+               .flatMap(
+                  pair -> {
+                     Identifier id = (Identifier)pair.getFirst();
+                     return lookup.get()
+                        .get(ResourceKey.create(this.registryKey, id))
+                        .<DataResult>map(DataResult::success)
+                        .orElseGet(() -> DataResult.error(() -> "Failed to get element " + id))
+                        .map(h -> Pair.of(h, pair.getSecond()))
+                        .setLifecycle(Lifecycle.stable());
+                  }
+               );
+         }
+      }
+
+      return DataResult.error(() -> "Can't access registry " + this.registryKey);
+   }
+
+   @Override
+   public String toString() {
+      return "RegistryFixedCodec[" + this.registryKey + "]";
+   }
 }

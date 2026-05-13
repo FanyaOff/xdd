@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
-import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
@@ -28,6 +27,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
@@ -51,12 +51,12 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.LookControl;
-import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -73,794 +73,896 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 public class SulfurCube extends AbstractCubeMob implements Bucketable, Shearable {
-  public static final int SPLIT_COUNT = 2;
-  
-  public static final int MAX_SIZE = 2;
-  
-  public static final int MIN_SIZE = 1;
-  
-  public static final int PICKUP_TIMER_DURATION = 100;
-  
-  public static final double PUSH_DISTANCE_THRESHOLD = 1.2999999523162842D;
-  
-  private int pickupTimer = 0;
-  
-  private boolean floatsInLiquids = false;
-  
-  private static final double MAX_PLAYER_PUSH_SPEED = 0.5D;
-  
-  private static final float PLAYER_PUSH_SPEED_SCALE_MULTIPLIER = 0.3F;
-  
-  private static final float VERTICAL_PUSH_MULTIPLIER = 0.3F;
-  
-  private static final float DAMAGE_MULTIPLIER_SCALE = 0.6F;
-  
-  private static final float PUSH_SOUND_THRESHOLD = 0.5F;
-  
-  private Optional<SulfurCubeArchetype.ExplosionData> explosionData = Optional.empty();
-  
-  private SulfurCubeArchetype.KnockbackModifiers knockbackModifier = SulfurCubeArchetype.DEFAULT_KNOCKBACK_MODIFIERS;
-  
-  private int fuse = -1;
-  
-  private List<SulfurCubeArchetype.ContactDamage> contactDamages = new ArrayList<>();
-  
-  private static final EntityDataAccessor<Integer> MAX_FUSE = SynchedEntityData.defineId(SulfurCube.class, EntityDataSerializers.INT);
-  
-  private static final EntityDataAccessor<Boolean> FROM_BUCKET = SynchedEntityData.defineId(SulfurCube.class, EntityDataSerializers.BOOLEAN);
-  
-  private static final boolean DEFAULT_FROM_BUCKET = false;
-  
-  private static final float HORIZONTAL_HIT_ANGLE_SCALE = 1.6F;
-  
-  private static final float VERTICAL_HIT_ANGLE_SCALE = 0.5F;
-  
-  private static final float VERTICAL_POSITION_ANGLE_SCALE = 0.8F;
-  
-  public SulfurCube(EntityType<? extends SulfurCube> type, Level level) {
-    super((EntityType)type, level);
-    this.lookControl = new SulfurCubeLookControl();
-    this.moveControl = new SulfurCubeMobMoveControl(this);
-  }
-  
-  protected void defineSynchedData(SynchedEntityData.Builder entityData) {
-    super.defineSynchedData(entityData);
-    entityData.define(FROM_BUCKET, Boolean.valueOf(false));
-    entityData.define(MAX_FUSE, Integer.valueOf(-1));
-  }
-  
-  protected void addBehaviourGoals() {
-    this.goalSelector.addGoal(2, new SulfurCubeTemptGoal(this, 1.0D, itemStack -> isBaby() ? itemStack.is(ItemTags.SULFUR_CUBE_FOOD) : isSwallowableItem(itemStack), false, 1.0D));
-    this.goalSelector.addGoal(3, new SulfurCubeSearchForItemsGoal(this));
-  }
-  
-  public boolean fromBucket() {
-    return this.entityData.get(FROM_BUCKET);
-  }
-  
-  public int getFuse() {
-    return this.fuse;
-  }
-  
-  public boolean isPrimed() {
-    return (getFuse() >= 0);
-  }
-  
-  private void setFuse(int fuse) {
-    this.fuse = fuse;
-  }
-  
-  public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
-    if (MAX_FUSE.equals(accessor))
-      setFuse(this.entityData.get(MAX_FUSE).intValue()); 
-    super.onSyncedDataUpdated(accessor);
-  }
-  
-  public void setFromBucket(boolean fromBucket) {
-    this.entityData.set(FROM_BUCKET, Boolean.valueOf(fromBucket));
-  }
-  
-  public SoundEvent getPickupSound() {
-    return SoundEvents.BUCKET_FILL_SULFUR_CUBE;
-  }
-  
-  public void saveToBucketTag(ItemStack bucket) {
-    Bucketable.saveDefaultDataToBucketTag(this, bucket);
-    bucket.copyFrom(DataComponents.SULFUR_CUBE_CONTENT, this);
-    CustomData.update(DataComponents.BUCKET_ENTITY_DATA, bucket, tag -> {
-          tag.putInt("age", getAge());
-          tag.putBoolean("age_locked", isAgeLocked());
-        });
-  }
-  
-  public boolean canBreatheUnderwater() {
-    return (hasBodyItem() || super.canBreatheUnderwater());
-  }
-  
-  protected void travelInFluid(Vec3 input) {
-    super.travelInFluid(input);
-    if (!hasBodyItem() || !this.floatsInLiquids)
-      return; 
-    float vibeAmount = 0.2F * Mth.sin((double)((float)this.tickCount * 0.4F));
-    double immersion = getFluidHeight(isInWater() ? FluidTags.WATER : FluidTags.LAVA) - getFluidJumpThreshold() + (double)vibeAmount;
-    if (immersion > 0.0D)
-      setDeltaMovement(getDeltaMovement().add(0.0D, Math.min(1.0D, immersion) * 0.03999999910593033D, 0.0D)); 
-  }
-  
-  public double getFluidJumpThreshold() {
-    return (double)getBbHeight() * 0.2D;
-  }
-  
-  public void loadFromBucketTag(CompoundTag tag) {
-    Bucketable.loadDefaultDataFromBucketTag(this, tag);
-    setAge(tag.getIntOr("age", 0));
-    setAgeLocked(tag.getBooleanOr("age_locked", false));
-  }
-  
-  public ItemStack getBucketItemStack() {
-    return new ItemStack(Items.SULFUR_CUBE_BUCKET);
-  }
-  
-  protected void addTargetingGoals() {}
-  
-  public float getLightLevelDependentMagicValue() {
-    return 1.0F;
-  }
-  
-  protected boolean isDealsDamage() {
-    return false;
-  }
-  
-  public static boolean checkSulfurCubeSpawnRules(EntityType<SulfurCube> type, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random) {
-    return true;
-  }
-  
-  public boolean requiresCustomPersistence() {
-    return (super.requiresCustomPersistence() || hasBodyItem() || fromBucket());
-  }
-  
-  public boolean canBeLeashed() {
-    return hasBodyItem();
-  }
-  
-  public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
-    assert false : "Decompilation failed at line #242 -> offsets [0]";
-    assert false : "Decompilation failed at line #243 -> offsets [7]";
-    assert false : "Decompilation failed at line #244 -> offsets [21]";
-    assert false : "Decompilation failed at line #245 -> offsets [27]";
-    assert false : "Decompilation failed at line #246 -> offsets [60]";
-    assert false : "Decompilation failed at line #247 -> offsets [69]";
-    assert false : "Decompilation failed at line #248 -> offsets [79]";
-    assert false : "Decompilation failed at line #251 -> offsets [85]";
-    assert false : "Decompilation failed at line #253 -> offsets [95]";
-    assert false : "Decompilation failed at line #254 -> offsets [105]";
-    assert false : "Decompilation failed at line #256 -> offsets [112]";
-    assert false : "Decompilation failed at line #257 -> offsets [120]";
-    assert false : "Decompilation failed at line #260 -> offsets [122]";
-  }
-  
-  public boolean hasBodyItem() {
-    return !getItemBySlot(EquipmentSlot.BODY).isEmpty();
-  }
-  
-  public boolean canExplode() {
-    return (this.explosionData.isPresent() && isAlive() && !isPrimed());
-  }
-  
-  @VisibleForTesting
-  public List<SulfurCubeArchetype> matchingArchetypes(ItemStack stack) {
-    return (List<SulfurCubeArchetype>)level().registryAccess().<SulfurCubeArchetype>lookupOrThrow(Registries.SULFUR_CUBE_ARCHETYPE)
-      .stream()
-      .filter(arch -> stack.is(arch.items()))
-      .collect(Collectors.toCollection(ArrayList::new));
-  }
-  
-  public void tick() {
-    tickFuse();
-    primeWhenOnPoweredPosition();
-    super.tick();
-  }
-  
-  private void tickFuse() {
-    if (this.fuse > 0)
-      this.fuse--; 
-    if (this.explosionData.isEmpty())
-      return; 
-    if (this.fuse == 0) {
-      dropLeash();
-      this.dead = true;
-      Level level = level();
-      if (level instanceof ServerLevel) {
-        ServerLevel serverLevel = (ServerLevel)level;
-        if (serverLevel.getGameRules().get(GameRules.TNT_EXPLODES))
-          serverLevel.explode(this, Explosion.getDefaultDamageSource(level(), this), (getPortalCooldown() > 0) ? PrimedTnt.USED_PORTAL_DAMAGE_CALCULATOR : null, getX(), getY(0.0625D), getZ(), (float)this.explosionData.get().power(), this.explosionData.get().causesFire(), Level.ExplosionInteraction.MOB); 
-        triggerOnDeathMobEffects(serverLevel, Entity.RemovalReason.KILLED);
-      } 
-      discard();
-    } 
-  }
-  
-  private void primeWhenOnPoweredPosition() {
-    Level level = level();
-    if (level instanceof ServerLevel) {
-      ServerLevel serverLevel = (ServerLevel)level;
-      if (canExplode()) {
-        BlockPos here = BlockPos.containing(position());
-        if (serverLevel.getBestOwnOrNeighbourSignal(here) != 0)
-          primeTime(false); 
-      } 
-    } 
-  }
-  
-  public boolean primeTime(boolean imminent) {
-    if (!this.explosionData.isEmpty() && isAlive()) {
-      Level level = level();
-      if (level instanceof ServerLevel) {
-        ServerLevel serverLevel = (ServerLevel)level;
-        if (serverLevel.getGameRules().get(GameRules.TNT_EXPLODES) && !isPrimed()) {
-          int fuse = this.explosionData.get().fuse();
-          int fuseTime = imminent ? PrimedTnt.getRandomShortFuse(fuse, getRandom()) : fuse;
-          setInvulnerable(true);
-          setFuse(fuseTime);
-          this.entityData.set(MAX_FUSE, Integer.valueOf(fuseTime));
-          makeSound(SoundEvents.TNT_PRIMED);
-          gameEvent(GameEvent.PRIME_FUSE);
-          return true;
-        } 
-      } 
-    } 
-    return false;
-  }
-  
-  protected void customServerAiStep(ServerLevel level) {
-    super.customServerAiStep(level);
-    if (this.pickupTimer > 0)
-      this.pickupTimer--; 
-  }
-  
-  protected Map<EquipmentSlot, ItemStack> collectEquipmentChanges(Map<EquipmentSlot, ItemStack> lastEquipmentItems) {
-    ItemStack previous = lastEquipmentItems.get(EquipmentSlot.BODY);
-    ItemStack current = getItemBySlot(EquipmentSlot.BODY);
-    if (equipmentHasChanged(previous, current)) {
-      if (!current.isEmpty()) {
-        removeAllGoals(g -> true);
-        setSpeed(0.0F);
-      } else {
-        registerGoals();
-      } 
-      for (SulfurCubeArchetype archetype : matchingArchetypes(previous)) {
-        for (SulfurCubeArchetype.AttributeEntry mod : archetype.attributeModifiers()) {
-          AttributeInstance attr = getAttribute(mod.attribute());
-          if (attr != null)
-            attr.removeModifier(mod.modifier()); 
-        } 
-      } 
-      this.floatsInLiquids = false;
-      this.explosionData = Optional.empty();
-      this.contactDamages.clear();
-      this.knockbackModifier = SulfurCubeArchetype.DEFAULT_KNOCKBACK_MODIFIERS;
-      for (SulfurCubeArchetype archetype : matchingArchetypes(current)) {
-        if (archetype.buoyant())
-          this.floatsInLiquids = true; 
-        if (archetype.explosion().isPresent())
-          this.explosionData = archetype.explosion(); 
-        if (archetype.contactDamage().isPresent())
-          this.contactDamages.add(archetype.contactDamage().get()); 
-        this.knockbackModifier = archetype.knockbackModifiers();
-        for (SulfurCubeArchetype.AttributeEntry mod : archetype.attributeModifiers()) {
-          AttributeInstance attr = getAttribute(mod.attribute());
-          if (attr != null)
-            attr.addOrUpdateTransientModifier(mod.modifier()); 
-        } 
-      } 
-    } 
-    return super.collectEquipmentChanges(lastEquipmentItems);
-  }
-  
-  public float maxUpStep() {
-    if (hasBodyItem())
-      return 0.0F; 
-    return super.maxUpStep();
-  }
-  
-  protected boolean omnidirectionalAirMover() {
-    return hasBodyItem();
-  }
-  
-  public boolean canFreeze() {
-    if (hasBodyItem())
-      return false; 
-    return super.canFreeze();
-  }
-  
-  protected InteractionResult mobInteract(Player player, InteractionHand hand) {
-    ItemStack heldItem = player.getItemInHand(hand);
-    if (isBaby()) {
-      if (isFood(heldItem) && canAgeUp()) {
-        int age = getAge();
-        usePlayerItem(player, hand, heldItem);
-        ageUp(getSpeedUpSecondsWhenFeeding(-age), true);
-        return InteractionResult.SUCCESS;
-      } 
-      return super.mobInteract(player, hand);
-    } 
-    if (isPrimed())
-      return InteractionResult.PASS; 
-    if (canExplode() && (
-      heldItem.is(Items.FLINT_AND_STEEL) || heldItem.is(Items.FIRE_CHARGE))) {
-      Level level = level();
-      if (level instanceof ServerLevel) {
-        ServerLevel serverLevel = (ServerLevel)level;
-        if (!serverLevel.getGameRules().get(GameRules.TNT_EXPLODES)) {
-          player.sendOverlayMessage(Component.translatable("block.minecraft.tnt.disabled"));
-          return InteractionResult.PASS;
-        } 
-      } 
-      primeTime(false);
-      if (heldItem.is(Items.FLINT_AND_STEEL)) {
-        heldItem.hurtAndBreak(1, player, hand.asEquipmentSlot());
-      } else {
-        heldItem.consume(1, player);
-      } 
-      player.awardStat(Stats.ITEM_USED.get(heldItem.getItem()));
-      return InteractionResult.SUCCESS_SERVER;
-    } 
-    if (heldItem.is(Items.SHEARS) && readyForShearing()) {
-      Level level = level();
-      if (level instanceof ServerLevel) {
-        ServerLevel serverLevel = (ServerLevel)level;
-        ItemStack itemStackToShear = getItemBySlot(EquipmentSlot.BODY);
-        shear(serverLevel, SoundSource.PLAYERS, heldItem);
-        gameEvent(GameEvent.SHEAR, player);
-        heldItem.hurtAndBreak(1, player, hand.asEquipmentSlot());
-        CriteriaTriggers.PLAYER_SHEARED_EQUIPMENT.trigger((ServerPlayer)player, itemStackToShear, this);
-      } 
-      return InteractionResult.SUCCESS;
-    } 
-    if (isSwallowableItem(heldItem)) {
-      boolean itWorked = equipItem(heldItem);
-      if (itWorked) {
-        heldItem.consume(1, player);
-        gameEvent(GameEvent.ENTITY_INTERACT);
-      } 
-      return itWorked ? InteractionResult.SUCCESS : InteractionResult.PASS;
-    } 
-    return Bucketable.bucketMobPickup(player, hand, this).orElse(super.mobInteract(player, hand));
-  }
-  
-  public boolean equipItem(ItemStack heldItem) {
-    if (isBaby())
-      return false; 
-    if (hasBodyItem()) {
-      Item swallowedItem = getItemBySlot(EquipmentSlot.BODY).getItem();
-      if (heldItem.is(swallowedItem))
-        return false; 
-      Vec3 equipmentSpawnOffset = getAttachments().getAverage(EntityAttachment.PASSENGER);
-      Level level = level();
-      if (level instanceof ServerLevel) {
-        ServerLevel serverLevel = (ServerLevel)level;
-        spawnAtLocation(serverLevel, getItemBySlot(EquipmentSlot.BODY), equipmentSpawnOffset);
-      } 
-    } 
-    setItemSlotAndDropWhenKilled(EquipmentSlot.BODY, heldItem.copyWithCount(1));
-    playSound(getAbsorbSound());
-    return true;
-  }
-  
-  private void applyContactDamage(Entity entity) {
-    Level level = level();
-    if (level instanceof ServerLevel) {
-      ServerLevel serverLevel = (ServerLevel)level;
-      for (SulfurCubeArchetype.ContactDamage damage : this.contactDamages)
-        entity.hurtServer(serverLevel, new DamageSource(damage.damageType(), damage.attributeToSource() ? this : null), damage.amount().sample(getRandom())); 
-    } 
-  }
-  
-  public boolean canBePickedUpWithBucket(ItemStack itemStack) {
-    return (itemStack.getItem() == Items.BUCKET);
-  }
-  
-  public EquipmentSlot getEquipmentSlotForItem(ItemStack itemStack) {
-    if (isSwallowableItem(itemStack))
-      return EquipmentSlot.BODY; 
-    return super.getEquipmentSlotForItem(itemStack);
-  }
-  
-  public boolean isEquippableInSlot(ItemStack itemStack, EquipmentSlot slot) {
-    if (slot == EquipmentSlot.BODY)
-      return isSwallowableItem(itemStack); 
-    return super.isEquippableInSlot(itemStack, slot);
-  }
-  
-  public SoundSource getSoundSource() {
-    return SoundSource.NEUTRAL;
-  }
-  
-  protected SoundEvent getHurtSound(DamageSource source) {
-    if (isTiny())
-      return SoundEvents.SULFUR_CUBE_SMALL_HURT; 
-    return SoundEvents.SULFUR_CUBE_HURT;
-  }
-  
-  protected SoundEvent getDeathSound() {
-    if (isTiny())
-      return SoundEvents.SULFUR_CUBE_SMALL_DEATH; 
-    return SoundEvents.SULFUR_CUBE_DEATH;
-  }
-  
-  protected SoundEvent getSquishSound() {
-    if (isTiny())
-      return SoundEvents.SULFUR_CUBE_SMALL_SQUISH; 
-    if (hasBodyItem())
-      return SoundEvents.SULFUR_CUBE_BOUNCE; 
-    return SoundEvents.SULFUR_CUBE_SQUISH;
-  }
-  
-  protected SoundEvent getJumpSound() {
-    return isTiny() ? SoundEvents.SULFUR_CUBE_SMALL_JUMP : SoundEvents.SULFUR_CUBE_JUMP;
-  }
-  
-  private SoundEvent getHitSound() {
-    return SoundEvents.SULFUR_CUBE_HIT;
-  }
-  
-  private SoundEvent getPushSound() {
-    return SoundEvents.SULFUR_CUBE_PUSH;
-  }
-  
-  private SoundEvent getAbsorbSound() {
-    return SoundEvents.SULFUR_CUBE_ABSORB;
-  }
-  
-  private SoundEvent getEjectSound() {
-    return SoundEvents.SULFUR_CUBE_EJECT;
-  }
-  
-  protected void playStepSound(BlockPos pos, BlockState blockState) {
-    if (!hasBodyItem())
-      super.playStepSound(pos, blockState); 
-  }
-  
-  protected ParticleOptions getParticleType() {
-    return ParticleTypes.SULFUR_CUBE_GOO;
-  }
-  
-  public static AttributeSupplier.Builder createSulfurCubeAttributes() {
-    return Mob.createMobAttributes()
-      .add(Attributes.TEMPT_RANGE, 8.0D);
-  }
-  
-  public void shear(ServerLevel level, SoundSource soundSource, ItemStack tool) {
-    Vec3 equipmentSpawnOffset = getAttachments().getAverage(EntityAttachment.PASSENGER);
-    ItemStack itemStackToShear = getItemBySlot(EquipmentSlot.BODY);
-    setItemSlot(EquipmentSlot.BODY, ItemStack.EMPTY);
-    spawnAtLocation(level, itemStackToShear, equipmentSpawnOffset);
-    playSound(getEjectSound());
-    this.pickupTimer = 100;
-  }
-  
-  public boolean readyForShearing() {
-    return hasBodyItem();
-  }
-  
-  private static class SulfurCubeTemptGoal extends TemptGoal.ForNonPathfinders {
-    public SulfurCubeTemptGoal(Mob mob, double speedModifier, Predicate<ItemStack> items, boolean canScare, double stopDistance) {
-      super(mob, speedModifier, items, canScare, stopDistance);
-      setFlags(EnumSet.of(Goal.Flag.LOOK));
-    }
-    
-    protected void stopNavigation() {
-      MoveControl moveControl = this.mob.getMoveControl();
-      if (moveControl instanceof AbstractCubeMob.CubeMobMoveControl) {
-        AbstractCubeMob.CubeMobMoveControl cubeMobMoveControl = (AbstractCubeMob.CubeMobMoveControl)moveControl;
-        cubeMobMoveControl.setWantedMovement(0.0D);
-      } 
-    }
-    
-    protected void navigateTowards(Player player) {
-      this.mob.lookAt(player, 10.0F, 10.0F);
-      MoveControl moveControl = this.mob.getMoveControl();
-      if (moveControl instanceof AbstractCubeMob.CubeMobMoveControl) {
-        AbstractCubeMob.CubeMobMoveControl cubeMobMoveControl = (AbstractCubeMob.CubeMobMoveControl)moveControl;
-        cubeMobMoveControl.setDirection(this.mob.getYRot(), true);
-      } 
-    }
-  }
-  
-  private static final Predicate<ItemEntity> ALLOWED_ITEMS = e -> (!e.hasPickUpDelay() && e.isAlive() && isSwallowableItem(e.getItem()));
-  
-  private class SulfurCubeSearchForItemsGoal extends Goal {
-    private final SulfurCube sulfurCube;
-    
-    private ItemEntity targetItem;
-    
-    public SulfurCubeSearchForItemsGoal(SulfurCube sulfurCube) {
-      setFlags(EnumSet.of(Goal.Flag.LOOK));
-      this.sulfurCube = sulfurCube;
-    }
-    
-    public boolean canUse() {
-      if (this.sulfurCube.isBaby() || this.sulfurCube.pickupTimer > 0)
-        return false; 
-      this.targetItem = (ItemEntity)getServerLevel(this.sulfurCube).getNearestEntity(this.sulfurCube.level().getEntitiesOfClass(ItemEntity.class, this.sulfurCube.getBoundingBox().inflate(8.0D, 8.0D, 8.0D), SulfurCube.ALLOWED_ITEMS), this.sulfurCube.getX(), this.sulfurCube.getY(), this.sulfurCube.getZ());
-      return (this.targetItem != null);
-    }
-    
-    public void tick() {
-      SulfurCube.this.lookAt(this.targetItem, 10.0F, 10.0F);
-      MoveControl moveControl = SulfurCube.this.getMoveControl();
-      if (moveControl instanceof AbstractCubeMob.CubeMobMoveControl) {
-        AbstractCubeMob.CubeMobMoveControl cubeMobMoveControl = (AbstractCubeMob.CubeMobMoveControl)moveControl;
-        cubeMobMoveControl.setDirection(SulfurCube.this.getYRot(), true);
-      } 
-    }
-  }
-  
-  public boolean canPickUpLoot() {
-    return !hasBodyItem();
-  }
-  
-  private static boolean isSwallowableItem(ItemStack itemStack) {
-    return itemStack.is(ItemTags.SULFUR_CUBE_SWALLOWABLE);
-  }
-  
-  public boolean canUseSlot(EquipmentSlot slot) {
-    if (slot == EquipmentSlot.BODY)
-      return (isAlive() && !isBaby()); 
-    return super.canUseSlot(slot);
-  }
-  
-  protected boolean canDispenserEquipIntoSlot(EquipmentSlot slot) {
-    return (slot == EquipmentSlot.BODY);
-  }
-  
-  public boolean canHoldItem(ItemStack itemStack) {
-    ItemStack heldItemStack = getItemBySlot(EquipmentSlot.BODY);
-    return (heldItemStack.isEmpty() && isSwallowableItem(itemStack) && !isBaby());
-  }
-  
-  protected void pickUpItem(ServerLevel level, ItemEntity entity) {
-    ItemStack itemStack = entity.getItem();
-    if (canHoldItem(itemStack) && this.pickupTimer <= 0) {
-      onItemPickup(entity);
-      setItemSlot(EquipmentSlot.BODY, itemStack.split(1));
-      playSound(getAbsorbSound());
-      setGuaranteedDrop(EquipmentSlot.BODY);
-      take(entity, 1);
-    } 
-  }
-  
-  protected int getBaseExperienceReward(ServerLevel level) {
-    return isBaby() ? 0 : (1 + this.random.nextInt(2));
-  }
-  
-  protected int getSplitCount() {
-    if (isPrimed())
-      return 0; 
-    return 2;
-  }
-  
-  protected void setSpawnSize(ServerLevelAccessor level, DifficultyInstance difficulty) {
-    if (isBaby()) {
-      setSize(1, true);
-    } else {
-      setSize(2, true);
-    } 
-  }
-  
-  public void setSize(int size, boolean updateHealth) {
-    super.setSize(size, updateHealth);
-    if (updateHealth && size == 1 && !isBaby())
-      setBaby(true); 
-  }
-  
-  protected void setUpSplitCube(AbstractCubeMob cubeMob, int halfSize, float xd, float zd) {
-    super.setUpSplitCube(cubeMob, halfSize, xd, zd);
-    cubeMob.setBaby(true);
-  }
-  
-  public AbstractCubeMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
-    SulfurCube sulfurCube = EntityTypes.SULFUR_CUBE.create(level, EntitySpawnReason.BREEDING);
-    if (sulfurCube != null)
-      sulfurCube.setSize(1, true); 
-    return sulfurCube;
-  }
-  
-  private boolean isFood(ItemStack itemStack) {
-    return itemStack.is(ItemTags.SULFUR_CUBE_FOOD);
-  }
-  
-  protected void ageBoundaryReached() {
-    super.ageBoundaryReached();
-    if (!isBaby())
-      setSize(2, true); 
-  }
-  
-  protected void addAdditionalSaveData(ValueOutput output) {
-    super.addAdditionalSaveData(output);
-    output.putInt("pickup_timer", this.pickupTimer);
-    output.putBoolean("from_bucket", fromBucket());
-    output.putInt("fuse", getFuse());
-  }
-  
-  protected void readAdditionalSaveData(ValueInput input) {
-    this.pickupTimer = input.getIntOr("pickup_timer", 0);
-    setFromBucket(input.getBooleanOr("from_bucket", false));
-    setFuse(input.getIntOr("fuse", -1));
-    this.entityData.set(MAX_FUSE, Integer.valueOf(getFuse()));
-    super.readAdditionalSaveData(input);
-  }
-  
-  private class SulfurCubeLookControl extends LookControl {
-    private SulfurCubeLookControl() {
-      super(SulfurCube.this);
-    }
-    
-    public void tick() {
-      if (!SulfurCube.this.hasBodyItem()) {
-        super.tick();
-        return;
-      } 
-      float closeAngle = Mth.wrapDegrees90(SulfurCube.this.getYRot());
-      SulfurCube.this.setYRot(SulfurCube.this.getYRot() - closeAngle);
-      SulfurCube.this.setYHeadRot(SulfurCube.this.getYRot());
-    }
-  }
-  
-  protected static class SulfurCubeMobMoveControl<T extends SulfurCube> extends AbstractCubeMob.CubeMobMoveControl<T> {
-    public SulfurCubeMobMoveControl(T cubeMob) {
-      super(cubeMob);
-    }
-    
-    public void tick() {
-      if (!((SulfurCube)this.mob).hasBodyItem())
-        super.tick(); 
-    }
-  }
-  
-  protected void doPush(Entity entity) {
-    super.doPush(entity);
-    applyContactDamage(entity);
-  }
-  
-  public void playerTouch(Player player) {
-    super.playerTouch(player);
-    playerPush(player);
-  }
-  
-  private void playerPush(Player player) {
-    if (!hasBodyItem())
-      return; 
-    Vec3 cubeToPlayer = position().subtract(player.position());
-    double playerFeetPosition = player.getY();
-    double sulfurCubeBottomPosition = getY();
-    double sulfurCubeTopPosition = sulfurCubeBottomPosition + (double)getBbHeight();
-    double playerTopPosition = playerFeetPosition + (double)player.getBbHeight();
-    if (cubeToPlayer.horizontalDistance() < 1.2999999523162842D && playerFeetPosition <= sulfurCubeTopPosition && playerTopPosition > sulfurCubeBottomPosition) {
-      double knockback = Math.max(0.0D, 1.0D - getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
-      Vec3 pushDirection = cubeToPlayer.horizontal().normalize().scale(knockback);
-      double playerSpeed = player.getKnownSpeed().length() * 2.0D * 0.30000001192092896D;
-      playerSpeed = Mth.clamp(playerSpeed, 0.0D, 0.5D);
-      Vec3 pushVelocity = new Vec3(pushDirection.x, onGround() ? (knockback * 0.30000001192092896D) : 0.0D, pushDirection.z).scale(playerSpeed);
-      this.needsSync = true;
-      if (pushVelocity.lengthSqr() > 0.25D)
-        playSound(getPushSound()); 
-      addDeltaMovement(pushVelocity);
-      applyContactDamage(player);
-    } 
-  }
-  
-  private Vec2 applyHorizontalHitAngleScale(float horizontalAngleScale, Vec2 originalAngle, Vec3 attackerPosition, Vec3 attackerAimDirection, Vec3 targetCenter) {
-    Vec3 attackerToTarget = targetCenter.subtract(attackerPosition).normalize();
-    float angleDiff = (float)Math.atan2(attackerAimDirection.x * attackerToTarget.z - attackerAimDirection.z * attackerToTarget.x, attackerAimDirection.x * attackerToTarget.x + attackerAimDirection.z * attackerToTarget.z);
-    return originalAngle.rotate((double)(angleDiff * horizontalAngleScale));
-  }
-  
-  private Vec2 applyVerticalHitAnglePowerTransfer(float verticalHitAngleScale, float horizontalPower, float verticalPower, Vec3 attackerPosition, Vec3 attackerAimDirection, Vec3 targetCenteredPosition, float targetHeight) {
-    float targetHalfHeight = 0.5F * targetHeight;
-    Vec3 targetTopPos = targetCenteredPosition.add(0.0D, (double)targetHalfHeight, 0.0D);
-    Vec3 tagetBottomPos = targetCenteredPosition.add(0.0D, (double)-targetHalfHeight, 0.0D);
-    Vec3 attackerToTargetTop = targetTopPos.subtract(attackerPosition).normalize();
-    Vec3 attackerToTargetBottom = tagetBottomPos.subtract(attackerPosition).normalize();
-    float verticalHitAngleFactor = (float)Mth.clampedMap(attackerAimDirection.y, attackerToTargetTop.y, attackerToTargetBottom.y, -1.0D, 1.0D);
-    float transferredPowerRatio = Math.abs(verticalHitAngleFactor * verticalHitAngleScale);
-    if (verticalHitAngleFactor < 0.0F)
-      transferredPowerRatio = -transferredPowerRatio; 
-    float px = horizontalPower * (1.0F - transferredPowerRatio);
-    float py = verticalPower * (1.0F + transferredPowerRatio);
-    return new Vec2(px, py);
-  }
-  
-  private Vec2 applyVerticalPositionAnglePowerRotation(float verticalPositionAngleScale, float horizontalPower, float verticalPower, Vec3 attackerFeetPosition, Vec3 targetFeetPosition) {
-    Vec3 attackerFeetToTargetFeet = targetFeetPosition.subtract(attackerFeetPosition);
-    float verticalPositionAngle = (float)Math.atan2(-attackerFeetToTargetFeet.y, attackerFeetToTargetFeet.horizontalDistance());
-    Vec2 powerBeforeRotation = new Vec2(horizontalPower, verticalPower);
-    return powerBeforeRotation.rotate((double)(-verticalPositionAngle * verticalPositionAngleScale));
-  }
-  
-  public void knockback(double power, double xd, double zd, DamageSource source, float damage) {
-    if (source.getEntity() == null || !hasBodyItem()) {
-      super.knockback(power, xd, zd, source, damage);
-      return;
-    } 
-    float horizontalHitAngleScale = 1.6F;
-    float verticalHitAngleScale = 0.5F;
-    float verticalPositionAngleScale = 0.8F;
-    float horizontalPower = this.knockbackModifier.horizontalPower();
-    float verticalPower = this.knockbackModifier.verticalPower();
-    Vec2 originalAngle = new Vec2((float)xd, (float)zd);
-    Vec2 newAngle = applyHorizontalHitAngleScale(1.6F, originalAngle, 
+   public static final int SPLIT_COUNT = 2;
+   public static final int MAX_SIZE = 2;
+   public static final int MIN_SIZE = 1;
+   public static final int PICKUP_TIMER_DURATION = 100;
+   public static final double PUSH_DISTANCE_THRESHOLD = 1.3F;
+   private int pickupTimer = 0;
+   private boolean floatsInLiquids = false;
+   private static final double MAX_PLAYER_PUSH_SPEED = 0.5;
+   private static final float PLAYER_PUSH_SPEED_SCALE_MULTIPLIER = 0.3F;
+   private static final float VERTICAL_PUSH_MULTIPLIER = 0.3F;
+   private static final float DAMAGE_MULTIPLIER_SCALE = 0.6F;
+   private static final float PUSH_SOUND_THRESHOLD = 0.5F;
+   private Optional<SulfurCubeArchetype.ExplosionData> explosionData = Optional.empty();
+   private SulfurCubeArchetype.KnockbackModifiers knockbackModifier = SulfurCubeArchetype.DEFAULT_KNOCKBACK_MODIFIERS;
+   private int fuse = -1;
+   private List<SulfurCubeArchetype.ContactDamage> contactDamages = new ArrayList<>();
+   private static final EntityDataAccessor<Integer> MAX_FUSE = SynchedEntityData.defineId(SulfurCube.class, EntityDataSerializers.INT);
+   private static final EntityDataAccessor<Boolean> FROM_BUCKET = SynchedEntityData.defineId(SulfurCube.class, EntityDataSerializers.BOOLEAN);
+   private static final boolean DEFAULT_FROM_BUCKET = false;
+   private static final float HORIZONTAL_HIT_ANGLE_SCALE = 1.6F;
+   private static final float VERTICAL_HIT_ANGLE_SCALE = 0.5F;
+   private static final float VERTICAL_POSITION_ANGLE_SCALE = 0.8F;
+   private static final Predicate<ItemEntity> ALLOWED_ITEMS = e -> !e.hasPickUpDelay() && e.isAlive() && isSwallowableItem(e.getItem());
 
-        
-        source.getEntity().getEyePosition(), 
-        source.getEntity().getLookAngle().normalize(), 
-        getBoundingBox().getCenter());
-    Vec2 newPower = applyVerticalHitAnglePowerTransfer(0.5F, horizontalPower, verticalPower, 
+   public SulfurCube(final EntityType<? extends SulfurCube> type, final Level level) {
+      super(type, level);
+      this.lookControl = new SulfurCube.SulfurCubeLookControl();
+      this.moveControl = new SulfurCube.SulfurCubeMobMoveControl<>(this);
+   }
 
+   @Override
+   protected void defineSynchedData(final SynchedEntityData.Builder entityData) {
+      super.defineSynchedData(entityData);
+      entityData.define(FROM_BUCKET, false);
+      entityData.define(MAX_FUSE, -1);
+   }
 
-        
-        source.getEntity().getEyePosition(), 
-        source.getEntity().getLookAngle().normalize(), 
-        getBoundingBox().getCenter(), 
-        getBbHeight());
-    horizontalPower = newPower.x;
-    verticalPower = newPower.y;
-    newPower = applyVerticalPositionAnglePowerRotation(0.8F, horizontalPower, verticalPower, 
+   @Override
+   protected void addBehaviourGoals() {
+      this.goalSelector
+         .addGoal(
+            2,
+            new SulfurCube.SulfurCubeTemptGoal(
+               this, 1.0, itemStack -> this.isBaby() ? itemStack.is(ItemTags.SULFUR_CUBE_FOOD) : isSwallowableItem(itemStack), false, 1.0
+            )
+         );
+      this.goalSelector.addGoal(3, new SulfurCube.SulfurCubeSearchForItemsGoal(this));
+   }
 
+   @Override
+   public boolean fromBucket() {
+      return this.entityData.get(FROM_BUCKET);
+   }
 
-        
-        source.getEntity().position(), 
-        position());
-    horizontalPower = newPower.x;
-    verticalPower = newPower.y;
-    xd = (double)newAngle.x;
-    zd = (double)newAngle.y;
-    horizontalPower *= Mth.sqrt(damage);
-    verticalPower *= Mth.sqrt(damage);
-    double knockBackResistance = getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
-    horizontalPower *= (float)(1.0D - knockBackResistance);
-    verticalPower *= (float)(1.0D - knockBackResistance);
-    this.needsSync = true;
-    Vec3 deltaMovement = getDeltaMovement();
-    horizontalPower *= 0.4F;
-    Vec3 horizontalKnockback = new Vec3(xd, 0.0D, zd).normalize().scale((double)horizontalPower);
-    setDeltaMovement(deltaMovement.x - horizontalKnockback.x, deltaMovement.y + (double)verticalPower * 1.2D, deltaMovement.z - horizontalKnockback.z);
-  }
-  
-  public <T> T get(DataComponentType<? extends T> type) {
-    if (type == DataComponents.SULFUR_CUBE_CONTENT)
-      return castComponentValue(type, getSulfurCubeContent(getBodyArmorItem())); 
-    return super.get(type);
-  }
-  
-  protected void applyImplicitComponents(DataComponentGetter components) {
-    applyImplicitComponentIfPresent(components, DataComponents.SULFUR_CUBE_CONTENT);
-    super.applyImplicitComponents(components);
-  }
-  
-  protected <T> boolean applyImplicitComponent(DataComponentType<T> type, T value) {
-    if (type == DataComponents.SULFUR_CUBE_CONTENT) {
-      setSulfurCubeContent(SulfurCube.<SulfurCubeContent>castComponentValue(DataComponents.SULFUR_CUBE_CONTENT, value));
+   public int getFuse() {
+      return this.fuse;
+   }
+
+   public boolean isPrimed() {
+      return this.getFuse() >= 0;
+   }
+
+   private void setFuse(final int fuse) {
+      this.fuse = fuse;
+   }
+
+   @Override
+   public void onSyncedDataUpdated(final EntityDataAccessor<?> accessor) {
+      if (MAX_FUSE.equals(accessor)) {
+         this.setFuse(this.entityData.get(MAX_FUSE));
+      }
+
+      super.onSyncedDataUpdated(accessor);
+   }
+
+   @Override
+   public void setFromBucket(final boolean fromBucket) {
+      this.entityData.set(FROM_BUCKET, fromBucket);
+   }
+
+   @Override
+   public SoundEvent getPickupSound() {
+      return SoundEvents.BUCKET_FILL_SULFUR_CUBE;
+   }
+
+   @Override
+   public void saveToBucketTag(final ItemStack bucket) {
+      Bucketable.saveDefaultDataToBucketTag(this, bucket);
+      bucket.copyFrom(DataComponents.SULFUR_CUBE_CONTENT, this);
+      CustomData.update(DataComponents.BUCKET_ENTITY_DATA, bucket, tag -> {
+         tag.putInt("age", this.getAge());
+         tag.putBoolean("age_locked", this.isAgeLocked());
+      });
+   }
+
+   @Override
+   public boolean canBreatheUnderwater() {
+      return this.hasBodyItem() || super.canBreatheUnderwater();
+   }
+
+   @Override
+   protected void travelInFluid(final Vec3 input) {
+      super.travelInFluid(input);
+      if (this.hasBodyItem() && this.floatsInLiquids) {
+         float vibeAmount = 0.2F * Mth.sin(this.tickCount * 0.4F);
+         double immersion = this.getFluidHeight(this.isInWater() ? FluidTags.WATER : FluidTags.LAVA) - this.getFluidJumpThreshold() + vibeAmount;
+         if (immersion > 0.0) {
+            this.setDeltaMovement(this.getDeltaMovement().add(0.0, Math.min(1.0, immersion) * 0.04F, 0.0));
+         }
+      }
+   }
+
+   @Override
+   public double getFluidJumpThreshold() {
+      return this.getBbHeight() * 0.2;
+   }
+
+   @Override
+   public void loadFromBucketTag(final CompoundTag tag) {
+      Bucketable.loadDefaultDataFromBucketTag(this, tag);
+      this.setAge(tag.getIntOr("age", 0));
+      this.setAgeLocked(tag.getBooleanOr("age_locked", false));
+   }
+
+   @Override
+   public ItemStack getBucketItemStack() {
+      return new ItemStack(Items.SULFUR_CUBE_BUCKET);
+   }
+
+   @Override
+   protected void addTargetingGoals() {
+   }
+
+   @Override
+   public float getLightLevelDependentMagicValue() {
+      return 1.0F;
+   }
+
+   @Override
+   protected boolean isDealsDamage() {
+      return false;
+   }
+
+   public static boolean checkSulfurCubeSpawnRules(
+      final EntityType<SulfurCube> type, final LevelAccessor level, final EntitySpawnReason spawnReason, final BlockPos pos, final RandomSource random
+   ) {
       return true;
-    } 
-    return super.applyImplicitComponent(type, value);
-  }
-  
-  private static SulfurCubeContent getSulfurCubeContent(ItemStack itemStack) {
-    return itemStack.isEmpty() ? null : SulfurCubeContent.ofNonEmpty(itemStack);
-  }
-  
-  private void setSulfurCubeContent(SulfurCubeContent sulfurCubeContent) {
-    setItemSlotAndDropWhenKilled(EquipmentSlot.BODY, sulfurCubeContent.absorbedBlockItemStack().create());
-  }
-  
-  public Vec3 getLeashOffset() {
-    return new Vec3(0.0D, (double)(getBbHeight() / 2.0F), 0.0D);
-  }
-  
-  protected void setcubeMobHealth(int actualSize) {
-    getAttribute(Attributes.MAX_HEALTH).setBaseValue((double)(4 * actualSize));
-  }
+   }
+
+   @Override
+   public boolean requiresCustomPersistence() {
+      return super.requiresCustomPersistence() || this.hasBodyItem() || this.fromBucket();
+   }
+
+   @Override
+   public boolean canBeLeashed() {
+      return this.hasBodyItem();
+   }
+
+   @Override
+   public boolean hurtServer(final ServerLevel level, final DamageSource source, final float damage) {
+      if (this.hasBodyItem()) {
+         if (this.canExplode() && !this.isPrimed()) {
+            Entity sourceEntity = source.getDirectEntity();
+            if (source.is(DamageTypeTags.IS_FIRE) || sourceEntity instanceof AbstractArrow projectile && projectile.isOnFire()) {
+               this.primeTime(false);
+            } else if (source.is(DamageTypeTags.IS_EXPLOSION)) {
+               this.primeTime(true);
+            }
+         }
+
+         if (source.is(DamageTypeTags.SULFUR_CUBE_WITH_BLOCK_IMMUNE_TO)) {
+            if (!source.is(DamageTypeTags.NO_KNOCKBACK)) {
+               this.dealDefaultKnockback(source, damage, true);
+            }
+
+            this.playSound(this.getHitSound());
+            return true;
+         }
+      }
+
+      return super.hurtServer(level, source, damage);
+   }
+
+   public boolean hasBodyItem() {
+      return !this.getItemBySlot(EquipmentSlot.BODY).isEmpty();
+   }
+
+   public boolean canExplode() {
+      return this.explosionData.isPresent() && this.isAlive() && !this.isPrimed();
+   }
+
+   @VisibleForTesting
+   public List<SulfurCubeArchetype> matchingArchetypes(final ItemStack stack) {
+      return this.level()
+         .registryAccess()
+         .lookupOrThrow(Registries.SULFUR_CUBE_ARCHETYPE)
+         .stream()
+         .filter(arch -> stack.is(arch.items()))
+         .collect(Collectors.toCollection(ArrayList::new));
+   }
+
+   @Override
+   public void tick() {
+      this.tickFuse();
+      this.primeWhenOnPoweredPosition();
+      super.tick();
+   }
+
+   private void tickFuse() {
+      if (this.fuse > 0) {
+         this.fuse--;
+      }
+
+      if (!this.explosionData.isEmpty()) {
+         if (this.fuse == 0) {
+            this.dropLeash();
+            this.dead = true;
+            if (this.level() instanceof ServerLevel level) {
+               if (level.getGameRules().get(GameRules.TNT_EXPLODES)) {
+                  level.explode(
+                     this,
+                     Explosion.getDefaultDamageSource(this.level(), this),
+                     this.getPortalCooldown() > 0 ? PrimedTnt.USED_PORTAL_DAMAGE_CALCULATOR : null,
+                     this.getX(),
+                     this.getY(0.0625),
+                     this.getZ(),
+                     this.explosionData.get().power(),
+                     this.explosionData.get().causesFire(),
+                     Level.ExplosionInteraction.MOB
+                  );
+               }
+
+               this.triggerOnDeathMobEffects(level, Entity.RemovalReason.KILLED);
+            }
+
+            this.discard();
+         }
+      }
+   }
+
+   private void primeWhenOnPoweredPosition() {
+      if (this.level() instanceof ServerLevel level && this.canExplode()) {
+         BlockPos here = BlockPos.containing(this.position());
+         if (level.getBestOwnOrNeighbourSignal(here) != 0) {
+            this.primeTime(false);
+         }
+      }
+   }
+
+   public boolean primeTime(final boolean imminent) {
+      if (!this.explosionData.isEmpty()
+         && this.isAlive()
+         && this.level() instanceof ServerLevel serverLevel
+         && serverLevel.getGameRules().get(GameRules.TNT_EXPLODES)
+         && !this.isPrimed()) {
+         int fuse = this.explosionData.get().fuse();
+         int fuseTime = imminent ? PrimedTnt.getRandomShortFuse(fuse, this.getRandom()) : fuse;
+         this.setInvulnerable(true);
+         this.setFuse(fuseTime);
+         this.entityData.set(MAX_FUSE, fuseTime);
+         this.makeSound(SoundEvents.TNT_PRIMED);
+         this.gameEvent(GameEvent.PRIME_FUSE);
+         return true;
+      } else {
+         return false;
+      }
+   }
+
+   @Override
+   protected void customServerAiStep(final ServerLevel level) {
+      super.customServerAiStep(level);
+      if (this.pickupTimer > 0) {
+         this.pickupTimer--;
+      }
+   }
+
+   @Override
+   protected @Nullable Map<EquipmentSlot, ItemStack> collectEquipmentChanges(final Map<EquipmentSlot, ItemStack> lastEquipmentItems) {
+      ItemStack previous = lastEquipmentItems.get(EquipmentSlot.BODY);
+      ItemStack current = this.getItemBySlot(EquipmentSlot.BODY);
+      if (this.equipmentHasChanged(previous, current)) {
+         if (!current.isEmpty()) {
+            this.removeAllGoals(g -> true);
+            this.setSpeed(0.0F);
+         } else {
+            this.registerGoals();
+         }
+
+         for (SulfurCubeArchetype archetype : this.matchingArchetypes(previous)) {
+            for (SulfurCubeArchetype.AttributeEntry mod : archetype.attributeModifiers()) {
+               AttributeInstance attr = this.getAttribute(mod.attribute());
+               if (attr != null) {
+                  attr.removeModifier(mod.modifier());
+               }
+            }
+         }
+
+         this.floatsInLiquids = false;
+         this.explosionData = Optional.empty();
+         this.contactDamages.clear();
+         this.knockbackModifier = SulfurCubeArchetype.DEFAULT_KNOCKBACK_MODIFIERS;
+
+         for (SulfurCubeArchetype archetype : this.matchingArchetypes(current)) {
+            if (archetype.buoyant()) {
+               this.floatsInLiquids = true;
+            }
+
+            if (archetype.explosion().isPresent()) {
+               this.explosionData = archetype.explosion();
+            }
+
+            if (archetype.contactDamage().isPresent()) {
+               this.contactDamages.add(archetype.contactDamage().get());
+            }
+
+            this.knockbackModifier = archetype.knockbackModifiers();
+
+            for (SulfurCubeArchetype.AttributeEntry mod : archetype.attributeModifiers()) {
+               AttributeInstance attr = this.getAttribute(mod.attribute());
+               if (attr != null) {
+                  attr.addOrUpdateTransientModifier(mod.modifier());
+               }
+            }
+         }
+      }
+
+      return super.collectEquipmentChanges(lastEquipmentItems);
+   }
+
+   @Override
+   public float maxUpStep() {
+      return this.hasBodyItem() ? 0.0F : super.maxUpStep();
+   }
+
+   @Override
+   protected boolean omnidirectionalAirMover() {
+      return this.hasBodyItem();
+   }
+
+   @Override
+   public boolean canFreeze() {
+      return this.hasBodyItem() ? false : super.canFreeze();
+   }
+
+   @Override
+   protected InteractionResult mobInteract(final Player player, final InteractionHand hand) {
+      ItemStack heldItem = player.getItemInHand(hand);
+      if (this.isBaby()) {
+         if (this.isFood(heldItem) && this.canAgeUp()) {
+            int age = this.getAge();
+            this.usePlayerItem(player, hand, heldItem);
+            this.ageUp(getSpeedUpSecondsWhenFeeding(-age), true);
+            return InteractionResult.SUCCESS;
+         } else {
+            return super.mobInteract(player, hand);
+         }
+      } else {
+         if (this.isPrimed()) {
+            return InteractionResult.PASS;
+         }
+
+         if (!this.canExplode() || !heldItem.is(Items.FLINT_AND_STEEL) && !heldItem.is(Items.FIRE_CHARGE)) {
+            if (heldItem.is(Items.SHEARS) && this.readyForShearing()) {
+               if (this.level() instanceof ServerLevel level) {
+                  ItemStack itemStackToShear = this.getItemBySlot(EquipmentSlot.BODY);
+                  this.shear(level, SoundSource.PLAYERS, heldItem);
+                  this.gameEvent(GameEvent.SHEAR, player);
+                  heldItem.hurtAndBreak(1, player, hand.asEquipmentSlot());
+                  CriteriaTriggers.PLAYER_SHEARED_EQUIPMENT.trigger((ServerPlayer)player, itemStackToShear, this);
+               }
+
+               return InteractionResult.SUCCESS;
+            } else if (isSwallowableItem(heldItem)) {
+               boolean itWorked = this.equipItem(heldItem);
+               if (itWorked) {
+                  heldItem.consume(1, player);
+                  this.gameEvent(GameEvent.ENTITY_INTERACT);
+               }
+
+               return itWorked ? InteractionResult.SUCCESS : InteractionResult.PASS;
+            } else {
+               return Bucketable.bucketMobPickup(player, hand, this).orElse(super.mobInteract(player, hand));
+            }
+         } else if (this.level() instanceof ServerLevel serverLevel && !serverLevel.getGameRules().get(GameRules.TNT_EXPLODES)) {
+            player.sendOverlayMessage(Component.translatable("block.minecraft.tnt.disabled"));
+            return InteractionResult.PASS;
+         } else {
+            this.primeTime(false);
+            if (heldItem.is(Items.FLINT_AND_STEEL)) {
+               heldItem.hurtAndBreak(1, player, hand.asEquipmentSlot());
+            } else {
+               heldItem.consume(1, player);
+            }
+
+            player.awardStat(Stats.ITEM_USED.get(heldItem.getItem()));
+            return InteractionResult.SUCCESS_SERVER;
+         }
+      }
+   }
+
+   public boolean equipItem(final ItemStack heldItem) {
+      if (this.isBaby()) {
+         return false;
+      }
+
+      if (this.hasBodyItem()) {
+         Item swallowedItem = this.getItemBySlot(EquipmentSlot.BODY).getItem();
+         if (heldItem.is(swallowedItem)) {
+            return false;
+         }
+
+         Vec3 equipmentSpawnOffset = this.getAttachments().getAverage(EntityAttachment.PASSENGER);
+         if (this.level() instanceof ServerLevel serverLevel) {
+            this.spawnAtLocation(serverLevel, this.getItemBySlot(EquipmentSlot.BODY), equipmentSpawnOffset);
+         }
+      }
+
+      this.setItemSlotAndDropWhenKilled(EquipmentSlot.BODY, heldItem.copyWithCount(1));
+      this.playSound(this.getAbsorbSound());
+      return true;
+   }
+
+   private void applyContactDamage(final Entity entity) {
+      if (this.level() instanceof ServerLevel serverLevel) {
+         for (SulfurCubeArchetype.ContactDamage damage : this.contactDamages) {
+            entity.hurtServer(
+               serverLevel, new DamageSource(damage.damageType(), damage.attributeToSource() ? this : null), damage.amount().sample(this.getRandom())
+            );
+         }
+      }
+   }
+
+   @Override
+   public boolean canBePickedUpWithBucket(final ItemStack itemStack) {
+      return itemStack.getItem() == Items.BUCKET;
+   }
+
+   @Override
+   public EquipmentSlot getEquipmentSlotForItem(final ItemStack itemStack) {
+      return isSwallowableItem(itemStack) ? EquipmentSlot.BODY : super.getEquipmentSlotForItem(itemStack);
+   }
+
+   @Override
+   public boolean isEquippableInSlot(final ItemStack itemStack, final EquipmentSlot slot) {
+      return slot == EquipmentSlot.BODY ? isSwallowableItem(itemStack) : super.isEquippableInSlot(itemStack, slot);
+   }
+
+   @Override
+   public SoundSource getSoundSource() {
+      return SoundSource.NEUTRAL;
+   }
+
+   @Override
+   protected SoundEvent getHurtSound(final DamageSource source) {
+      return this.isTiny() ? SoundEvents.SULFUR_CUBE_SMALL_HURT : SoundEvents.SULFUR_CUBE_HURT;
+   }
+
+   @Override
+   protected SoundEvent getDeathSound() {
+      return this.isTiny() ? SoundEvents.SULFUR_CUBE_SMALL_DEATH : SoundEvents.SULFUR_CUBE_DEATH;
+   }
+
+   @Override
+   protected SoundEvent getSquishSound() {
+      if (this.isTiny()) {
+         return SoundEvents.SULFUR_CUBE_SMALL_SQUISH;
+      } else {
+         return this.hasBodyItem() ? SoundEvents.SULFUR_CUBE_BOUNCE : SoundEvents.SULFUR_CUBE_SQUISH;
+      }
+   }
+
+   @Override
+   protected SoundEvent getJumpSound() {
+      return this.isTiny() ? SoundEvents.SULFUR_CUBE_SMALL_JUMP : SoundEvents.SULFUR_CUBE_JUMP;
+   }
+
+   private SoundEvent getHitSound() {
+      return SoundEvents.SULFUR_CUBE_HIT;
+   }
+
+   private SoundEvent getPushSound() {
+      return SoundEvents.SULFUR_CUBE_PUSH;
+   }
+
+   private SoundEvent getAbsorbSound() {
+      return SoundEvents.SULFUR_CUBE_ABSORB;
+   }
+
+   private SoundEvent getEjectSound() {
+      return SoundEvents.SULFUR_CUBE_EJECT;
+   }
+
+   @Override
+   protected void playStepSound(final BlockPos pos, final BlockState blockState) {
+      if (!this.hasBodyItem()) {
+         super.playStepSound(pos, blockState);
+      }
+   }
+
+   @Override
+   protected @Nullable ParticleOptions getParticleType() {
+      return ParticleTypes.SULFUR_CUBE_GOO;
+   }
+
+   public static AttributeSupplier.Builder createSulfurCubeAttributes() {
+      return Mob.createMobAttributes().add(Attributes.TEMPT_RANGE, 8.0);
+   }
+
+   @Override
+   public void shear(final ServerLevel level, final SoundSource soundSource, final ItemStack tool) {
+      Vec3 equipmentSpawnOffset = this.getAttachments().getAverage(EntityAttachment.PASSENGER);
+      ItemStack itemStackToShear = this.getItemBySlot(EquipmentSlot.BODY);
+      this.setItemSlot(EquipmentSlot.BODY, ItemStack.EMPTY);
+      this.spawnAtLocation(level, itemStackToShear, equipmentSpawnOffset);
+      this.playSound(this.getEjectSound());
+      this.pickupTimer = 100;
+   }
+
+   @Override
+   public boolean readyForShearing() {
+      return this.hasBodyItem();
+   }
+
+   @Override
+   public boolean canPickUpLoot() {
+      return !this.hasBodyItem();
+   }
+
+   private static boolean isSwallowableItem(final ItemStack itemStack) {
+      return itemStack.is(ItemTags.SULFUR_CUBE_SWALLOWABLE);
+   }
+
+   @Override
+   public boolean canUseSlot(final EquipmentSlot slot) {
+      return slot != EquipmentSlot.BODY ? super.canUseSlot(slot) : this.isAlive() && !this.isBaby();
+   }
+
+   @Override
+   protected boolean canDispenserEquipIntoSlot(final EquipmentSlot slot) {
+      return slot == EquipmentSlot.BODY;
+   }
+
+   @Override
+   public boolean canHoldItem(final ItemStack itemStack) {
+      ItemStack heldItemStack = this.getItemBySlot(EquipmentSlot.BODY);
+      return heldItemStack.isEmpty() && isSwallowableItem(itemStack) && !this.isBaby();
+   }
+
+   @Override
+   protected void pickUpItem(final ServerLevel level, final ItemEntity entity) {
+      ItemStack itemStack = entity.getItem();
+      if (this.canHoldItem(itemStack) && this.pickupTimer <= 0) {
+         this.onItemPickup(entity);
+         this.setItemSlot(EquipmentSlot.BODY, itemStack.split(1));
+         this.playSound(this.getAbsorbSound());
+         this.setGuaranteedDrop(EquipmentSlot.BODY);
+         this.take(entity, 1);
+      }
+   }
+
+   @Override
+   protected int getBaseExperienceReward(final ServerLevel level) {
+      return this.isBaby() ? 0 : 1 + this.random.nextInt(2);
+   }
+
+   @Override
+   protected int getSplitCount() {
+      return this.isPrimed() ? 0 : 2;
+   }
+
+   @Override
+   protected void setSpawnSize(final ServerLevelAccessor level, final DifficultyInstance difficulty) {
+      if (this.isBaby()) {
+         this.setSize(1, true);
+      } else {
+         this.setSize(2, true);
+      }
+   }
+
+   @Override
+   public void setSize(final int size, final boolean updateHealth) {
+      super.setSize(size, updateHealth);
+      if (updateHealth && size == 1 && !this.isBaby()) {
+         this.setBaby(true);
+      }
+   }
+
+   @Override
+   protected void setUpSplitCube(final AbstractCubeMob cubeMob, final int halfSize, final float xd, final float zd) {
+      super.setUpSplitCube(cubeMob, halfSize, xd, zd);
+      cubeMob.setBaby(true);
+   }
+
+   @Override
+   public @Nullable AbstractCubeMob getBreedOffspring(final ServerLevel level, final AgeableMob partner) {
+      SulfurCube sulfurCube = EntityTypes.SULFUR_CUBE.create(level, EntitySpawnReason.BREEDING);
+      if (sulfurCube != null) {
+         sulfurCube.setSize(1, true);
+      }
+
+      return sulfurCube;
+   }
+
+   private boolean isFood(final ItemStack itemStack) {
+      return itemStack.is(ItemTags.SULFUR_CUBE_FOOD);
+   }
+
+   @Override
+   protected void ageBoundaryReached() {
+      super.ageBoundaryReached();
+      if (!this.isBaby()) {
+         this.setSize(2, true);
+      }
+   }
+
+   @Override
+   protected void addAdditionalSaveData(final ValueOutput output) {
+      super.addAdditionalSaveData(output);
+      output.putInt("pickup_timer", this.pickupTimer);
+      output.putBoolean("from_bucket", this.fromBucket());
+      output.putInt("fuse", this.getFuse());
+   }
+
+   @Override
+   protected void readAdditionalSaveData(final ValueInput input) {
+      this.pickupTimer = input.getIntOr("pickup_timer", 0);
+      this.setFromBucket(input.getBooleanOr("from_bucket", false));
+      this.setFuse(input.getIntOr("fuse", -1));
+      this.entityData.set(MAX_FUSE, this.getFuse());
+      super.readAdditionalSaveData(input);
+   }
+
+   @Override
+   protected void doPush(final Entity entity) {
+      super.doPush(entity);
+      this.applyContactDamage(entity);
+   }
+
+   @Override
+   public void playerTouch(final Player player) {
+      super.playerTouch(player);
+      this.playerPush(player);
+   }
+
+   private void playerPush(final Player player) {
+      if (this.hasBodyItem()) {
+         Vec3 cubeToPlayer = this.position().subtract(player.position());
+         double playerFeetPosition = player.getY();
+         double sulfurCubeBottomPosition = this.getY();
+         double sulfurCubeTopPosition = sulfurCubeBottomPosition + this.getBbHeight();
+         double playerTopPosition = playerFeetPosition + player.getBbHeight();
+         if (cubeToPlayer.horizontalDistance() < 1.3F && playerFeetPosition <= sulfurCubeTopPosition && playerTopPosition > sulfurCubeBottomPosition) {
+            double knockback = Math.max(0.0, 1.0 - this.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
+            Vec3 pushDirection = cubeToPlayer.horizontal().normalize().scale(knockback);
+            double playerSpeed = player.getKnownSpeed().length() * 2.0 * 0.3F;
+            playerSpeed = Mth.clamp(playerSpeed, 0.0, 0.5);
+            Vec3 pushVelocity = new Vec3(pushDirection.x, this.onGround() ? knockback * 0.3F : 0.0, pushDirection.z).scale(playerSpeed);
+            this.needsSync = true;
+            if (pushVelocity.lengthSqr() > 0.25) {
+               this.playSound(this.getPushSound());
+            }
+
+            this.addDeltaMovement(pushVelocity);
+            this.applyContactDamage(player);
+         }
+      }
+   }
+
+   private Vec2 applyHorizontalHitAngleScale(
+      final float horizontalAngleScale, final Vec2 originalAngle, final Vec3 attackerPosition, final Vec3 attackerAimDirection, final Vec3 targetCenter
+   ) {
+      Vec3 attackerToTarget = targetCenter.subtract(attackerPosition).normalize();
+      float angleDiff = (float)Math.atan2(
+         attackerAimDirection.x * attackerToTarget.z - attackerAimDirection.z * attackerToTarget.x,
+         attackerAimDirection.x * attackerToTarget.x + attackerAimDirection.z * attackerToTarget.z
+      );
+      return originalAngle.rotate(angleDiff * horizontalAngleScale);
+   }
+
+   private Vec2 applyVerticalHitAnglePowerTransfer(
+      final float verticalHitAngleScale,
+      final float horizontalPower,
+      final float verticalPower,
+      final Vec3 attackerPosition,
+      final Vec3 attackerAimDirection,
+      final Vec3 targetCenteredPosition,
+      final float targetHeight
+   ) {
+      float targetHalfHeight = 0.5F * targetHeight;
+      Vec3 targetTopPos = targetCenteredPosition.add(0.0, targetHalfHeight, 0.0);
+      Vec3 tagetBottomPos = targetCenteredPosition.add(0.0, -targetHalfHeight, 0.0);
+      Vec3 attackerToTargetTop = targetTopPos.subtract(attackerPosition).normalize();
+      Vec3 attackerToTargetBottom = tagetBottomPos.subtract(attackerPosition).normalize();
+      float verticalHitAngleFactor = (float)Mth.clampedMap(attackerAimDirection.y, attackerToTargetTop.y, attackerToTargetBottom.y, -1.0, 1.0);
+      float transferredPowerRatio = Math.abs(verticalHitAngleFactor * verticalHitAngleScale);
+      if (verticalHitAngleFactor < 0.0F) {
+         transferredPowerRatio = -transferredPowerRatio;
+      }
+
+      float px = horizontalPower * (1.0F - transferredPowerRatio);
+      float py = verticalPower * (1.0F + transferredPowerRatio);
+      return new Vec2(px, py);
+   }
+
+   private Vec2 applyVerticalPositionAnglePowerRotation(
+      final float verticalPositionAngleScale,
+      final float horizontalPower,
+      final float verticalPower,
+      final Vec3 attackerFeetPosition,
+      final Vec3 targetFeetPosition
+   ) {
+      Vec3 attackerFeetToTargetFeet = targetFeetPosition.subtract(attackerFeetPosition);
+      float verticalPositionAngle = (float)Math.atan2(-attackerFeetToTargetFeet.y, attackerFeetToTargetFeet.horizontalDistance());
+      Vec2 powerBeforeRotation = new Vec2(horizontalPower, verticalPower);
+      return powerBeforeRotation.rotate(-verticalPositionAngle * verticalPositionAngleScale);
+   }
+
+   @Override
+   public void knockback(final double power, double xd, double zd, final DamageSource source, final float damage) {
+      if (source.getEntity() != null && this.hasBodyItem()) {
+         float horizontalHitAngleScale = 1.6F;
+         float verticalHitAngleScale = 0.5F;
+         float verticalPositionAngleScale = 0.8F;
+         float horizontalPower = this.knockbackModifier.horizontalPower();
+         float verticalPower = this.knockbackModifier.verticalPower();
+         Vec2 originalAngle = new Vec2((float)xd, (float)zd);
+         Vec2 newAngle = this.applyHorizontalHitAngleScale(
+            1.6F, originalAngle, source.getEntity().getEyePosition(), source.getEntity().getLookAngle().normalize(), this.getBoundingBox().getCenter()
+         );
+         Vec2 newPower = this.applyVerticalHitAnglePowerTransfer(
+            0.5F,
+            horizontalPower,
+            verticalPower,
+            source.getEntity().getEyePosition(),
+            source.getEntity().getLookAngle().normalize(),
+            this.getBoundingBox().getCenter(),
+            this.getBbHeight()
+         );
+         horizontalPower = newPower.x;
+         verticalPower = newPower.y;
+         newPower = this.applyVerticalPositionAnglePowerRotation(0.8F, horizontalPower, verticalPower, source.getEntity().position(), this.position());
+         horizontalPower = newPower.x;
+         verticalPower = newPower.y;
+         xd = newAngle.x;
+         zd = newAngle.y;
+         horizontalPower *= Mth.sqrt(damage);
+         verticalPower *= Mth.sqrt(damage);
+         double knockBackResistance = this.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
+         horizontalPower *= (float)(1.0 - knockBackResistance);
+         verticalPower *= (float)(1.0 - knockBackResistance);
+         this.needsSync = true;
+         Vec3 deltaMovement = this.getDeltaMovement();
+         horizontalPower *= 0.4F;
+         Vec3 horizontalKnockback = new Vec3(xd, 0.0, zd).normalize().scale(horizontalPower);
+         this.setDeltaMovement(deltaMovement.x - horizontalKnockback.x, deltaMovement.y + verticalPower * 1.2, deltaMovement.z - horizontalKnockback.z);
+      } else {
+         super.knockback(power, xd, zd, source, damage);
+      }
+   }
+
+   @Override
+   public <T> @Nullable T get(final DataComponentType<? extends T> type) {
+      return type == DataComponents.SULFUR_CUBE_CONTENT
+         ? castComponentValue((DataComponentType<T>)type, getSulfurCubeContent(this.getBodyArmorItem()))
+         : super.get(type);
+   }
+
+   @Override
+   protected void applyImplicitComponents(final DataComponentGetter components) {
+      this.applyImplicitComponentIfPresent(components, DataComponents.SULFUR_CUBE_CONTENT);
+      super.applyImplicitComponents(components);
+   }
+
+   @Override
+   protected <T> boolean applyImplicitComponent(final DataComponentType<T> type, final T value) {
+      if (type == DataComponents.SULFUR_CUBE_CONTENT) {
+         this.setSulfurCubeContent(castComponentValue(DataComponents.SULFUR_CUBE_CONTENT, value));
+         return true;
+      } else {
+         return super.applyImplicitComponent(type, value);
+      }
+   }
+
+   private static @Nullable SulfurCubeContent getSulfurCubeContent(final ItemStack itemStack) {
+      return itemStack.isEmpty() ? null : SulfurCubeContent.ofNonEmpty(itemStack);
+   }
+
+   private void setSulfurCubeContent(final SulfurCubeContent sulfurCubeContent) {
+      this.setItemSlotAndDropWhenKilled(EquipmentSlot.BODY, sulfurCubeContent.absorbedBlockItemStack().create());
+   }
+
+   @Override
+   public Vec3 getLeashOffset() {
+      return new Vec3(0.0, this.getBbHeight() / 2.0F, 0.0);
+   }
+
+   @Override
+   protected void setcubeMobHealth(final int actualSize) {
+      this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(4 * actualSize);
+   }
+
+   private class SulfurCubeLookControl extends LookControl {
+      private SulfurCubeLookControl() {
+         super(SulfurCube.this);
+      }
+
+      @Override
+      public void tick() {
+         if (!SulfurCube.this.hasBodyItem()) {
+            super.tick();
+         } else {
+            float closeAngle = Mth.wrapDegrees90(SulfurCube.this.getYRot());
+            SulfurCube.this.setYRot(SulfurCube.this.getYRot() - closeAngle);
+            SulfurCube.this.setYHeadRot(SulfurCube.this.getYRot());
+         }
+      }
+   }
+
+   protected static class SulfurCubeMobMoveControl<T extends SulfurCube> extends AbstractCubeMob.CubeMobMoveControl<T> {
+      public SulfurCubeMobMoveControl(final T cubeMob) {
+         super(cubeMob);
+      }
+
+      @Override
+      public void tick() {
+         if (!this.mob.hasBodyItem()) {
+            super.tick();
+         }
+      }
+   }
+
+   private class SulfurCubeSearchForItemsGoal extends Goal {
+      private final SulfurCube sulfurCube;
+      private @Nullable ItemEntity targetItem;
+
+      public SulfurCubeSearchForItemsGoal(final SulfurCube sulfurCube) {
+         this.setFlags(EnumSet.of(Goal.Flag.LOOK));
+         this.sulfurCube = sulfurCube;
+      }
+
+      @Override
+      public boolean canUse() {
+         if (!this.sulfurCube.isBaby() && this.sulfurCube.pickupTimer <= 0) {
+            this.targetItem = getServerLevel(this.sulfurCube)
+               .getNearestEntity(
+                  this.sulfurCube
+                     .level()
+                     .getEntitiesOfClass(ItemEntity.class, this.sulfurCube.getBoundingBox().inflate(8.0, 8.0, 8.0), SulfurCube.ALLOWED_ITEMS),
+                  this.sulfurCube.getX(),
+                  this.sulfurCube.getY(),
+                  this.sulfurCube.getZ()
+               );
+            return this.targetItem != null;
+         } else {
+            return false;
+         }
+      }
+
+      @Override
+      public void tick() {
+         SulfurCube.this.lookAt(this.targetItem, 10.0F, 10.0F);
+         if (SulfurCube.this.getMoveControl() instanceof AbstractCubeMob.CubeMobMoveControl cubeMobMoveControl) {
+            cubeMobMoveControl.setDirection(SulfurCube.this.getYRot(), true);
+         }
+      }
+   }
+
+   private static class SulfurCubeTemptGoal extends TemptGoal.ForNonPathfinders {
+      public SulfurCubeTemptGoal(final Mob mob, final double speedModifier, final Predicate<ItemStack> items, final boolean canScare, final double stopDistance) {
+         super(mob, speedModifier, items, canScare, stopDistance);
+         this.setFlags(EnumSet.of(Goal.Flag.LOOK));
+      }
+
+      @Override
+      protected void stopNavigation() {
+         if (this.mob.getMoveControl() instanceof AbstractCubeMob.CubeMobMoveControl cubeMobMoveControl) {
+            cubeMobMoveControl.setWantedMovement(0.0);
+         }
+      }
+
+      @Override
+      protected void navigateTowards(final Player player) {
+         this.mob.lookAt(player, 10.0F, 10.0F);
+         if (this.mob.getMoveControl() instanceof AbstractCubeMob.CubeMobMoveControl cubeMobMoveControl) {
+            cubeMobMoveControl.setDirection(this.mob.getYRot(), true);
+         }
+      }
+   }
 }

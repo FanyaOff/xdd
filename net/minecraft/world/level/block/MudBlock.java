@@ -1,7 +1,6 @@
 package net.minecraft.world.level.block;
 
 import com.mojang.serialization.MapCodec;
-import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -12,35 +11,40 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class MudBlock extends Block {
-  public static final MapCodec<MudBlock> CODEC = simpleCodec(MudBlock::new);
-  
-  public MapCodec<MudBlock> codec() {
-    return CODEC;
-  }
-  
-  private static final VoxelShape SHAPE = Block.column(16.0D, 0.0D, 14.0D);
-  
-  public MudBlock(BlockBehaviour.Properties properties) {
-    super(properties);
-  }
-  
-  protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-    return SHAPE;
-  }
-  
-  protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
-    return Shapes.block();
-  }
-  
-  protected VoxelShape getVisualShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-    return Shapes.block();
-  }
-  
-  protected boolean isPathfindable(BlockState state, PathComputationType type) {
-    return false;
-  }
-  
-  protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) {
-    return 0.2F;
-  }
+   public static final MapCodec<MudBlock> CODEC = simpleCodec(MudBlock::new);
+   private static final VoxelShape SHAPE = Block.column(16.0, 0.0, 14.0);
+
+   @Override
+   public MapCodec<MudBlock> codec() {
+      return CODEC;
+   }
+
+   public MudBlock(final BlockBehaviour.Properties properties) {
+      super(properties);
+   }
+
+   @Override
+   protected VoxelShape getCollisionShape(final BlockState state, final BlockGetter level, final BlockPos pos, final CollisionContext context) {
+      return SHAPE;
+   }
+
+   @Override
+   protected VoxelShape getBlockSupportShape(final BlockState state, final BlockGetter level, final BlockPos pos) {
+      return Shapes.block();
+   }
+
+   @Override
+   protected VoxelShape getVisualShape(final BlockState state, final BlockGetter level, final BlockPos pos, final CollisionContext context) {
+      return Shapes.block();
+   }
+
+   @Override
+   protected boolean isPathfindable(final BlockState state, final PathComputationType type) {
+      return false;
+   }
+
+   @Override
+   protected float getShadeBrightness(final BlockState state, final BlockGetter level, final BlockPos pos) {
+      return 0.2F;
+   }
 }

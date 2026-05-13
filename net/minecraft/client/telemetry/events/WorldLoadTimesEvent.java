@@ -4,23 +4,23 @@ import java.time.Duration;
 import net.minecraft.client.telemetry.TelemetryEventSender;
 import net.minecraft.client.telemetry.TelemetryEventType;
 import net.minecraft.client.telemetry.TelemetryProperty;
-import net.minecraft.client.telemetry.TelemetryPropertyMap;
+import org.jspecify.annotations.Nullable;
 
 public class WorldLoadTimesEvent {
-  private final boolean newWorld;
-  
-  private final Duration worldLoadDuration;
-  
-  public WorldLoadTimesEvent(boolean newWorld, Duration worldLoadDuration) {
-    this.worldLoadDuration = worldLoadDuration;
-    this.newWorld = newWorld;
-  }
-  
-  public void send(TelemetryEventSender eventSender) {
-    if (this.worldLoadDuration != null)
-      eventSender.send(TelemetryEventType.WORLD_LOAD_TIMES, event -> {
-            event.put(TelemetryProperty.WORLD_LOAD_TIME_MS, Integer.valueOf((int)this.worldLoadDuration.toMillis()));
-            event.put(TelemetryProperty.NEW_WORLD, Boolean.valueOf(this.newWorld));
-          }); 
-  }
+   private final boolean newWorld;
+   private final @Nullable Duration worldLoadDuration;
+
+   public WorldLoadTimesEvent(final boolean newWorld, final @Nullable Duration worldLoadDuration) {
+      this.worldLoadDuration = worldLoadDuration;
+      this.newWorld = newWorld;
+   }
+
+   public void send(final TelemetryEventSender eventSender) {
+      if (this.worldLoadDuration != null) {
+         eventSender.send(TelemetryEventType.WORLD_LOAD_TIMES, event -> {
+            event.put(TelemetryProperty.WORLD_LOAD_TIME_MS, (int)this.worldLoadDuration.toMillis());
+            event.put(TelemetryProperty.NEW_WORLD, this.newWorld);
+         });
+      }
+   }
 }

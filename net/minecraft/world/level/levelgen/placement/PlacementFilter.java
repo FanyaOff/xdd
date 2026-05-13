@@ -5,11 +5,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 
 public abstract class PlacementFilter extends PlacementModifier {
-  public final Stream<BlockPos> getPositions(PlacementContext context, RandomSource random, BlockPos origin) {
-    if (shouldPlace(context, random, origin))
-      return Stream.of(origin); 
-    return Stream.of();
-  }
-  
-  protected abstract boolean shouldPlace(PlacementContext paramPlacementContext, RandomSource paramRandomSource, BlockPos paramBlockPos);
+   @Override
+   public final Stream<BlockPos> getPositions(final PlacementContext context, final RandomSource random, final BlockPos origin) {
+      return this.shouldPlace(context, random, origin) ? Stream.of(origin) : Stream.of();
+   }
+
+   protected abstract boolean shouldPlace(PlacementContext context, RandomSource random, BlockPos origin);
 }

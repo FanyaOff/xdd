@@ -7,14 +7,15 @@ import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Dynamic;
 
 public abstract class SimpleEntityRenameFix extends EntityRenameFix {
-  public SimpleEntityRenameFix(String name, Schema outputSchema, boolean changesType) {
-    super(name, outputSchema, changesType);
-  }
-  
-  protected Pair<String, Typed<?>> fix(String name, Typed<?> entity) {
-    Pair<String, Dynamic<?>> pair = getNewNameAndTag(name, (Dynamic)entity.getOrCreate(DSL.remainderFinder()));
-    return Pair.of(pair.getFirst(), entity.set(DSL.remainderFinder(), pair.getSecond()));
-  }
-  
-  protected abstract Pair<String, Dynamic<?>> getNewNameAndTag(String paramString, Dynamic<?> paramDynamic);
+   public SimpleEntityRenameFix(final String name, final Schema outputSchema, final boolean changesType) {
+      super(name, outputSchema, changesType);
+   }
+
+   @Override
+   protected Pair<String, Typed<?>> fix(final String name, final Typed<?> entity) {
+      Pair<String, Dynamic<?>> pair = this.getNewNameAndTag(name, (Dynamic<?>)entity.getOrCreate(DSL.remainderFinder()));
+      return Pair.of((String)pair.getFirst(), entity.set(DSL.remainderFinder(), (Dynamic)pair.getSecond()));
+   }
+
+   protected abstract Pair<String, Dynamic<?>> getNewNameAndTag(final String name, final Dynamic<?> tag);
 }

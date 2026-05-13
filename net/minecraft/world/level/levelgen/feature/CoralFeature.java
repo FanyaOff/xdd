@@ -18,46 +18,54 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 public abstract class CoralFeature extends Feature<NoneFeatureConfiguration> {
-  public CoralFeature(Codec<NoneFeatureConfiguration> codec) {
-    super(codec);
-  }
-  
-  public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
-    RandomSource random = context.random();
-    WorldGenLevel level = context.level();
-    BlockPos origin = context.origin();
-    Optional<Block> coral = BuiltInRegistries.BLOCK.getRandomElementOf(BlockTags.CORAL_BLOCKS, random).map(Holder::value);
-    if (coral.isEmpty())
-      return false; 
-    return placeFeature(level, random, origin, coral.get().defaultBlockState());
-  }
-  
-  protected boolean placeCoralBlock(LevelAccessor level, RandomSource random, BlockPos pos, BlockState state) {
-    BlockPos above = pos.above();
-    BlockState targetBlockState = level.getBlockState(pos);
-    if ((!targetBlockState.is(Blocks.WATER) && !targetBlockState.is(BlockTags.CORALS)) || !level.getBlockState(above).is(Blocks.WATER))
-      return false; 
-    level.setBlock(pos, state, 3);
-    if (random.nextFloat() < 0.25F) {
-      BuiltInRegistries.BLOCK.getRandomElementOf(BlockTags.CORALS, random).map(Holder::value).ifPresent(block -> 
-          level.setBlock(above, block.defaultBlockState(), 2));
-    } else if (random.nextFloat() < 0.05F) {
-      level.setBlock(above, Blocks.SEA_PICKLE.defaultBlockState().setValue(SeaPickleBlock.PICKLES, Integer.valueOf(random.nextInt(4) + 1)), 2);
-    } 
-    for (Direction direction : (Iterable<Direction>)Direction.Plane.HORIZONTAL) {
-      if (random.nextFloat() < 0.2F) {
-        BlockPos relativePos = pos.relative(direction);
-        if (level.getBlockState(relativePos).is(Blocks.WATER))
-          BuiltInRegistries.BLOCK.getRandomElementOf(BlockTags.WALL_CORALS, random).map(Holder::value).ifPresent(coral -> {
-                BlockState coralFanState = coral.defaultBlockState();
-                if (coralFanState.hasProperty(BaseCoralWallFanBlock.FACING))
-                  coralFanState = coralFanState.setValue(BaseCoralWallFanBlock.FACING, direction); 
-                level.setBlock(relativePos, coralFanState, 2);
-              }); 
-      } 
-    } 
-    return true;
-  }
-  
-  protected abstract boolean placeFeature(LevelAccessor paramLevelAccessor, RandomSource paramRandomSource, BlockPos paramBlockPos, BlockState paramBlockState);
+   public CoralFeature(final Codec<NoneFeatureConfiguration> codec) {
+      super(codec);
+   }
+
+   @Override
+   public boolean place(final FeaturePlaceContext<NoneFeatureConfiguration> context) {
+      RandomSource random = context.random();
+      WorldGenLevel level = context.level();
+      BlockPos origin = context.origin();
+      Optional<Block> coral = BuiltInRegistries.BLOCK.getRandomElementOf(BlockTags.CORAL_BLOCKS, random).map(Holder::value);
+      return coral.isEmpty() ? false : this.placeFeature(level, random, origin, coral.get().defaultBlockState());
+   }
+
+   protected abstract boolean placeFeature(final LevelAccessor level, final RandomSource random, final BlockPos origin, final BlockState state);
+
+   protected boolean placeCoralBlock(final LevelAccessor level, final RandomSource random, final BlockPos pos, final BlockState state) {
+      BlockPos above = pos.above();
+      BlockState targetBlockState = level.getBlockState(pos);
+      if ((targetBlockState.is(Blocks.WATER) || targetBlockState.is(BlockTags.CORALS)) && level.getBlockState(above).is(Blocks.WATER)) {
+         level.setBlock(pos, state, 3);
+         if (random.nextFloat() < 0.25F) {
+            BuiltInRegistries.BLOCK
+               .getRandomElementOf(BlockTags.CORALS, random)
+               .map(Holder::value)
+               .ifPresent(block -> level.setBlock(above, block.defaultBlockState(), 2));
+         } else if (random.nextFloat() < 0.05F) {
+            level.setBlock(above, Blocks.SEA_PICKLE.defaultBlockState().setValue(SeaPickleBlock.PICKLES, random.nextInt(4) + 1), 2);
+         }
+
+         for (Direction direction : Direction.Plane.HORIZONTAL) {
+            if (random.nextFloat() < 0.2F) {
+               BlockPos relativePos = pos.relative(direction);
+               if (level.getBlockState(relativePos).is(Blocks.WATER)) {
+                  BuiltInRegistries.BLOCK.getRandomElementOf(BlockTags.WALL_CORALS, random).map(Holder::value).ifPresent(coral -> {
+                     BlockState coralFanState = coral.defaultBlockState();
+                     if (coralFanState.hasProperty(BaseCoralWallFanBlock.FACING)) {
+                        coralFanState = coralFanState.setValue(BaseCoralWallFanBlock.FACING, direction);
+                     }
+
+                     level.setBlock(relativePos, coralFanState, 2);
+                  });
+               }
+            }
+         }
+
+         return true;
+      } else {
+         return false;
+      }
+   }
 }

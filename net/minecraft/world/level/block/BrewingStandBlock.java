@@ -1,7 +1,6 @@
 package net.minecraft.world.level.block;
 
 import com.mojang.serialization.MapCodec;
-import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -24,79 +23,87 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jspecify.annotations.Nullable;
 
 public class BrewingStandBlock extends BaseEntityBlock {
-  public static final MapCodec<BrewingStandBlock> CODEC = simpleCodec(BrewingStandBlock::new);
-  
-  public MapCodec<BrewingStandBlock> codec() {
-    return CODEC;
-  }
-  
-  public static final BooleanProperty[] HAS_BOTTLE = new BooleanProperty[] { BlockStateProperties.HAS_BOTTLE_0, BlockStateProperties.HAS_BOTTLE_1, BlockStateProperties.HAS_BOTTLE_2 };
-  
-  private static final VoxelShape SHAPE = Shapes.or(
-      Block.column(2.0D, 2.0D, 14.0D), 
-      Block.column(14.0D, 0.0D, 2.0D));
-  
-  public BrewingStandBlock(BlockBehaviour.Properties properties) {
-    super(properties);
-    registerDefaultState(this.stateDefinition.any().setValue(HAS_BOTTLE[0], Boolean.valueOf(false)).setValue(HAS_BOTTLE[1], Boolean.valueOf(false)).setValue(HAS_BOTTLE[2], Boolean.valueOf(false)));
-  }
-  
-  public BlockEntity newBlockEntity(BlockPos worldPosition, BlockState blockState) {
-    return new BrewingStandBlockEntity(worldPosition, blockState);
-  }
-  
-  public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState blockState, BlockEntityType<T> type) {
-    return level.isClientSide() ? null : BrewingStandBlock.<BrewingStandBlockEntity, T>createTickerHelper(type, BlockEntityTypes.BREWING_STAND, BrewingStandBlockEntity::serverTick);
-  }
-  
-  protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-    return SHAPE;
-  }
-  
-  protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-    if (!level.isClientSide()) {
-      BlockEntity blockEntity = level.getBlockEntity(pos);
-      if (blockEntity instanceof BrewingStandBlockEntity) {
-        BrewingStandBlockEntity brewingStandBlockEntity = (BrewingStandBlockEntity)blockEntity;
-        player.openMenu(brewingStandBlockEntity);
-        player.awardStat(Stats.INTERACT_WITH_BREWINGSTAND);
-      } 
-    } 
-    return InteractionResult.SUCCESS;
-  }
-  
-  public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-    double x = (double)pos.getX() + 0.4D + (double)random.nextFloat() * 0.2D;
-    double y = (double)pos.getY() + 0.7D + (double)random.nextFloat() * 0.3D;
-    double z = (double)pos.getZ() + 0.4D + (double)random.nextFloat() * 0.2D;
-    level.addParticle(ParticleTypes.SMOKE, x, y, z, 0.0D, 0.0D, 0.0D);
-  }
-  
-  protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
-    Containers.updateNeighboursAfterDestroy(state, level, pos);
-  }
-  
-  protected boolean hasAnalogOutputSignal(BlockState state) {
-    return true;
-  }
-  
-  protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
-    return AbstractContainerMenu.getRedstoneSignalFromBlockEntity(level.getBlockEntity(pos));
-  }
-  
-  protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-    builder.add(HAS_BOTTLE[0], HAS_BOTTLE[1], HAS_BOTTLE[2]);
-  }
-  
-  protected boolean isPathfindable(BlockState state, PathComputationType type) {
-    return false;
-  }
+   public static final MapCodec<BrewingStandBlock> CODEC = simpleCodec(BrewingStandBlock::new);
+   public static final BooleanProperty[] HAS_BOTTLE = new BooleanProperty[]{
+      BlockStateProperties.HAS_BOTTLE_0, BlockStateProperties.HAS_BOTTLE_1, BlockStateProperties.HAS_BOTTLE_2
+   };
+   private static final VoxelShape SHAPE = Shapes.or(Block.column(2.0, 2.0, 14.0), Block.column(14.0, 0.0, 2.0));
+
+   @Override
+   public MapCodec<BrewingStandBlock> codec() {
+      return CODEC;
+   }
+
+   public BrewingStandBlock(final BlockBehaviour.Properties properties) {
+      super(properties);
+      this.registerDefaultState(this.stateDefinition.any().setValue(HAS_BOTTLE[0], false).setValue(HAS_BOTTLE[1], false).setValue(HAS_BOTTLE[2], false));
+   }
+
+   @Override
+   public BlockEntity newBlockEntity(final BlockPos worldPosition, final BlockState blockState) {
+      return new BrewingStandBlockEntity(worldPosition, blockState);
+   }
+
+   @Override
+   public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(final Level level, final BlockState blockState, final BlockEntityType<T> type) {
+      return level.isClientSide() ? null : createTickerHelper(type, BlockEntityTypes.BREWING_STAND, BrewingStandBlockEntity::serverTick);
+   }
+
+   @Override
+   protected VoxelShape getShape(final BlockState state, final BlockGetter level, final BlockPos pos, final CollisionContext context) {
+      return SHAPE;
+   }
+
+   @Override
+   protected InteractionResult useWithoutItem(
+      final BlockState state, final Level level, final BlockPos pos, final Player player, final BlockHitResult hitResult
+   ) {
+      if (!level.isClientSide() && level.getBlockEntity(pos) instanceof BrewingStandBlockEntity brewingStandBlockEntity) {
+         player.openMenu(brewingStandBlockEntity);
+         player.awardStat(Stats.INTERACT_WITH_BREWINGSTAND);
+      }
+
+      return InteractionResult.SUCCESS;
+   }
+
+   @Override
+   public void animateTick(final BlockState state, final Level level, final BlockPos pos, final RandomSource random) {
+      double x = pos.getX() + 0.4 + random.nextFloat() * 0.2;
+      double y = pos.getY() + 0.7 + random.nextFloat() * 0.3;
+      double z = pos.getZ() + 0.4 + random.nextFloat() * 0.2;
+      level.addParticle(ParticleTypes.SMOKE, x, y, z, 0.0, 0.0, 0.0);
+   }
+
+   @Override
+   protected void affectNeighborsAfterRemoval(final BlockState state, final ServerLevel level, final BlockPos pos, final boolean movedByPiston) {
+      Containers.updateNeighboursAfterDestroy(state, level, pos);
+   }
+
+   @Override
+   protected boolean hasAnalogOutputSignal(final BlockState state) {
+      return true;
+   }
+
+   @Override
+   protected int getAnalogOutputSignal(final BlockState state, final Level level, final BlockPos pos, final Direction direction) {
+      return AbstractContainerMenu.getRedstoneSignalFromBlockEntity(level.getBlockEntity(pos));
+   }
+
+   @Override
+   protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
+      builder.add(HAS_BOTTLE[0], HAS_BOTTLE[1], HAS_BOTTLE[2]);
+   }
+
+   @Override
+   protected boolean isPathfindable(final BlockState state, final PathComputationType type) {
+      return false;
+   }
 }

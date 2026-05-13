@@ -4,31 +4,39 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.fog.FogData;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.material.FogType;
+import org.jspecify.annotations.Nullable;
 
 public class LavaFogEnvironment extends FogEnvironment {
-  private static final int COLOR = -6743808;
-  
-  public int getBaseColor(ClientLevel level, Camera camera, int renderDistance, float partialTicks) {
-    return -6743808;
-  }
-  
-  public void setupFog(FogData fog, Camera camera, ClientLevel level, float renderDistance, DeltaTracker deltaTracker) {
-    assert false : "Decompilation failed at line #23 -> offsets [0]";
-    assert false : "Decompilation failed at line #24 -> offsets [10]";
-    assert false : "Decompilation failed at line #25 -> offsets [16]";
-    assert false : "Decompilation failed at line #26 -> offsets [28]";
-    assert false : "Decompilation failed at line #27 -> offsets [60]";
-    assert false : "Decompilation failed at line #28 -> offsets [65]";
-    assert false : "Decompilation failed at line #30 -> offsets [74]";
-    assert false : "Decompilation failed at line #31 -> offsets [80]";
-    assert false : "Decompilation failed at line #33 -> offsets [85]";
-    assert false : "Decompilation failed at line #34 -> offsets [93]";
-    assert false : "Decompilation failed at line #35 -> offsets [101]";
-  }
-  
-  public boolean isApplicable(FogType fogType, Entity entity) {
-    return (fogType == FogType.LAVA);
-  }
+   private static final int COLOR = -6743808;
+
+   @Override
+   public int getBaseColor(final ClientLevel level, final Camera camera, final int renderDistance, final float partialTicks) {
+      return -6743808;
+   }
+
+   @Override
+   public void setupFog(final FogData fog, final Camera camera, final ClientLevel level, final float renderDistance, final DeltaTracker deltaTracker) {
+      if (camera.entity().isSpectator()) {
+         fog.environmentalStart = -8.0F;
+         fog.environmentalEnd = renderDistance * 0.5F;
+      } else if (camera.entity() instanceof LivingEntity livingEntity && livingEntity.hasEffect(MobEffects.FIRE_RESISTANCE)) {
+         fog.environmentalStart = 0.0F;
+         fog.environmentalEnd = 5.0F;
+      } else {
+         fog.environmentalStart = 0.25F;
+         fog.environmentalEnd = 1.0F;
+      }
+
+      fog.skyEnd = fog.environmentalEnd;
+      fog.cloudEnd = fog.environmentalEnd;
+   }
+
+   @Override
+   public boolean isApplicable(final @Nullable FogType fogType, final Entity entity) {
+      return fogType == FogType.LAVA;
+   }
 }

@@ -1,7 +1,6 @@
 package net.minecraft.world.level.block;
 
 import com.mojang.serialization.MapCodec;
-import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -15,35 +14,41 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class TallDryGrassBlock extends DryVegetationBlock implements BonemealableBlock {
-  public static final MapCodec<TallDryGrassBlock> CODEC = simpleCodec(TallDryGrassBlock::new);
-  
-  public MapCodec<TallDryGrassBlock> codec() {
-    return CODEC;
-  }
-  
-  private static final VoxelShape SHAPE = Block.column(14.0D, 0.0D, 16.0D);
-  
-  protected TallDryGrassBlock(BlockBehaviour.Properties properties) {
-    super(properties);
-  }
-  
-  protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-    return SHAPE;
-  }
-  
-  public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-    AmbientDesertBlockSoundsPlayer.playAmbientDryGrassSounds(level, pos, random);
-  }
-  
-  public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state) {
-    return BonemealableBlock.hasSpreadableNeighbourPos(level, pos, Blocks.SHORT_DRY_GRASS.defaultBlockState());
-  }
-  
-  public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state) {
-    return true;
-  }
-  
-  public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state) {
-    BonemealableBlock.findSpreadableNeighbourPos(level, pos, Blocks.SHORT_DRY_GRASS.defaultBlockState()).ifPresent(blockPos -> level.setBlockAndUpdate(blockPos, Blocks.SHORT_DRY_GRASS.defaultBlockState()));
-  }
+   public static final MapCodec<TallDryGrassBlock> CODEC = simpleCodec(TallDryGrassBlock::new);
+   private static final VoxelShape SHAPE = Block.column(14.0, 0.0, 16.0);
+
+   @Override
+   public MapCodec<TallDryGrassBlock> codec() {
+      return CODEC;
+   }
+
+   protected TallDryGrassBlock(final BlockBehaviour.Properties properties) {
+      super(properties);
+   }
+
+   @Override
+   protected VoxelShape getShape(final BlockState state, final BlockGetter level, final BlockPos pos, final CollisionContext context) {
+      return SHAPE;
+   }
+
+   @Override
+   public void animateTick(final BlockState state, final Level level, final BlockPos pos, final RandomSource random) {
+      AmbientDesertBlockSoundsPlayer.playAmbientDryGrassSounds(level, pos, random);
+   }
+
+   @Override
+   public boolean isValidBonemealTarget(final LevelReader level, final BlockPos pos, final BlockState state) {
+      return BonemealableBlock.hasSpreadableNeighbourPos(level, pos, Blocks.SHORT_DRY_GRASS.defaultBlockState());
+   }
+
+   @Override
+   public boolean isBonemealSuccess(final Level level, final RandomSource random, final BlockPos pos, final BlockState state) {
+      return true;
+   }
+
+   @Override
+   public void performBonemeal(final ServerLevel level, final RandomSource random, final BlockPos pos, final BlockState state) {
+      BonemealableBlock.findSpreadableNeighbourPos(level, pos, Blocks.SHORT_DRY_GRASS.defaultBlockState())
+         .ifPresent(blockPos -> level.setBlockAndUpdate(blockPos, Blocks.SHORT_DRY_GRASS.defaultBlockState()));
+   }
 }

@@ -7,11 +7,11 @@ import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 
 public interface BootstrapContext<T> {
-  Holder.Reference<T> register(ResourceKey<T> paramResourceKey, T paramT, Lifecycle paramLifecycle);
-  
-  default Holder.Reference<T> register(ResourceKey<T> key, T value) {
-    return register(key, value, Lifecycle.stable());
-  }
-  
-  <S> HolderGetter<S> lookup(ResourceKey<? extends Registry<? extends S>> paramResourceKey);
+   Holder.Reference<T> register(ResourceKey<T> key, T value, Lifecycle lifecycle);
+
+   default Holder.Reference<T> register(final ResourceKey<T> key, final T value) {
+      return this.register(key, value, Lifecycle.stable());
+   }
+
+   <S> HolderGetter<S> lookup(ResourceKey<? extends Registry<? extends S>> key);
 }

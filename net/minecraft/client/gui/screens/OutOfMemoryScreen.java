@@ -8,33 +8,33 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
 public class OutOfMemoryScreen extends Screen {
-  private static final Component TITLE = Component.translatable("outOfMemory.title");
-  
-  private static final Component MESSAGE = Component.translatable("outOfMemory.message");
-  
-  private static final int MESSAGE_WIDTH = 300;
-  
-  private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
-  
-  public OutOfMemoryScreen() {
-    super(TITLE);
-  }
-  
-  protected void init() {
-    this.layout.addTitleHeader(TITLE, this.font);
-    this.layout.addToContents(FocusableTextWidget.builder(MESSAGE, this.font).maxWidth(300).build());
-    LinearLayout footer = this.layout.<LinearLayout>addToFooter(LinearLayout.horizontal().spacing(8));
-    footer.addChild(Button.builder(CommonComponents.GUI_TO_TITLE, paramButton -> this.minecraft.gui.setScreen(new TitleScreen())).build());
-    footer.addChild(Button.builder(Component.translatable("menu.quit"), button -> this.minecraft.stop()).build());
-    this.layout.visitWidgets(this::addRenderableWidget);
-    repositionElements();
-  }
-  
-  protected void repositionElements() {
-    this.layout.arrangeElements();
-  }
-  
-  public boolean shouldCloseOnEsc() {
-    return false;
-  }
+   private static final Component TITLE = Component.translatable("outOfMemory.title");
+   private static final Component MESSAGE = Component.translatable("outOfMemory.message");
+   private static final int MESSAGE_WIDTH = 300;
+   private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
+
+   public OutOfMemoryScreen() {
+      super(TITLE);
+   }
+
+   @Override
+   protected void init() {
+      this.layout.addTitleHeader(TITLE, this.font);
+      this.layout.addToContents(FocusableTextWidget.builder(MESSAGE, this.font).maxWidth(300).build());
+      LinearLayout footer = this.layout.addToFooter(LinearLayout.horizontal().spacing(8));
+      footer.addChild(Button.builder(CommonComponents.GUI_TO_TITLE, var1x -> this.minecraft.gui.setScreen(new TitleScreen())).build());
+      footer.addChild(Button.builder(Component.translatable("menu.quit"), button -> this.minecraft.stop()).build());
+      this.layout.visitWidgets(this::addRenderableWidget);
+      this.repositionElements();
+   }
+
+   @Override
+   protected void repositionElements() {
+      this.layout.arrangeElements();
+   }
+
+   @Override
+   public boolean shouldCloseOnEsc() {
+      return false;
+   }
 }

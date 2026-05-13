@@ -1,7 +1,6 @@
 package net.minecraft.world.level.block;
 
 import com.mojang.serialization.MapCodec;
-import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
@@ -12,31 +11,42 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class SoulFireBlock extends BaseFireBlock {
-  public static final MapCodec<SoulFireBlock> CODEC = simpleCodec(SoulFireBlock::new);
-  
-  public MapCodec<SoulFireBlock> codec() {
-    return CODEC;
-  }
-  
-  public SoulFireBlock(BlockBehaviour.Properties properties) {
-    super(properties, 2.0F);
-  }
-  
-  protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction directionToNeighbour, BlockPos neighbourPos, BlockState neighbourState, RandomSource random) {
-    if (canSurvive(state, level, pos))
-      return defaultBlockState(); 
-    return Blocks.AIR.defaultBlockState();
-  }
-  
-  protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
-    return canSurviveOnBlock(level.getBlockState(pos.below()));
-  }
-  
-  public static boolean canSurviveOnBlock(BlockState state) {
-    return state.is(BlockTags.SOUL_FIRE_BASE_BLOCKS);
-  }
-  
-  protected boolean canBurn(BlockState state) {
-    return true;
-  }
+   public static final MapCodec<SoulFireBlock> CODEC = simpleCodec(SoulFireBlock::new);
+
+   @Override
+   public MapCodec<SoulFireBlock> codec() {
+      return CODEC;
+   }
+
+   public SoulFireBlock(final BlockBehaviour.Properties properties) {
+      super(properties, 2.0F);
+   }
+
+   @Override
+   protected BlockState updateShape(
+      final BlockState state,
+      final LevelReader level,
+      final ScheduledTickAccess ticks,
+      final BlockPos pos,
+      final Direction directionToNeighbour,
+      final BlockPos neighbourPos,
+      final BlockState neighbourState,
+      final RandomSource random
+   ) {
+      return this.canSurvive(state, level, pos) ? this.defaultBlockState() : Blocks.AIR.defaultBlockState();
+   }
+
+   @Override
+   protected boolean canSurvive(final BlockState state, final LevelReader level, final BlockPos pos) {
+      return canSurviveOnBlock(level.getBlockState(pos.below()));
+   }
+
+   public static boolean canSurviveOnBlock(final BlockState state) {
+      return state.is(BlockTags.SOUL_FIRE_BASE_BLOCKS);
+   }
+
+   @Override
+   protected boolean canBurn(final BlockState state) {
+      return true;
+   }
 }

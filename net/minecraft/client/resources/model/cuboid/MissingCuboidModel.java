@@ -13,23 +13,23 @@ import net.minecraft.util.Util;
 import org.joml.Vector3f;
 
 public class MissingCuboidModel {
-  private static final String TEXTURE_SLOT = "missingno";
-  
-  public static final Identifier LOCATION = Identifier.withDefaultNamespace("builtin/missing");
-  
-  public static UnbakedModel missingModel() {
-    CuboidFace.UVs fullFaceUv = new CuboidFace.UVs(0.0F, 0.0F, 16.0F, 16.0F);
-    Map<Direction, CuboidFace> faces = Util.makeEnumMap(Direction.class, direction -> 
-        new CuboidFace(direction, -1, "missingno", fullFaceUv, Quadrant.R0));
-    CuboidModelElement cube = new CuboidModelElement(new Vector3f(0.0F, 0.0F, 0.0F), new Vector3f(16.0F, 16.0F, 16.0F), faces);
-    return new CuboidModel(new UnbakedCuboidGeometry(
-          List.of(cube)), null, null, ItemTransforms.NO_TRANSFORMS, new TextureSlots.Data.Builder()
+   private static final String TEXTURE_SLOT = "missingno";
+   public static final Identifier LOCATION = Identifier.withDefaultNamespace("builtin/missing");
 
-
-
-        
-        .addReference("particle", "missingno")
-        .addTexture("missingno", new Material(MissingTextureAtlasSprite.getLocation()))
-        .build(), null);
-  }
+   public static UnbakedModel missingModel() {
+      CuboidFace.UVs fullFaceUv = new CuboidFace.UVs(0.0F, 0.0F, 16.0F, 16.0F);
+      Map<Direction, CuboidFace> faces = Util.makeEnumMap(Direction.class, direction -> new CuboidFace(direction, -1, "missingno", fullFaceUv, Quadrant.R0));
+      CuboidModelElement cube = new CuboidModelElement(new Vector3f(0.0F, 0.0F, 0.0F), new Vector3f(16.0F, 16.0F, 16.0F), faces);
+      return new CuboidModel(
+         new UnbakedCuboidGeometry(List.of(cube)),
+         null,
+         null,
+         ItemTransforms.NO_TRANSFORMS,
+         new TextureSlots.Data.Builder()
+            .addReference("particle", "missingno")
+            .addTexture("missingno", new Material(MissingTextureAtlasSprite.getLocation()))
+            .build(),
+         null
+      );
+   }
 }

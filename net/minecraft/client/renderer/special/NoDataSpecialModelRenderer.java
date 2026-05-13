@@ -4,19 +4,29 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
 
 public interface NoDataSpecialModelRenderer extends SpecialModelRenderer<Void> {
-  default Void extractArgument(ItemStack stack) {
-    return null;
-  }
-  
-  default void submit(Void argument, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, int overlayCoords, boolean hasFoil, int outlineColor) {
-    submit(poseStack, submitNodeCollector, lightCoords, overlayCoords, hasFoil, outlineColor);
-  }
-  
-  void submit(PoseStack paramPoseStack, SubmitNodeCollector paramSubmitNodeCollector, int paramInt1, int paramInt2, boolean paramBoolean, int paramInt3);
-  
-  public static interface Unbaked extends SpecialModelRenderer.Unbaked<Void> {
-    MapCodec<? extends Unbaked> type();
-  }
+   default @Nullable Void extractArgument(final ItemStack stack) {
+      return null;
+   }
+
+   default void submit(
+      final @Nullable Void argument,
+      final PoseStack poseStack,
+      final SubmitNodeCollector submitNodeCollector,
+      final int lightCoords,
+      final int overlayCoords,
+      final boolean hasFoil,
+      final int outlineColor
+   ) {
+      this.submit(poseStack, submitNodeCollector, lightCoords, overlayCoords, hasFoil, outlineColor);
+   }
+
+   void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, int overlayCoords, boolean hasFoil, final int outlineColor);
+
+   interface Unbaked extends SpecialModelRenderer.Unbaked<Void> {
+      @Override
+      MapCodec<? extends NoDataSpecialModelRenderer.Unbaked> type();
+   }
 }

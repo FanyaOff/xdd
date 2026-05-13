@@ -7,22 +7,28 @@ import net.minecraft.util.filefix.FileFix;
 import net.minecraft.util.filefix.operations.FileFixOperations;
 
 public class RemoveObsoleteFilesFileFix extends FileFix {
-  public RemoveObsoleteFilesFileFix(Schema schema) {
-    super(schema);
-  }
-  
-  public void makeFixer() {
-    addFileFixOperation(FileFixOperations.delete("data/villages.dat"));
-    addFileFixOperation(FileFixOperations.delete("data/villages_end.dat"));
-    addFileFixOperation(FileFixOperations.delete("data/villages_nether.dat"));
-    addFileFixOperation(FileFixOperations.delete("data/advancements"));
-    addFileFixOperation(FileFixOperations.delete("data/functions"));
-    Streams.concat(new Stream[] { LegacyStructureFileFix.OVERWORLD_LEGACY_STRUCTURES.stream(), 
-          Stream.of("Village"), 
-          LegacyStructureFileFix.NETHER_LEGACY_STRUCTURES.stream(), 
-          LegacyStructureFileFix.END_LEGACY_STRUCTURES.stream() }).forEach(leftoverStructure -> {
-          addFileFixOperation(FileFixOperations.delete("data/" + leftoverStructure + ".dat"));
-          addFileFixOperation(FileFixOperations.delete("data/" + leftoverStructure + "_index.dat"));
-        });
-  }
+   public RemoveObsoleteFilesFileFix(final Schema schema) {
+      super(schema);
+   }
+
+   @Override
+   public void makeFixer() {
+      this.addFileFixOperation(FileFixOperations.delete("data/villages.dat"));
+      this.addFileFixOperation(FileFixOperations.delete("data/villages_end.dat"));
+      this.addFileFixOperation(FileFixOperations.delete("data/villages_nether.dat"));
+      this.addFileFixOperation(FileFixOperations.delete("data/advancements"));
+      this.addFileFixOperation(FileFixOperations.delete("data/functions"));
+      Streams.concat(
+            new Stream[]{
+               LegacyStructureFileFix.OVERWORLD_LEGACY_STRUCTURES.stream(),
+               Stream.of("Village"),
+               LegacyStructureFileFix.NETHER_LEGACY_STRUCTURES.stream(),
+               LegacyStructureFileFix.END_LEGACY_STRUCTURES.stream()
+            }
+         )
+         .forEach(leftoverStructure -> {
+            this.addFileFixOperation(FileFixOperations.delete("data/" + leftoverStructure + ".dat"));
+            this.addFileFixOperation(FileFixOperations.delete("data/" + leftoverStructure + "_index.dat"));
+         });
+   }
 }

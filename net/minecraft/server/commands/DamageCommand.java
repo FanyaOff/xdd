@@ -4,7 +4,6 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
-import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import net.minecraft.commands.CommandBuildContext;
@@ -19,44 +18,99 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 
 public class DamageCommand {
-  private static final SimpleCommandExceptionType ERROR_INVULNERABLE = new SimpleCommandExceptionType(Component.translatable("commands.damage.invulnerable"));
-  
-  public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context) {
-    dispatcher.register(
-        (LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.literal("damage")
-        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)))
-        .then(
-          Commands.argument("target", EntityArgument.entity())
-          .then((
-            (RequiredArgumentBuilder)Commands.argument("amount", FloatArgumentType.floatArg(0.0F))
-            .executes(c -> damage((CommandSourceStack)c.getSource(), EntityArgument.getEntity(c, "target"), FloatArgumentType.getFloat(c, "amount"), ((CommandSourceStack)c.getSource()).getLevel().damageSources().generic())))
-            .then((
-              (RequiredArgumentBuilder)((RequiredArgumentBuilder)Commands.argument("damageType", ResourceArgument.resource(context, Registries.DAMAGE_TYPE))
-              .executes(c -> damage((CommandSourceStack)c.getSource(), EntityArgument.getEntity(c, "target"), FloatArgumentType.getFloat(c, "amount"), new DamageSource(ResourceArgument.getResource(c, "damageType", Registries.DAMAGE_TYPE)))))
-              .then(
-                Commands.literal("at")
-                .then(
-                  Commands.argument("location", Vec3Argument.vec3())
-                  .executes(c -> damage((CommandSourceStack)c.getSource(), EntityArgument.getEntity(c, "target"), FloatArgumentType.getFloat(c, "amount"), new DamageSource(ResourceArgument.getResource(c, "damageType", Registries.DAMAGE_TYPE), Vec3Argument.getVec3(c, "location")))))))
+   private static final SimpleCommandExceptionType ERROR_INVULNERABLE = new SimpleCommandExceptionType(Component.translatable("commands.damage.invulnerable"));
 
-              
-              .then(
-                Commands.literal("by")
-                .then((
-                  (RequiredArgumentBuilder)Commands.argument("entity", EntityArgument.entity())
-                  .executes(c -> damage((CommandSourceStack)c.getSource(), EntityArgument.getEntity(c, "target"), FloatArgumentType.getFloat(c, "amount"), new DamageSource(ResourceArgument.getResource(c, "damageType", Registries.DAMAGE_TYPE), EntityArgument.getEntity(c, "entity")))))
+   public static void register(final CommandDispatcher<CommandSourceStack> dispatcher, final CommandBuildContext context) {
+      dispatcher.register(
+         (LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.literal("damage").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)))
+            .then(
+               Commands.argument("target", EntityArgument.entity())
                   .then(
-                    Commands.literal("from")
-                    .then(
-                      Commands.argument("cause", EntityArgument.entity())
-                      .executes(c -> damage((CommandSourceStack)c.getSource(), EntityArgument.getEntity(c, "target"), FloatArgumentType.getFloat(c, "amount"), new DamageSource(ResourceArgument.getResource(c, "damageType", Registries.DAMAGE_TYPE), EntityArgument.getEntity(c, "entity"), EntityArgument.getEntity(c, "cause"))))))))))));
-  }
-  
-  private static int damage(CommandSourceStack stack, Entity target, float amount, DamageSource source) throws CommandSyntaxException {
-    if (target.hurtServer(stack.getLevel(), source, amount)) {
-      stack.sendSuccess(() -> Component.translatable("commands.damage.success", new Object[] { amount, target.getDisplayName() }), true);
-      return 1;
-    } 
-    throw ERROR_INVULNERABLE.create();
-  }
+                     ((RequiredArgumentBuilder)Commands.argument("amount", FloatArgumentType.floatArg(0.0F))
+                           .executes(
+                              c -> damage(
+                                 (CommandSourceStack)c.getSource(),
+                                 EntityArgument.getEntity(c, "target"),
+                                 FloatArgumentType.getFloat(c, "amount"),
+                                 ((CommandSourceStack)c.getSource()).getLevel().damageSources().generic()
+                              )
+                           ))
+                        .then(
+                           ((RequiredArgumentBuilder)((RequiredArgumentBuilder)Commands.argument(
+                                       "damageType", ResourceArgument.resource(context, Registries.DAMAGE_TYPE)
+                                    )
+                                    .executes(
+                                       c -> damage(
+                                          (CommandSourceStack)c.getSource(),
+                                          EntityArgument.getEntity(c, "target"),
+                                          FloatArgumentType.getFloat(c, "amount"),
+                                          new DamageSource(ResourceArgument.getResource(c, "damageType", Registries.DAMAGE_TYPE))
+                                       )
+                                    ))
+                                 .then(
+                                    Commands.literal("at")
+                                       .then(
+                                          Commands.argument("location", Vec3Argument.vec3())
+                                             .executes(
+                                                c -> damage(
+                                                   (CommandSourceStack)c.getSource(),
+                                                   EntityArgument.getEntity(c, "target"),
+                                                   FloatArgumentType.getFloat(c, "amount"),
+                                                   new DamageSource(
+                                                      ResourceArgument.getResource(c, "damageType", Registries.DAMAGE_TYPE),
+                                                      Vec3Argument.getVec3(c, "location")
+                                                   )
+                                                )
+                                             )
+                                       )
+                                 ))
+                              .then(
+                                 Commands.literal("by")
+                                    .then(
+                                       ((RequiredArgumentBuilder)Commands.argument("entity", EntityArgument.entity())
+                                             .executes(
+                                                c -> damage(
+                                                   (CommandSourceStack)c.getSource(),
+                                                   EntityArgument.getEntity(c, "target"),
+                                                   FloatArgumentType.getFloat(c, "amount"),
+                                                   new DamageSource(
+                                                      ResourceArgument.getResource(c, "damageType", Registries.DAMAGE_TYPE),
+                                                      EntityArgument.getEntity(c, "entity")
+                                                   )
+                                                )
+                                             ))
+                                          .then(
+                                             Commands.literal("from")
+                                                .then(
+                                                   Commands.argument("cause", EntityArgument.entity())
+                                                      .executes(
+                                                         c -> damage(
+                                                            (CommandSourceStack)c.getSource(),
+                                                            EntityArgument.getEntity(c, "target"),
+                                                            FloatArgumentType.getFloat(c, "amount"),
+                                                            new DamageSource(
+                                                               ResourceArgument.getResource(c, "damageType", Registries.DAMAGE_TYPE),
+                                                               EntityArgument.getEntity(c, "entity"),
+                                                               EntityArgument.getEntity(c, "cause")
+                                                            )
+                                                         )
+                                                      )
+                                                )
+                                          )
+                                    )
+                              )
+                        )
+                  )
+            )
+      );
+   }
+
+   private static int damage(final CommandSourceStack stack, final Entity target, final float amount, final DamageSource source) throws CommandSyntaxException {
+      if (target.hurtServer(stack.getLevel(), source, amount)) {
+         stack.sendSuccess(() -> Component.translatable("commands.damage.success", amount, target.getDisplayName()), true);
+         return 1;
+      } else {
+         throw ERROR_INVULNERABLE.create();
+      }
+   }
 }

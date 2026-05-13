@@ -4,7 +4,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 
 public interface MinecraftExecutorService {
-  <V> CompletableFuture<V> submit(Supplier<V> paramSupplier);
-  
-  CompletableFuture<Void> submit(Runnable paramRunnable);
+   <V> CompletableFuture<V> submit(final Supplier<V> supplier);
+
+   CompletableFuture<Void> submit(final Runnable runnable);
 }

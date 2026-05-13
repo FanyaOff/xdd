@@ -8,19 +8,23 @@ import java.util.function.Supplier;
 import net.minecraft.util.datafix.fixes.References;
 
 public class V4302 extends NamespacedSchema {
-  public V4302(int versionKey, Schema parent) {
-    super(versionKey, parent);
-  }
-  
-  public Map<String, Supplier<TypeTemplate>> registerBlockEntities(Schema schema) {
-    Map<String, Supplier<TypeTemplate>> map = super.registerBlockEntities(schema);
-    schema.registerSimple(map, "minecraft:test_block");
-    schema.register(map, "minecraft:test_instance_block", () -> DSL.optionalFields("data", 
-          DSL.optionalFields("error_message", 
-            References.TEXT_COMPONENT.in(schema)), "errors", 
-          
-          DSL.list(DSL.optionalFields("text", 
-              References.TEXT_COMPONENT.in(schema)))));
-    return map;
-  }
+   public V4302(final int versionKey, final Schema parent) {
+      super(versionKey, parent);
+   }
+
+   public Map<String, Supplier<TypeTemplate>> registerBlockEntities(final Schema schema) {
+      Map<String, Supplier<TypeTemplate>> map = super.registerBlockEntities(schema);
+      schema.registerSimple(map, "minecraft:test_block");
+      schema.register(
+         map,
+         "minecraft:test_instance_block",
+         () -> DSL.optionalFields(
+            "data",
+            DSL.optionalFields("error_message", References.TEXT_COMPONENT.in(schema)),
+            "errors",
+            DSL.list(DSL.optionalFields("text", References.TEXT_COMPONENT.in(schema)))
+         )
+      );
+      return map;
+   }
 }

@@ -7,9 +7,10 @@ import net.minecraft.network.protocol.Packet;
 import org.slf4j.Logger;
 
 public interface ServerPacketListener extends ServerboundPacketListener {
-  public static final Logger LOGGER = LogUtils.getLogger();
-  
-  default void onPacketError(Packet packet, Exception e) throws ReportedException {
-    LOGGER.error("Failed to handle packet {}, suppressing error", packet, e);
-  }
+   Logger LOGGER = LogUtils.getLogger();
+
+   @Override
+   default void onPacketError(final Packet packet, final Exception e) throws ReportedException {
+      LOGGER.error("Failed to handle packet {}, suppressing error", packet, e);
+   }
 }

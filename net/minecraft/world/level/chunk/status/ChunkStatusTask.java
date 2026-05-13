@@ -7,5 +7,5 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 
 @FunctionalInterface
 public interface ChunkStatusTask {
-  CompletableFuture<ChunkAccess> doWork(WorldGenContext paramWorldGenContext, ChunkStep paramChunkStep, StaticCache2D<GenerationChunkHolder> paramStaticCache2D, ChunkAccess paramChunkAccess);
+   CompletableFuture<ChunkAccess> doWork(WorldGenContext context, ChunkStep step, StaticCache2D<GenerationChunkHolder> chunks, ChunkAccess chunk);
 }

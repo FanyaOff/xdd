@@ -1,72 +1,79 @@
 package net.minecraft.client.gui.components;
 
-import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ComponentPath;
-import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.narration.NarrationSupplier;
 import net.minecraft.client.gui.navigation.FocusNavigationEvent;
-import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import org.jspecify.annotations.Nullable;
 
 public abstract class ObjectSelectionList<E extends ObjectSelectionList.Entry<E>> extends AbstractSelectionList<E> {
-  private static final Component USAGE_NARRATION = Component.translatable("narration.selection.usage");
-  
-  public ObjectSelectionList(Minecraft minecraft, int width, int height, int y, int itemHeight) {
-    super(minecraft, width, height, y, itemHeight);
-  }
-  
-  public ComponentPath nextFocusPath(FocusNavigationEvent navigationEvent) {
-    if (getItemCount() == 0)
-      return null; 
-    if (isFocused() && navigationEvent instanceof FocusNavigationEvent.ArrowNavigation) {
-      FocusNavigationEvent.ArrowNavigation arrowNavigation = (FocusNavigationEvent.ArrowNavigation)navigationEvent;
-      E entry = nextEntry(arrowNavigation.direction());
-      if (entry != null)
-        return ComponentPath.path(this, ComponentPath.leaf((GuiEventListener)entry)); 
-      setFocused(null);
-      setSelected(null);
-      return null;
-    } 
-    if (!isFocused()) {
-      E entry = getSelected();
-      if (entry == null)
-        entry = nextEntry(navigationEvent.getVerticalDirectionForInitialFocus()); 
-      if (entry == null)
-        return null; 
-      return ComponentPath.path(this, ComponentPath.leaf((GuiEventListener)entry));
-    } 
-    return null;
-  }
-  
-  public void updateWidgetNarration(NarrationElementOutput output) {
-    E hovered = getHovered();
-    if (hovered != null) {
-      narrateListElementPosition(output.nest(), hovered);
-      hovered.updateNarration(output);
-    } else {
-      E selected = getSelected();
-      if (selected != null) {
-        narrateListElementPosition(output.nest(), selected);
-        selected.updateNarration(output);
-      } 
-    } 
-    if (isFocused())
-      output.add(NarratedElementType.USAGE, USAGE_NARRATION); 
-  }
-  
-  public static abstract class Entry<E extends Entry<E>> extends AbstractSelectionList.Entry<E> implements NarrationSupplier {
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-      return true;
-    }
-    
-    public void updateNarration(NarrationElementOutput output) {
-      output.add(NarratedElementType.TITLE, getNarration());
-    }
-    
-    public abstract Component getNarration();
-  }
+   private static final Component USAGE_NARRATION = Component.translatable("narration.selection.usage");
+
+   public ObjectSelectionList(final Minecraft minecraft, final int width, final int height, final int y, final int itemHeight) {
+      super(minecraft, width, height, y, itemHeight);
+   }
+
+   @Override
+   public @Nullable ComponentPath nextFocusPath(final FocusNavigationEvent navigationEvent) {
+      if (this.getItemCount() == 0) {
+         return null;
+      }
+
+      if (this.isFocused() && navigationEvent instanceof FocusNavigationEvent.ArrowNavigation arrowNavigation) {
+         E entry = this.nextEntry(arrowNavigation.direction());
+         if (entry != null) {
+            return ComponentPath.path(this, ComponentPath.leaf(entry));
+         }
+
+         this.setFocused(null);
+         this.setSelected(null);
+         return null;
+      } else if (!this.isFocused()) {
+         E entry = this.getSelected();
+         if (entry == null) {
+            entry = this.nextEntry(navigationEvent.getVerticalDirectionForInitialFocus());
+         }
+
+         return entry == null ? null : ComponentPath.path(this, ComponentPath.leaf(entry));
+      } else {
+         return null;
+      }
+   }
+
+   @Override
+   public void updateWidgetNarration(final NarrationElementOutput output) {
+      E hovered = this.getHovered();
+      if (hovered != null) {
+         this.narrateListElementPosition(output.nest(), hovered);
+         hovered.updateNarration(output);
+      } else {
+         E selected = this.getSelected();
+         if (selected != null) {
+            this.narrateListElementPosition(output.nest(), selected);
+            selected.updateNarration(output);
+         }
+      }
+
+      if (this.isFocused()) {
+         output.add(NarratedElementType.USAGE, USAGE_NARRATION);
+      }
+   }
+
+   public abstract static class Entry<E extends ObjectSelectionList.Entry<E>> extends AbstractSelectionList.Entry<E> implements NarrationSupplier {
+      public abstract Component getNarration();
+
+      @Override
+      public boolean mouseClicked(final MouseButtonEvent event, final boolean doubleClick) {
+         return true;
+      }
+
+      @Override
+      public void updateNarration(final NarrationElementOutput output) {
+         output.add(NarratedElementType.TITLE, this.getNarration());
+      }
+   }
 }

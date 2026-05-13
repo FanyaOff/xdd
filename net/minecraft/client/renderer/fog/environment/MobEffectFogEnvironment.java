@@ -5,24 +5,23 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.material.FogType;
+import org.jspecify.annotations.Nullable;
 
 public abstract class MobEffectFogEnvironment extends FogEnvironment {
-  public abstract Holder<MobEffect> getMobEffect();
-  
-  public boolean providesColor() {
-    return false;
-  }
-  
-  public boolean modifiesDarkness() {
-    return true;
-  }
-  
-  public boolean isApplicable(FogType fogType, Entity entity) {
-    if (entity instanceof LivingEntity) {
-      LivingEntity livingEntity = (LivingEntity)entity;
-      if (livingEntity.hasEffect(getMobEffect()))
-        return true; 
-    } 
-    return false;
-  }
+   public abstract Holder<MobEffect> getMobEffect();
+
+   @Override
+   public boolean providesColor() {
+      return false;
+   }
+
+   @Override
+   public boolean modifiesDarkness() {
+      return true;
+   }
+
+   @Override
+   public boolean isApplicable(final @Nullable FogType fogType, final Entity entity) {
+      return entity instanceof LivingEntity livingEntity && livingEntity.hasEffect(this.getMobEffect());
+   }
 }

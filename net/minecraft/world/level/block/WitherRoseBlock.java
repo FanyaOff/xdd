@@ -1,10 +1,7 @@
 package net.minecraft.world.level.block;
 
-import com.mojang.datafixers.kinds.App;
-import com.mojang.datafixers.kinds.Applicative;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import java.util.function.BiFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
@@ -28,50 +25,58 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class WitherRoseBlock extends FlowerBlock {
-  public static final MapCodec<WitherRoseBlock> CODEC = RecordCodecBuilder.mapCodec(i -> i.group((App)
-        EFFECTS_FIELD.forGetter(FlowerBlock::getSuspiciousEffects), 
-        (App)propertiesCodec())
-      .apply((Applicative)i, WitherRoseBlock::new));
-  
-  public MapCodec<WitherRoseBlock> codec() {
-    return CODEC;
-  }
-  
-  public WitherRoseBlock(Holder<MobEffect> mobEffect, float effectSeconds, BlockBehaviour.Properties properties) {
-    this(makeEffectList(mobEffect, effectSeconds), properties);
-  }
-  
-  public WitherRoseBlock(SuspiciousStewEffects suspiciousStewEffects, BlockBehaviour.Properties properties) {
-    super(suspiciousStewEffects, properties);
-  }
-  
-  protected boolean mayPlaceOn(BlockState state, BlockGetter level, BlockPos pos) {
-    return state.is(BlockTags.SUPPORTS_WITHER_ROSE);
-  }
-  
-  public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-    VoxelShape shape = getShape(state, level, pos, CollisionContext.empty());
-    Vec3 shapeCenter = shape.bounds().getCenter();
-    double x = (double)pos.getX() + shapeCenter.x;
-    double z = (double)pos.getZ() + shapeCenter.z;
-    for (int i = 0; i < 3; i++) {
-      if (random.nextBoolean())
-        level.addParticle(ParticleTypes.SMOKE, x + random.nextDouble() / 5.0D, (double)pos.getY() + 0.5D - random.nextDouble(), z + random.nextDouble() / 5.0D, 0.0D, 0.0D, 0.0D); 
-    } 
-  }
-  
-  protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier, boolean isPrecise) {
-    if (level instanceof ServerLevel) {
-      ServerLevel serverLevel = (ServerLevel)level;
-      if (level.getDifficulty() != Difficulty.PEACEFUL && entity instanceof LivingEntity) {
-        LivingEntity livingEntity = (LivingEntity)entity;
-        if (!livingEntity.isInvulnerableTo(serverLevel, level.damageSources().wither()))
-          livingEntity.addEffect(getBeeInteractionEffect()); 
-      } 
-    } 
-  }
-  
-  public MobEffectInstance getBeeInteractionEffect() {
-    return new MobEffectInstance(MobEffects.WITHER, 40);
-  }
+   public static final MapCodec<WitherRoseBlock> CODEC = RecordCodecBuilder.mapCodec(
+      i -> i.group(EFFECTS_FIELD.forGetter(FlowerBlock::getSuspiciousEffects), propertiesCodec()).apply(i, WitherRoseBlock::new)
+   );
+
+   @Override
+   public MapCodec<WitherRoseBlock> codec() {
+      return CODEC;
+   }
+
+   public WitherRoseBlock(final Holder<MobEffect> mobEffect, final float effectSeconds, final BlockBehaviour.Properties properties) {
+      this(makeEffectList(mobEffect, effectSeconds), properties);
+   }
+
+   public WitherRoseBlock(final SuspiciousStewEffects suspiciousStewEffects, final BlockBehaviour.Properties properties) {
+      super(suspiciousStewEffects, properties);
+   }
+
+   @Override
+   protected boolean mayPlaceOn(final BlockState state, final BlockGetter level, final BlockPos pos) {
+      return state.is(BlockTags.SUPPORTS_WITHER_ROSE);
+   }
+
+   @Override
+   public void animateTick(final BlockState state, final Level level, final BlockPos pos, final RandomSource random) {
+      VoxelShape shape = this.getShape(state, level, pos, CollisionContext.empty());
+      Vec3 shapeCenter = shape.bounds().getCenter();
+      double x = pos.getX() + shapeCenter.x;
+      double z = pos.getZ() + shapeCenter.z;
+
+      for (int i = 0; i < 3; i++) {
+         if (random.nextBoolean()) {
+            level.addParticle(
+               ParticleTypes.SMOKE, x + random.nextDouble() / 5.0, pos.getY() + (0.5 - random.nextDouble()), z + random.nextDouble() / 5.0, 0.0, 0.0, 0.0
+            );
+         }
+      }
+   }
+
+   @Override
+   protected void entityInside(
+      final BlockState state, final Level level, final BlockPos pos, final Entity entity, final InsideBlockEffectApplier effectApplier, final boolean isPrecise
+   ) {
+      if (level instanceof ServerLevel serverLevel
+         && level.getDifficulty() != Difficulty.PEACEFUL
+         && entity instanceof LivingEntity livingEntity
+         && !livingEntity.isInvulnerableTo(serverLevel, level.damageSources().wither())) {
+         livingEntity.addEffect(this.getBeeInteractionEffect());
+      }
+   }
+
+   @Override
+   public MobEffectInstance getBeeInteractionEffect() {
+      return new MobEffectInstance(MobEffects.WITHER, 40);
+   }
 }

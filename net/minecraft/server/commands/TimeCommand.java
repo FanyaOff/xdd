@@ -1,7 +1,6 @@
 package net.minecraft.server.commands;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.Message;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
@@ -34,157 +33,195 @@ import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.timeline.Timeline;
 
 public class TimeCommand {
-  private static final DynamicCommandExceptionType ERROR_NO_DEFAULT_CLOCK = new DynamicCommandExceptionType(dimension -> Component.translatableEscape("commands.time.no_default_clock", new Object[] { dimension }));
-  
-  private static final Dynamic2CommandExceptionType ERROR_NO_TIME_MARKER_FOUND = new Dynamic2CommandExceptionType((clock, timeMarker) -> Component.translatableEscape("commands.time.no_time_marker_found", new Object[] { timeMarker, clock }));
-  
-  private static final Dynamic2CommandExceptionType ERROR_WRONG_TIMELINE_FOR_CLOCK = new Dynamic2CommandExceptionType((clock, timeline) -> Component.translatableEscape("commands.time.wrong_timeline_for_clock", new Object[] { timeline, clock }));
-  
-  private static final int MAX_CLOCK_RATE = 1000;
-  
-  public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context) {
-    LiteralArgumentBuilder<CommandSourceStack> baseCommand = (LiteralArgumentBuilder<CommandSourceStack>)Commands.literal("time").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS));
-    dispatcher.register(TimeCommand.<LiteralArgumentBuilder>addClockNodes(context, baseCommand, c -> 
-          
-          getDefaultClock((CommandSourceStack)c.getSource())));
-    dispatcher.register((LiteralArgumentBuilder)((LiteralArgumentBuilder)
-        baseCommand.then(Commands.literal("query")
-          .then(Commands.literal("gametime")
-            .executes(c -> queryGameTime((CommandSourceStack)c.getSource())))))
+   private static final DynamicCommandExceptionType ERROR_NO_DEFAULT_CLOCK = new DynamicCommandExceptionType(
+      dimension -> Component.translatableEscape("commands.time.no_default_clock", dimension)
+   );
+   private static final Dynamic2CommandExceptionType ERROR_NO_TIME_MARKER_FOUND = new Dynamic2CommandExceptionType(
+      (clock, timeMarker) -> Component.translatableEscape("commands.time.no_time_marker_found", timeMarker, clock)
+   );
+   private static final Dynamic2CommandExceptionType ERROR_WRONG_TIMELINE_FOR_CLOCK = new Dynamic2CommandExceptionType(
+      (clock, timeline) -> Component.translatableEscape("commands.time.wrong_timeline_for_clock", timeline, clock)
+   );
+   private static final int MAX_CLOCK_RATE = 1000;
 
-        
-        .then(Commands.literal("of")
-          .then(addClockNodes(context, 
-              (ArgumentBuilder)Commands.argument("clock", ResourceArgument.resource(context, Registries.WORLD_CLOCK)), c -> 
-              ResourceArgument.getClock(c, "clock")))));
-  }
-  
-  private static <A extends ArgumentBuilder<CommandSourceStack, A>> A addClockNodes(CommandBuildContext context, A node, ClockGetter clockGetter) {
-    return (A)
-      node.then(((LiteralArgumentBuilder)Commands.literal("set")
-        .then(Commands.argument("time", TimeArgument.time())
-          .executes(c -> setTotalTicks((CommandSourceStack)c.getSource(), clockGetter.getClock(c), IntegerArgumentType.getInteger(c, "time")))))
-        
-        .then(Commands.argument("timemarker", IdentifierArgument.id())
-          .suggests((c, p) -> suggestTimeMarkers((CommandSourceStack)c.getSource(), p, clockGetter.getClock(c)))
-          .executes(c -> setTimeToTimeMarker((CommandSourceStack)c.getSource(), clockGetter.getClock(c), ResourceKey.create(ClockTimeMarkers.ROOT_ID, IdentifierArgument.getId(c, "timemarker"))))))
+   public static void register(final CommandDispatcher<CommandSourceStack> dispatcher, final CommandBuildContext context) {
+      var baseCommand = (LiteralArgumentBuilder<CommandSourceStack> & ArgumentBuilder)Commands.literal("time")
+         .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS));
+      dispatcher.register(addClockNodes(context, baseCommand, c -> getDefaultClock((CommandSourceStack)c.getSource())));
+      dispatcher.register(
+         (LiteralArgumentBuilder)((LiteralArgumentBuilder)baseCommand.then(
+               Commands.literal("query").then(Commands.literal("gametime").executes(c -> queryGameTime((CommandSourceStack)c.getSource())))
+            ))
+            .then(
+               Commands.literal("of")
+                  .then(
+                     addClockNodes(
+                        context,
+                        Commands.argument("clock", ResourceArgument.resource(context, Registries.WORLD_CLOCK)),
+                        c -> ResourceArgument.getClock(c, "clock")
+                     )
+                  )
+            )
+      );
+   }
 
-      
-      .then(Commands.literal("add")
-        .then(Commands.argument("time", TimeArgument.time(Integer.MIN_VALUE))
-          .executes(c -> addTime((CommandSourceStack)c.getSource(), clockGetter.getClock(c), IntegerArgumentType.getInteger(c, "time")))))
+   private static <A extends ArgumentBuilder<CommandSourceStack, A>> A addClockNodes(
+      final CommandBuildContext context, final A node, final TimeCommand.ClockGetter clockGetter
+   ) {
+      return (A)node.then(
+            ((LiteralArgumentBuilder)Commands.literal("set")
+                  .then(
+                     Commands.argument("time", TimeArgument.time())
+                        .executes(c -> setTotalTicks((CommandSourceStack)c.getSource(), clockGetter.getClock(c), IntegerArgumentType.getInteger(c, "time")))
+                  ))
+               .then(
+                  Commands.argument("timemarker", IdentifierArgument.id())
+                     .suggests((c, p) -> suggestTimeMarkers((CommandSourceStack)c.getSource(), p, clockGetter.getClock(c)))
+                     .executes(
+                        c -> setTimeToTimeMarker(
+                           (CommandSourceStack)c.getSource(),
+                           clockGetter.getClock(c),
+                           ResourceKey.create(ClockTimeMarkers.ROOT_ID, IdentifierArgument.getId(c, "timemarker"))
+                        )
+                     )
+               )
+         )
+         .then(
+            Commands.literal("add")
+               .then(
+                  Commands.argument("time", TimeArgument.time(Integer.MIN_VALUE))
+                     .executes(c -> addTime((CommandSourceStack)c.getSource(), clockGetter.getClock(c), IntegerArgumentType.getInteger(c, "time")))
+               )
+         )
+         .then(Commands.literal("pause").executes(c -> setPaused((CommandSourceStack)c.getSource(), clockGetter.getClock(c), true)))
+         .then(Commands.literal("resume").executes(c -> setPaused((CommandSourceStack)c.getSource(), clockGetter.getClock(c), false)))
+         .then(
+            Commands.literal("rate")
+               .then(
+                  Commands.argument("rate", FloatArgumentType.floatArg(1.0E-5F, 1000.0F))
+                     .executes(c -> setRate((CommandSourceStack)c.getSource(), clockGetter.getClock(c), FloatArgumentType.getFloat(c, "rate")))
+               )
+         )
+         .then(
+            ((LiteralArgumentBuilder)Commands.literal("query")
+                  .then(Commands.literal("time").executes(c -> queryTime((CommandSourceStack)c.getSource(), clockGetter.getClock(c)))))
+               .then(
+                  ((RequiredArgumentBuilder)Commands.argument("timeline", ResourceArgument.resource(context, Registries.TIMELINE))
+                        .suggests((c, p) -> suggestTimelines((CommandSourceStack)c.getSource(), p, clockGetter.getClock(c)))
+                        .executes(
+                           c -> queryTimelineTicks((CommandSourceStack)c.getSource(), clockGetter.getClock(c), ResourceArgument.getTimeline(c, "timeline"))
+                        ))
+                     .then(
+                        Commands.literal("repetition")
+                           .executes(
+                              c -> queryTimelineRepetitions(
+                                 (CommandSourceStack)c.getSource(), clockGetter.getClock(c), ResourceArgument.getTimeline(c, "timeline")
+                              )
+                           )
+                     )
+               )
+         );
+   }
 
-      
-      .then(Commands.literal("pause")
-        .executes(c -> setPaused((CommandSourceStack)c.getSource(), clockGetter.getClock(c), true)))
-      
-      .then(Commands.literal("resume")
-        .executes(c -> setPaused((CommandSourceStack)c.getSource(), clockGetter.getClock(c), false)))
-      
-      .then(Commands.literal("rate")
-        .then(Commands.argument("rate", FloatArgumentType.floatArg(1.0E-5F, 1000.0F))
-          .executes(c -> setRate((CommandSourceStack)c.getSource(), clockGetter.getClock(c), FloatArgumentType.getFloat(c, "rate")))))
+   private static CompletableFuture<Suggestions> suggestTimeMarkers(
+      final CommandSourceStack source, final SuggestionsBuilder builder, final Holder<WorldClock> clock
+   ) {
+      return SharedSuggestionProvider.suggestResource(source.getServer().clockManager().commandTimeMarkersForClock(clock).map(ResourceKey::identifier), builder);
+   }
 
-      
-      .then(((LiteralArgumentBuilder)Commands.literal("query")
-        .then(Commands.literal("time")
-          .executes(c -> queryTime((CommandSourceStack)c.getSource(), clockGetter.getClock(c)))))
-        
-        .then(((RequiredArgumentBuilder)Commands.argument("timeline", ResourceArgument.resource(context, Registries.TIMELINE))
-          .suggests((c, p) -> suggestTimelines((CommandSourceStack)c.getSource(), p, clockGetter.getClock(c)))
-          .executes(c -> queryTimelineTicks((CommandSourceStack)c.getSource(), clockGetter.getClock(c), ResourceArgument.getTimeline(c, "timeline"))))
-          .then(Commands.literal("repetition")
-            .executes(c -> queryTimelineRepetitions((CommandSourceStack)c.getSource(), clockGetter.getClock(c), ResourceArgument.getTimeline(c, "timeline"))))));
-  }
-  
-  private static CompletableFuture<Suggestions> suggestTimeMarkers(CommandSourceStack source, SuggestionsBuilder builder, Holder<WorldClock> clock) {
-    return SharedSuggestionProvider.suggestResource(source.getServer().clockManager().commandTimeMarkersForClock(clock).map(ResourceKey::identifier), builder);
-  }
-  
-  private static CompletableFuture<Suggestions> suggestTimelines(CommandSourceStack source, SuggestionsBuilder builder, Holder<WorldClock> clock) {
-    Stream<ResourceKey<Timeline>> timelines = source.registryAccess().<Timeline>lookupOrThrow(Registries.TIMELINE).listElements()
-      .filter(timeline -> timeline.value().clock().equals(clock))
-      .map(Holder.Reference::key);
-    return SharedSuggestionProvider.suggestResource(timelines.map(ResourceKey::identifier), builder);
-  }
-  
-  private static int queryGameTime(CommandSourceStack source) {
-    long gameTime = source.getLevel().getGameTime();
-    source.sendSuccess(() -> Component.translatable("commands.time.query.gametime", new Object[] { gameTime }), false);
-    return wrapTime(gameTime);
-  }
-  
-  private static int queryTime(CommandSourceStack source, Holder<WorldClock> clock) {
-    ServerClockManager clockManager = source.getServer().clockManager();
-    long totalTicks = clockManager.getTotalTicks(clock);
-    source.sendSuccess(() -> Component.translatable("commands.time.query.absolute", new Object[] { clock.getRegisteredName(), totalTicks }), false);
-    return wrapTime(totalTicks);
-  }
-  
-  private static int queryTimelineTicks(CommandSourceStack source, Holder<WorldClock> clock, Holder<Timeline> timeline) throws CommandSyntaxException {
-    if (!clock.equals(timeline.value().clock()))
-      throw ERROR_WRONG_TIMELINE_FOR_CLOCK.create(clock.getRegisteredName(), timeline.getRegisteredName()); 
-    ServerClockManager clockManager = source.getServer().clockManager();
-    long currentTicks = timeline.value().getCurrentTicks(clockManager);
-    source.sendSuccess(() -> Component.translatable("commands.time.query.timeline", new Object[] { timeline.getRegisteredName(), currentTicks }), false);
-    return wrapTime(currentTicks);
-  }
-  
-  private static int queryTimelineRepetitions(CommandSourceStack source, Holder<WorldClock> clock, Holder<Timeline> timeline) throws CommandSyntaxException {
-    if (!clock.equals(timeline.value().clock()))
-      throw ERROR_WRONG_TIMELINE_FOR_CLOCK.create(clock.getRegisteredName(), timeline.getRegisteredName()); 
-    ServerClockManager clockManager = source.getServer().clockManager();
-    long repetitions = (long)timeline.value().getPeriodCount(clockManager);
-    source.sendSuccess(() -> Component.translatable("commands.time.query.timeline.repetitions", new Object[] { timeline.getRegisteredName(), repetitions }), false);
-    return wrapTime(repetitions);
-  }
-  
-  private static int setTotalTicks(CommandSourceStack source, Holder<WorldClock> clock, int totalTicks) {
-    ServerClockManager clockManager = source.getServer().clockManager();
-    clockManager.setTotalTicks(clock, (long)totalTicks);
-    source.sendSuccess(() -> Component.translatable("commands.time.set.absolute", new Object[] { clock.getRegisteredName(), totalTicks }), true);
-    return totalTicks;
-  }
-  
-  private static int addTime(CommandSourceStack source, Holder<WorldClock> clock, int time) {
-    ServerClockManager clockManager = source.getServer().clockManager();
-    clockManager.addTicks(clock, time);
-    long totalTicks = clockManager.getTotalTicks(clock);
-    source.sendSuccess(() -> Component.translatable("commands.time.set.absolute", new Object[] { clock.getRegisteredName(), totalTicks }), true);
-    return wrapTime(totalTicks);
-  }
-  
-  private static int setTimeToTimeMarker(CommandSourceStack source, Holder<WorldClock> clock, ResourceKey<ClockTimeMarker> timeMarkerId) throws CommandSyntaxException {
-    ServerClockManager clockManager = source.getServer().clockManager();
-    if (!clockManager.moveToTimeMarker(clock, timeMarkerId))
-      throw ERROR_NO_TIME_MARKER_FOUND.create(clock.getRegisteredName(), timeMarkerId); 
-    source.sendSuccess(() -> Component.translatable("commands.time.set.time_marker", new Object[] { clock.getRegisteredName(), timeMarkerId.identifier().toString() }), true);
-    return wrapTime(clockManager.getTotalTicks(clock));
-  }
-  
-  private static int setPaused(CommandSourceStack source, Holder<WorldClock> clock, boolean paused) {
-    source.getServer().clockManager().setPaused(clock, paused);
-    source.sendSuccess(() -> Component.translatable(paused ? "commands.time.pause" : "commands.time.resume", new Object[] { clock.getRegisteredName() }), true);
-    return 1;
-  }
-  
-  private static int setRate(CommandSourceStack source, Holder<WorldClock> clock, float rate) {
-    source.getServer().clockManager().setRate(clock, rate);
-    source.sendSuccess(() -> Component.translatable("commands.time.rate", new Object[] { clock.getRegisteredName(), rate }), true);
-    return 1;
-  }
-  
-  private static int wrapTime(long ticks) {
-    return Math.toIntExact(ticks % Integer.MAX_VALUE);
-  }
-  
-  private static Holder<WorldClock> getDefaultClock(CommandSourceStack source) throws CommandSyntaxException {
-    Holder<DimensionType> dimensionType = source.getLevel().dimensionTypeRegistration();
-    return dimensionType.value().defaultClock()
-      .orElseThrow(() -> ERROR_NO_DEFAULT_CLOCK.create(dimensionType.getRegisteredName()));
-  }
-  
-  private static interface ClockGetter {
-    Holder<WorldClock> getClock(CommandContext<CommandSourceStack> param1CommandContext) throws CommandSyntaxException;
-  }
+   private static CompletableFuture<Suggestions> suggestTimelines(
+      final CommandSourceStack source, final SuggestionsBuilder builder, final Holder<WorldClock> clock
+   ) {
+      Stream<ResourceKey<Timeline>> timelines = source.registryAccess()
+         .lookupOrThrow(Registries.TIMELINE)
+         .listElements()
+         .filter(timeline -> timeline.value().clock().equals(clock))
+         .map(Holder.Reference::key);
+      return SharedSuggestionProvider.suggestResource(timelines.map(ResourceKey::identifier), builder);
+   }
+
+   private static int queryGameTime(final CommandSourceStack source) {
+      long gameTime = source.getLevel().getGameTime();
+      source.sendSuccess(() -> Component.translatable("commands.time.query.gametime", gameTime), false);
+      return wrapTime(gameTime);
+   }
+
+   private static int queryTime(final CommandSourceStack source, final Holder<WorldClock> clock) {
+      ServerClockManager clockManager = source.getServer().clockManager();
+      long totalTicks = clockManager.getTotalTicks(clock);
+      source.sendSuccess(() -> Component.translatable("commands.time.query.absolute", clock.getRegisteredName(), totalTicks), false);
+      return wrapTime(totalTicks);
+   }
+
+   private static int queryTimelineTicks(final CommandSourceStack source, final Holder<WorldClock> clock, final Holder<Timeline> timeline) throws CommandSyntaxException {
+      if (!clock.equals(timeline.value().clock())) {
+         throw ERROR_WRONG_TIMELINE_FOR_CLOCK.create(clock.getRegisteredName(), timeline.getRegisteredName());
+      }
+
+      ServerClockManager clockManager = source.getServer().clockManager();
+      long currentTicks = timeline.value().getCurrentTicks(clockManager);
+      source.sendSuccess(() -> Component.translatable("commands.time.query.timeline", timeline.getRegisteredName(), currentTicks), false);
+      return wrapTime(currentTicks);
+   }
+
+   private static int queryTimelineRepetitions(final CommandSourceStack source, final Holder<WorldClock> clock, final Holder<Timeline> timeline) throws CommandSyntaxException {
+      if (!clock.equals(timeline.value().clock())) {
+         throw ERROR_WRONG_TIMELINE_FOR_CLOCK.create(clock.getRegisteredName(), timeline.getRegisteredName());
+      }
+
+      ServerClockManager clockManager = source.getServer().clockManager();
+      long repetitions = timeline.value().getPeriodCount(clockManager);
+      source.sendSuccess(() -> Component.translatable("commands.time.query.timeline.repetitions", timeline.getRegisteredName(), repetitions), false);
+      return wrapTime(repetitions);
+   }
+
+   private static int setTotalTicks(final CommandSourceStack source, final Holder<WorldClock> clock, final int totalTicks) {
+      ServerClockManager clockManager = source.getServer().clockManager();
+      clockManager.setTotalTicks(clock, totalTicks);
+      source.sendSuccess(() -> Component.translatable("commands.time.set.absolute", clock.getRegisteredName(), totalTicks), true);
+      return totalTicks;
+   }
+
+   private static int addTime(final CommandSourceStack source, final Holder<WorldClock> clock, final int time) {
+      ServerClockManager clockManager = source.getServer().clockManager();
+      clockManager.addTicks(clock, time);
+      long totalTicks = clockManager.getTotalTicks(clock);
+      source.sendSuccess(() -> Component.translatable("commands.time.set.absolute", clock.getRegisteredName(), totalTicks), true);
+      return wrapTime(totalTicks);
+   }
+
+   private static int setTimeToTimeMarker(final CommandSourceStack source, final Holder<WorldClock> clock, final ResourceKey<ClockTimeMarker> timeMarkerId) throws CommandSyntaxException {
+      ServerClockManager clockManager = source.getServer().clockManager();
+      if (!clockManager.moveToTimeMarker(clock, timeMarkerId)) {
+         throw ERROR_NO_TIME_MARKER_FOUND.create(clock.getRegisteredName(), timeMarkerId);
+      }
+
+      source.sendSuccess(() -> Component.translatable("commands.time.set.time_marker", clock.getRegisteredName(), timeMarkerId.identifier().toString()), true);
+      return wrapTime(clockManager.getTotalTicks(clock));
+   }
+
+   private static int setPaused(final CommandSourceStack source, final Holder<WorldClock> clock, final boolean paused) {
+      source.getServer().clockManager().setPaused(clock, paused);
+      source.sendSuccess(() -> Component.translatable(paused ? "commands.time.pause" : "commands.time.resume", clock.getRegisteredName()), true);
+      return 1;
+   }
+
+   private static int setRate(final CommandSourceStack source, final Holder<WorldClock> clock, final float rate) {
+      source.getServer().clockManager().setRate(clock, rate);
+      source.sendSuccess(() -> Component.translatable("commands.time.rate", clock.getRegisteredName(), rate), true);
+      return 1;
+   }
+
+   private static int wrapTime(final long ticks) {
+      return Math.toIntExact(ticks % 2147483647L);
+   }
+
+   private static Holder<WorldClock> getDefaultClock(final CommandSourceStack source) throws CommandSyntaxException {
+      Holder<DimensionType> dimensionType = source.getLevel().dimensionTypeRegistration();
+      return dimensionType.value().defaultClock().orElseThrow(() -> ERROR_NO_DEFAULT_CLOCK.create(dimensionType.getRegisteredName()));
+   }
+
+   private interface ClockGetter {
+      Holder<WorldClock> getClock(CommandContext<CommandSourceStack> context) throws CommandSyntaxException;
+   }
 }

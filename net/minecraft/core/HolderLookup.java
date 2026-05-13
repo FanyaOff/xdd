@@ -14,106 +14,118 @@ import net.minecraft.world.flag.FeatureElement;
 import net.minecraft.world.flag.FeatureFlagSet;
 
 public interface HolderLookup<T> extends HolderGetter<T> {
-  Stream<Holder.Reference<T>> listElements();
-  
-  default Stream<ResourceKey<T>> listElementIds() {
-    return listElements().map(Holder.Reference::key);
-  }
-  
-  Stream<HolderSet.Named<T>> listTags();
-  
-  default Stream<TagKey<T>> listTagIds() {
-    return listTags().map(HolderSet.Named::key);
-  }
-  
-  public static interface RegistryLookup<T> extends HolderLookup<T>, HolderOwner<T> {
-    default RegistryLookup<T> filterFeatures(FeatureFlagSet enabledFeatures) {
-      if (FeatureElement.FILTERED_REGISTRIES.contains(key()))
-        return filterElements(t -> ((FeatureElement)t).isEnabled(enabledFeatures)); 
-      return this;
-    }
-    
-    default RegistryLookup<T> filterElements(final Predicate<T> filter) {
-      return new Delegate<>() {
-          public HolderLookup.RegistryLookup<T> parent() {
-            return RegistryLookup.this;
-          }
-          
-          public Optional<Holder.Reference<T>> get(ResourceKey<T> id) {
-            return parent().get(id).filter(holder -> filter.test(holder.value()));
-          }
-          
-          public Stream<Holder.Reference<T>> listElements() {
-            return parent().listElements().filter(e -> filter.test(e.value()));
-          }
-        };
-    }
-    
-    ResourceKey<? extends Registry<? extends T>> key();
-    
-    Lifecycle registryLifecycle();
-    
-    public static interface Delegate<T> extends RegistryLookup<T> {
-      HolderLookup.RegistryLookup<T> parent();
-      
-      default ResourceKey<? extends Registry<? extends T>> key() {
-        return parent().key();
+   Stream<Holder.Reference<T>> listElements();
+
+   default Stream<ResourceKey<T>> listElementIds() {
+      return this.listElements().map(Holder.Reference::key);
+   }
+
+   Stream<HolderSet.Named<T>> listTags();
+
+   default Stream<TagKey<T>> listTagIds() {
+      return this.listTags().map(HolderSet.Named::key);
+   }
+
+   interface Provider extends HolderGetter.Provider {
+      Stream<ResourceKey<? extends Registry<?>>> listRegistryKeys();
+
+      default Stream<HolderLookup.RegistryLookup<?>> listRegistries() {
+         return this.listRegistryKeys().map(this::lookupOrThrow);
       }
-      
-      default Lifecycle registryLifecycle() {
-        return parent().registryLifecycle();
+
+      @Override
+      <T> Optional<? extends HolderLookup.RegistryLookup<T>> lookup(final ResourceKey<? extends Registry<? extends T>> key);
+
+      default <T> HolderLookup.RegistryLookup<T> lookupOrThrow(final ResourceKey<? extends Registry<? extends T>> key) {
+         return this.lookup(key).orElseThrow(() -> new IllegalStateException("Registry " + key.identifier() + " not found"));
       }
-      
-      default Optional<Holder.Reference<T>> get(ResourceKey<T> id) {
-        return parent().get(id);
+
+      default <V> RegistryOps<V> createSerializationContext(final DynamicOps<V> parent) {
+         return RegistryOps.create((DynamicOps<T>)parent, this);
       }
-      
-      default Stream<Holder.Reference<T>> listElements() {
-        return parent().listElements();
+
+      static HolderLookup.Provider create(final Stream<HolderLookup.RegistryLookup<?>> lookups) {
+         final Map<ResourceKey<? extends Registry<?>>, HolderLookup.RegistryLookup<?>> map = lookups.collect(
+            Collectors.toUnmodifiableMap(HolderLookup.RegistryLookup::key, e -> e)
+         );
+         return new HolderLookup.Provider() {
+            @Override
+            public Stream<ResourceKey<? extends Registry<?>>> listRegistryKeys() {
+               return map.keySet().stream();
+            }
+
+            @Override
+            public <T> Optional<HolderLookup.RegistryLookup<T>> lookup(final ResourceKey<? extends Registry<? extends T>> key) {
+               return Optional.ofNullable((HolderLookup.RegistryLookup<T>)map.get(key));
+            }
+         };
       }
-      
-      default Optional<HolderSet.Named<T>> get(TagKey<T> id) {
-        return parent().get(id);
+
+      default Lifecycle allRegistriesLifecycle() {
+         return this.listRegistries().map(HolderLookup.RegistryLookup::registryLifecycle).reduce(Lifecycle.stable(), Lifecycle::add);
       }
-      
-      default Stream<HolderSet.Named<T>> listTags() {
-        return parent().listTags();
+   }
+
+   interface RegistryLookup<T> extends HolderLookup<T>, HolderOwner<T> {
+      ResourceKey<? extends Registry<? extends T>> key();
+
+      Lifecycle registryLifecycle();
+
+      default HolderLookup.RegistryLookup<T> filterFeatures(final FeatureFlagSet enabledFeatures) {
+         return FeatureElement.FILTERED_REGISTRIES.contains(this.key()) ? this.filterElements(t -> ((FeatureElement)t).isEnabled(enabledFeatures)) : this;
       }
-    }
-  }
-  
-  public static interface Provider extends HolderGetter.Provider {
-    default Stream<HolderLookup.RegistryLookup<?>> listRegistries() {
-      return listRegistryKeys().map(this::lookupOrThrow);
-    }
-    
-    default <T> HolderLookup.RegistryLookup<T> lookupOrThrow(ResourceKey<? extends Registry<? extends T>> key) {
-      return (HolderLookup.RegistryLookup<T>)lookup(key).orElseThrow(() -> new IllegalStateException("Registry " + String.valueOf(key.identifier()) + " not found"));
-    }
-    
-    default <V> RegistryOps<V> createSerializationContext(DynamicOps<V> parent) {
-      return RegistryOps.create(parent, this);
-    }
-    
-    static Provider create(Stream<HolderLookup.RegistryLookup<?>> lookups) {
-      final Map<ResourceKey<? extends Registry<?>>, HolderLookup.RegistryLookup<?>> map = (Map<ResourceKey<? extends Registry<?>>, HolderLookup.RegistryLookup<?>>)lookups.collect(Collectors.toUnmodifiableMap(HolderLookup.RegistryLookup::key, e -> e));
-      return new Provider() {
-          public Stream<ResourceKey<? extends Registry<?>>> listRegistryKeys() {
-            return map.keySet().stream();
-          }
-          
-          public <T> Optional<HolderLookup.RegistryLookup<T>> lookup(ResourceKey<? extends Registry<? extends T>> key) {
-            return Optional.ofNullable((HolderLookup.RegistryLookup<T>)map.get(key));
-          }
-        };
-    }
-    
-    default Lifecycle allRegistriesLifecycle() {
-      return listRegistries().<Lifecycle>map(HolderLookup.RegistryLookup::registryLifecycle).reduce(Lifecycle.stable(), Lifecycle::add);
-    }
-    
-    Stream<ResourceKey<? extends Registry<?>>> listRegistryKeys();
-    
-    <T> Optional<? extends HolderLookup.RegistryLookup<T>> lookup(ResourceKey<? extends Registry<? extends T>> param1ResourceKey);
-  }
+
+      default HolderLookup.RegistryLookup<T> filterElements(final Predicate<T> filter) {
+         return new HolderLookup.RegistryLookup.Delegate<T>() {
+            @Override
+            public HolderLookup.RegistryLookup<T> parent() {
+               return RegistryLookup.this;
+            }
+
+            @Override
+            public Optional<Holder.Reference<T>> get(final ResourceKey<T> id) {
+               return this.parent().get(id).filter(holder -> filter.test(holder.value()));
+            }
+
+            @Override
+            public Stream<Holder.Reference<T>> listElements() {
+               return this.parent().listElements().filter(e -> filter.test(e.value()));
+            }
+         };
+      }
+
+      interface Delegate<T> extends HolderLookup.RegistryLookup<T> {
+         HolderLookup.RegistryLookup<T> parent();
+
+         @Override
+         default ResourceKey<? extends Registry<? extends T>> key() {
+            return this.parent().key();
+         }
+
+         @Override
+         default Lifecycle registryLifecycle() {
+            return this.parent().registryLifecycle();
+         }
+
+         @Override
+         default Optional<Holder.Reference<T>> get(final ResourceKey<T> id) {
+            return this.parent().get(id);
+         }
+
+         @Override
+         default Stream<Holder.Reference<T>> listElements() {
+            return this.parent().listElements();
+         }
+
+         @Override
+         default Optional<HolderSet.Named<T>> get(final TagKey<T> id) {
+            return this.parent().get(id);
+         }
+
+         @Override
+         default Stream<HolderSet.Named<T>> listTags() {
+            return this.parent().listTags();
+         }
+      }
+   }
 }

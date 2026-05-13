@@ -5,5 +5,5 @@ import net.minecraft.nbt.StreamTagVisitor;
 import net.minecraft.world.level.ChunkPos;
 
 public interface ChunkScanAccess {
-  CompletableFuture<Void> scanChunk(ChunkPos paramChunkPos, StreamTagVisitor paramStreamTagVisitor);
+   CompletableFuture<Void> scanChunk(final ChunkPos pos, StreamTagVisitor visitor);
 }

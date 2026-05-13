@@ -1,8 +1,5 @@
 package net.minecraft.world.level.storage.loot.entries;
 
-import com.mojang.datafixers.kinds.App;
-import com.mojang.datafixers.kinds.Applicative;
-import com.mojang.datafixers.util.Function5;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
@@ -16,26 +13,31 @@ import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 
 public class LootItem extends LootPoolSingletonContainer {
-  public static final MapCodec<LootItem> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group((App)
-        Item.CODEC.fieldOf("name").forGetter(e -> e.item))
-      .and(singletonFields(i)).apply((Applicative)i, LootItem::new));
-  
-  private final Holder<Item> item;
-  
-  private LootItem(Holder<Item> item, int weight, int quality, List<LootItemCondition> conditions, List<LootItemFunction> functions) {
-    super(weight, quality, conditions, functions);
-    this.item = item;
-  }
-  
-  public MapCodec<LootItem> codec() {
-    return MAP_CODEC;
-  }
-  
-  public void createItemStack(Consumer<ItemStack> output, LootContext context) {
-    output.accept(new ItemStack(this.item));
-  }
-  
-  public static LootPoolSingletonContainer.Builder<?> lootTableItem(ItemLike item) {
-    return simpleBuilder((weight, quality, conditions, functions) -> new LootItem(item.asItem().builtInRegistryHolder(), weight, quality, conditions, functions));
-  }
+   public static final MapCodec<LootItem> MAP_CODEC = RecordCodecBuilder.mapCodec(
+      i -> i.group(Item.CODEC.fieldOf("name").forGetter(e -> e.item)).and(singletonFields(i)).apply(i, LootItem::new)
+   );
+   private final Holder<Item> item;
+
+   private LootItem(
+      final Holder<Item> item, final int weight, final int quality, final List<LootItemCondition> conditions, final List<LootItemFunction> functions
+   ) {
+      super(weight, quality, conditions, functions);
+      this.item = item;
+   }
+
+   @Override
+   public MapCodec<LootItem> codec() {
+      return MAP_CODEC;
+   }
+
+   @Override
+   public void createItemStack(final Consumer<ItemStack> output, final LootContext context) {
+      output.accept(new ItemStack(this.item));
+   }
+
+   public static LootPoolSingletonContainer.Builder<?> lootTableItem(final ItemLike item) {
+      return simpleBuilder(
+         (weight, quality, conditions, functions) -> new LootItem(item.asItem().builtInRegistryHolder(), weight, quality, conditions, functions)
+      );
+   }
 }

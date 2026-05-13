@@ -5,19 +5,34 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
+import org.jspecify.annotations.Nullable;
 
 public interface StructureProcessor {
-  default StructureTemplate.StructureBlockInfo processBlock(LevelReader level, BlockPos targetPosition, BlockPos referencePos, BlockPos templateRelativePos, StructureTemplate.StructureBlockInfo processedBlockInfo, StructurePlaceSettings settings) {
-    return processedBlockInfo;
-  }
-  
-  MapCodec<? extends StructureProcessor> codec();
-  
-  default List<StructureTemplate.StructureBlockInfo> finalizeProcessing(ServerLevelAccessor level, BlockPos position, BlockPos referencePos, List<StructureTemplate.StructureBlockInfo> originalBlockInfoList, List<StructureTemplate.StructureBlockInfo> processedBlockInfoList, StructurePlaceSettings settings) {
-    return processedBlockInfoList;
-  }
-  
-  default boolean evaluatesEntirePieceState() {
-    return false;
-  }
+   default StructureTemplate.@Nullable StructureBlockInfo processBlock(
+      final LevelReader level,
+      final BlockPos targetPosition,
+      final BlockPos referencePos,
+      final BlockPos templateRelativePos,
+      final StructureTemplate.StructureBlockInfo processedBlockInfo,
+      final StructurePlaceSettings settings
+   ) {
+      return processedBlockInfo;
+   }
+
+   MapCodec<? extends StructureProcessor> codec();
+
+   default List<StructureTemplate.StructureBlockInfo> finalizeProcessing(
+      final ServerLevelAccessor level,
+      final BlockPos position,
+      final BlockPos referencePos,
+      final List<StructureTemplate.StructureBlockInfo> originalBlockInfoList,
+      final List<StructureTemplate.StructureBlockInfo> processedBlockInfoList,
+      final StructurePlaceSettings settings
+   ) {
+      return processedBlockInfoList;
+   }
+
+   default boolean evaluatesEntirePieceState() {
+      return false;
+   }
 }

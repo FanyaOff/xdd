@@ -23,64 +23,80 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
 
 public class HangingEntityItem extends Item {
-  private static final Component TOOLTIP_RANDOM_VARIANT = Component.translatable("painting.random").withStyle(ChatFormatting.GRAY);
-  
-  private final EntityType<? extends HangingEntity> type;
-  
-  public HangingEntityItem(EntityType<? extends HangingEntity> type, Item.Properties properties) {
-    super(properties);
-    this.type = type;
-  }
-  
-  public InteractionResult useOn(UseOnContext context) {
-    HangingEntity entity;
-    BlockPos pos = context.getClickedPos();
-    Direction clickedFace = context.getClickedFace();
-    BlockPos blockPos = pos.relative(clickedFace);
-    Player player = context.getPlayer();
-    ItemStack itemInHand = context.getItemInHand();
-    if (player != null && !mayPlace(player, clickedFace, itemInHand, blockPos))
-      return InteractionResult.FAIL; 
-    Level level = context.getLevel();
-    if (this.type == EntityTypes.PAINTING) {
-      Optional<Painting> painting = Painting.create(level, blockPos, clickedFace);
-      if (painting.isEmpty())
-        return InteractionResult.CONSUME; 
-      entity = painting.get();
-    } else if (this.type == EntityTypes.ITEM_FRAME) {
-      entity = new ItemFrame(level, blockPos, clickedFace);
-    } else if (this.type == EntityTypes.GLOW_ITEM_FRAME) {
-      entity = new GlowItemFrame(level, blockPos, clickedFace);
-    } else {
-      return InteractionResult.SUCCESS;
-    } 
-    EntityType.<HangingEntity>createDefaultStackConfig(level, itemInHand, player).accept(entity);
-    if (entity.survives()) {
-      if (!level.isClientSide()) {
-        entity.playPlacementSound();
-        level.gameEvent(player, GameEvent.ENTITY_PLACE, entity.position());
-        level.addFreshEntity(entity);
-      } 
-      itemInHand.shrink(1);
-      return InteractionResult.SUCCESS;
-    } 
-    return InteractionResult.CONSUME;
-  }
-  
-  protected boolean mayPlace(Player player, Direction direction, ItemStack itemStack, BlockPos blockPos) {
-    return (!direction.getAxis().isVertical() && player.mayUseItemAt(blockPos, direction, itemStack));
-  }
-  
-  public void appendHoverText(ItemStack itemStack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag tooltipFlag) {
-    if (this.type == EntityTypes.PAINTING && display.shows(DataComponents.PAINTING_VARIANT)) {
-      Holder<PaintingVariant> variant = itemStack.<Holder<PaintingVariant>>get(DataComponents.PAINTING_VARIANT);
-      if (variant != null) {
-        variant.value().title().ifPresent(builder);
-        variant.value().author().ifPresent(builder);
-        builder.accept(Component.translatable("painting.dimensions", new Object[] { variant.value().width(), variant.value().height() }));
-      } else if (tooltipFlag.isCreative()) {
-        builder.accept(TOOLTIP_RANDOM_VARIANT);
-      } 
-    } 
-  }
+   private static final Component TOOLTIP_RANDOM_VARIANT = Component.translatable("painting.random").withStyle(ChatFormatting.GRAY);
+   private final EntityType<? extends HangingEntity> type;
+
+   public HangingEntityItem(final EntityType<? extends HangingEntity> type, final Item.Properties properties) {
+      super(properties);
+      this.type = type;
+   }
+
+   @Override
+   public InteractionResult useOn(final UseOnContext context) {
+      BlockPos pos = context.getClickedPos();
+      Direction clickedFace = context.getClickedFace();
+      BlockPos blockPos = pos.relative(clickedFace);
+      Player player = context.getPlayer();
+      ItemStack itemInHand = context.getItemInHand();
+      if (player != null && !this.mayPlace(player, clickedFace, itemInHand, blockPos)) {
+         return InteractionResult.FAIL;
+      }
+
+      Level level = context.getLevel();
+      HangingEntity entity;
+      if (this.type == EntityTypes.PAINTING) {
+         Optional<Painting> painting = Painting.create(level, blockPos, clickedFace);
+         if (painting.isEmpty()) {
+            return InteractionResult.CONSUME;
+         }
+
+         entity = painting.get();
+      } else if (this.type == EntityTypes.ITEM_FRAME) {
+         entity = new ItemFrame(level, blockPos, clickedFace);
+      } else {
+         if (this.type != EntityTypes.GLOW_ITEM_FRAME) {
+            return InteractionResult.SUCCESS;
+         }
+
+         entity = new GlowItemFrame(level, blockPos, clickedFace);
+      }
+
+      EntityType.<HangingEntity>createDefaultStackConfig(level, itemInHand, player).accept(entity);
+      if (entity.survives()) {
+         if (!level.isClientSide()) {
+            entity.playPlacementSound();
+            level.gameEvent(player, GameEvent.ENTITY_PLACE, entity.position());
+            level.addFreshEntity(entity);
+         }
+
+         itemInHand.shrink(1);
+         return InteractionResult.SUCCESS;
+      } else {
+         return InteractionResult.CONSUME;
+      }
+   }
+
+   protected boolean mayPlace(final Player player, final Direction direction, final ItemStack itemStack, final BlockPos blockPos) {
+      return !direction.getAxis().isVertical() && player.mayUseItemAt(blockPos, direction, itemStack);
+   }
+
+   @Override
+   public void appendHoverText(
+      final ItemStack itemStack,
+      final Item.TooltipContext context,
+      final TooltipDisplay display,
+      final Consumer<Component> builder,
+      final TooltipFlag tooltipFlag
+   ) {
+      if (this.type == EntityTypes.PAINTING && display.shows(DataComponents.PAINTING_VARIANT)) {
+         Holder<PaintingVariant> variant = itemStack.get(DataComponents.PAINTING_VARIANT);
+         if (variant != null) {
+            variant.value().title().ifPresent(builder);
+            variant.value().author().ifPresent(builder);
+            builder.accept(Component.translatable("painting.dimensions", variant.value().width(), variant.value().height()));
+         } else if (tooltipFlag.isCreative()) {
+            builder.accept(TOOLTIP_RANDOM_VARIANT);
+         }
+      }
+   }
 }

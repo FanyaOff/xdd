@@ -5,5 +5,5 @@ import net.minecraft.core.BlockPos;
 
 @FunctionalInterface
 public interface TestPosFinder {
-  Stream<BlockPos> findTestPos();
+   Stream<BlockPos> findTestPos();
 }

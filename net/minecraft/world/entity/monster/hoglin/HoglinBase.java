@@ -9,44 +9,46 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.phys.Vec3;
 
 public interface HoglinBase {
-  public static final int ATTACK_ANIMATION_DURATION = 10;
-  
-  public static final float PROBABILITY_OF_SPAWNING_AS_BABY = 0.2F;
-  
-  int getAttackAnimationRemainingTicks();
-  
-  static boolean hurtAndThrowTarget(ServerLevel level, LivingEntity body, LivingEntity target) {
-    float actualDamage;
-    float attackDamage = (float)body.getAttributeValue(Attributes.ATTACK_DAMAGE);
-    if (!body.isBaby() && (int)attackDamage > 0) {
-      actualDamage = attackDamage / 2.0F + (float)level.getRandom().nextInt((int)attackDamage);
-    } else {
-      actualDamage = attackDamage;
-    } 
-    DamageSource damageSource = body.damageSources().mobAttack(body);
-    boolean wasHurt = target.hurtServer(level, damageSource, actualDamage);
-    if (wasHurt) {
-      EnchantmentHelper.doPostAttackEffects(level, target, damageSource);
-      if (!body.isBaby())
-        throwTarget(body, target); 
-    } 
-    return wasHurt;
-  }
-  
-  static void throwTarget(LivingEntity body, LivingEntity target) {
-    double knockbackPower = body.getAttributeValue(Attributes.ATTACK_KNOCKBACK);
-    double knockbackResistance = target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
-    double effectiveKnockbackPower = knockbackPower - knockbackResistance;
-    if (effectiveKnockbackPower <= 0.0D)
-      return; 
-    double xd = target.getX() - body.getX();
-    double zd = target.getZ() - body.getZ();
-    RandomSource random = body.level().getRandom();
-    float horizontalPushAngle = (float)(random.nextInt(21) - 10);
-    double horizontalScale = effectiveKnockbackPower * (double)(random.nextFloat() * 0.5F + 0.2F);
-    Vec3 horizontalPushVector = new Vec3(xd, 0.0D, zd).normalize().scale(horizontalScale).yRot(horizontalPushAngle);
-    double verticalScale = effectiveKnockbackPower * (double)random.nextFloat() * 0.5D;
-    target.push(horizontalPushVector.x, verticalScale, horizontalPushVector.z);
-    target.hurtMarked = true;
-  }
+   int ATTACK_ANIMATION_DURATION = 10;
+   float PROBABILITY_OF_SPAWNING_AS_BABY = 0.2F;
+
+   int getAttackAnimationRemainingTicks();
+
+   static boolean hurtAndThrowTarget(final ServerLevel level, final LivingEntity body, final LivingEntity target) {
+      float attackDamage = (float)body.getAttributeValue(Attributes.ATTACK_DAMAGE);
+      float actualDamage;
+      if (!body.isBaby() && (int)attackDamage > 0) {
+         actualDamage = attackDamage / 2.0F + level.getRandom().nextInt((int)attackDamage);
+      } else {
+         actualDamage = attackDamage;
+      }
+
+      DamageSource damageSource = body.damageSources().mobAttack(body);
+      boolean wasHurt = target.hurtServer(level, damageSource, actualDamage);
+      if (wasHurt) {
+         EnchantmentHelper.doPostAttackEffects(level, target, damageSource);
+         if (!body.isBaby()) {
+            throwTarget(body, target);
+         }
+      }
+
+      return wasHurt;
+   }
+
+   static void throwTarget(final LivingEntity body, final LivingEntity target) {
+      double knockbackPower = body.getAttributeValue(Attributes.ATTACK_KNOCKBACK);
+      double knockbackResistance = target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
+      double effectiveKnockbackPower = knockbackPower - knockbackResistance;
+      if (!(effectiveKnockbackPower <= 0.0)) {
+         double xd = target.getX() - body.getX();
+         double zd = target.getZ() - body.getZ();
+         RandomSource random = body.level().getRandom();
+         float horizontalPushAngle = random.nextInt(21) - 10;
+         double horizontalScale = effectiveKnockbackPower * (random.nextFloat() * 0.5F + 0.2F);
+         Vec3 horizontalPushVector = new Vec3(xd, 0.0, zd).normalize().scale(horizontalScale).yRot(horizontalPushAngle);
+         double verticalScale = effectiveKnockbackPower * random.nextFloat() * 0.5;
+         target.push(horizontalPushVector.x, verticalScale, horizontalPushVector.z);
+         target.hurtMarked = true;
+      }
+   }
 }

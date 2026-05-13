@@ -11,24 +11,26 @@ import net.minecraft.network.chat.SubStringSource;
 import net.minecraft.util.FormattedCharSequence;
 
 public class FormattedBidiReorder {
-  public static FormattedCharSequence reorder(FormattedText text, boolean defaultRightToLeft) {
-    SubStringSource source = SubStringSource.create(text, UCharacter::getMirror, FormattedBidiReorder::shape);
-    Bidi bidi = new Bidi(source.getPlainText(), defaultRightToLeft ? 127 : 126);
-    bidi.setReorderingMode(0);
-    List<FormattedCharSequence> result = Lists.newArrayList();
-    int runCount = bidi.countRuns();
-    for (int i = 0; i < runCount; i++) {
-      BidiRun run = bidi.getVisualRun(i);
-      result.addAll(source.substring(run.getStart(), run.getLength(), run.isOddRun()));
-    } 
-    return FormattedCharSequence.composite(result);
-  }
-  
-  private static String shape(String text) {
-    try {
-      return new ArabicShaping(8).shape(text);
-    } catch (Exception e) {
-      return text;
-    } 
-  }
+   public static FormattedCharSequence reorder(final FormattedText text, final boolean defaultRightToLeft) {
+      SubStringSource source = SubStringSource.create(text, UCharacter::getMirror, FormattedBidiReorder::shape);
+      Bidi bidi = new Bidi(source.getPlainText(), defaultRightToLeft ? 127 : 126);
+      bidi.setReorderingMode(0);
+      List<FormattedCharSequence> result = Lists.newArrayList();
+      int runCount = bidi.countRuns();
+
+      for (int i = 0; i < runCount; i++) {
+         BidiRun run = bidi.getVisualRun(i);
+         result.addAll(source.substring(run.getStart(), run.getLength(), run.isOddRun()));
+      }
+
+      return FormattedCharSequence.composite(result);
+   }
+
+   private static String shape(final String text) {
+      try {
+         return new ArabicShaping(8).shape(text);
+      } catch (Exception e) {
+         return text;
+      }
+   }
 }

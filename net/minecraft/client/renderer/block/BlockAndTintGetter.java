@@ -10,43 +10,52 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
+import org.jspecify.annotations.Nullable;
 
 public interface BlockAndTintGetter extends BlockAndLightGetter {
-  public static final BlockAndTintGetter EMPTY = new BlockAndTintGetter() {
+   BlockAndTintGetter EMPTY = new BlockAndTintGetter() {
+      @Override
       public CardinalLighting cardinalLighting() {
-        return CardinalLighting.DEFAULT;
+         return CardinalLighting.DEFAULT;
       }
-      
+
+      @Override
       public LevelLightEngine getLightEngine() {
-        return LevelLightEngine.EMPTY;
+         return LevelLightEngine.EMPTY;
       }
-      
-      public int getBlockTint(BlockPos pos, ColorResolver color) {
-        return -1;
+
+      @Override
+      public int getBlockTint(final BlockPos pos, final ColorResolver color) {
+         return -1;
       }
-      
-      public BlockEntity getBlockEntity(BlockPos pos) {
-        return null;
+
+      @Override
+      public @Nullable BlockEntity getBlockEntity(final BlockPos pos) {
+         return null;
       }
-      
-      public BlockState getBlockState(BlockPos pos) {
-        return Blocks.AIR.defaultBlockState();
+
+      @Override
+      public BlockState getBlockState(final BlockPos pos) {
+         return Blocks.AIR.defaultBlockState();
       }
-      
-      public FluidState getFluidState(BlockPos pos) {
-        return Fluids.EMPTY.defaultFluidState();
+
+      @Override
+      public FluidState getFluidState(final BlockPos pos) {
+         return Fluids.EMPTY.defaultFluidState();
       }
-      
+
+      @Override
       public int getHeight() {
-        return 0;
+         return 0;
       }
-      
+
+      @Override
       public int getMinY() {
-        return 0;
+         return 0;
       }
-    };
-  
-  CardinalLighting cardinalLighting();
-  
-  int getBlockTint(BlockPos paramBlockPos, ColorResolver paramColorResolver);
+   };
+
+   CardinalLighting cardinalLighting();
+
+   int getBlockTint(BlockPos pos, ColorResolver color);
 }

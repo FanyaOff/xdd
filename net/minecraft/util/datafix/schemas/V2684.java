@@ -8,21 +8,24 @@ import java.util.function.Supplier;
 import net.minecraft.util.datafix.fixes.References;
 
 public class V2684 extends NamespacedSchema {
-  public V2684(int versionKey, Schema parent) {
-    super(versionKey, parent);
-  }
-  
-  public void registerTypes(Schema schema, Map<String, Supplier<TypeTemplate>> entityTypes, Map<String, Supplier<TypeTemplate>> blockEntityTypes) {
-    super.registerTypes(schema, entityTypes, blockEntityTypes);
-    schema.registerType(false, References.GAME_EVENT_NAME, () -> DSL.constType(namespacedString()));
-  }
-  
-  public Map<String, Supplier<TypeTemplate>> registerBlockEntities(Schema schema) {
-    Map<String, Supplier<TypeTemplate>> map = super.registerBlockEntities(schema);
-    schema.register(map, "minecraft:sculk_sensor", () -> DSL.optionalFields("listener", 
-          DSL.optionalFields("event", 
-            DSL.optionalFields("game_event", 
-              References.GAME_EVENT_NAME.in(schema)))));
-    return map;
-  }
+   public V2684(final int versionKey, final Schema parent) {
+      super(versionKey, parent);
+   }
+
+   public void registerTypes(
+      final Schema schema, final Map<String, Supplier<TypeTemplate>> entityTypes, final Map<String, Supplier<TypeTemplate>> blockEntityTypes
+   ) {
+      super.registerTypes(schema, entityTypes, blockEntityTypes);
+      schema.registerType(false, References.GAME_EVENT_NAME, () -> DSL.constType(namespacedString()));
+   }
+
+   public Map<String, Supplier<TypeTemplate>> registerBlockEntities(final Schema schema) {
+      Map<String, Supplier<TypeTemplate>> map = super.registerBlockEntities(schema);
+      schema.register(
+         map,
+         "minecraft:sculk_sensor",
+         () -> DSL.optionalFields("listener", DSL.optionalFields("event", DSL.optionalFields("game_event", References.GAME_EVENT_NAME.in(schema))))
+      );
+      return map;
+   }
 }

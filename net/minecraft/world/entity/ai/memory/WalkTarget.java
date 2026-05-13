@@ -8,39 +8,37 @@ import net.minecraft.world.entity.ai.behavior.PositionTracker;
 import net.minecraft.world.phys.Vec3;
 
 public class WalkTarget {
-  private final PositionTracker target;
-  
-  private final float speedModifier;
-  
-  private final int closeEnoughDist;
-  
-  public WalkTarget(BlockPos target, float speedModifier, int closeEnoughDist) {
-    this(new BlockPosTracker(target), speedModifier, closeEnoughDist);
-  }
-  
-  public WalkTarget(Vec3 target, float speedModifier, int closeEnoughDist) {
-    this(new BlockPosTracker(BlockPos.containing(target)), speedModifier, closeEnoughDist);
-  }
-  
-  public WalkTarget(Entity target, float speedModifier, int closeEnoughDist) {
-    this(new EntityTracker(target, false), speedModifier, closeEnoughDist);
-  }
-  
-  public WalkTarget(PositionTracker target, float speedModifier, int closeEnoughDist) {
-    this.target = target;
-    this.speedModifier = speedModifier;
-    this.closeEnoughDist = closeEnoughDist;
-  }
-  
-  public PositionTracker getTarget() {
-    return this.target;
-  }
-  
-  public float getSpeedModifier() {
-    return this.speedModifier;
-  }
-  
-  public int getCloseEnoughDist() {
-    return this.closeEnoughDist;
-  }
+   private final PositionTracker target;
+   private final float speedModifier;
+   private final int closeEnoughDist;
+
+   public WalkTarget(final BlockPos target, final float speedModifier, final int closeEnoughDist) {
+      this(new BlockPosTracker(target), speedModifier, closeEnoughDist);
+   }
+
+   public WalkTarget(final Vec3 target, final float speedModifier, final int closeEnoughDist) {
+      this(new BlockPosTracker(BlockPos.containing(target)), speedModifier, closeEnoughDist);
+   }
+
+   public WalkTarget(final Entity target, final float speedModifier, final int closeEnoughDist) {
+      this(new EntityTracker(target, false), speedModifier, closeEnoughDist);
+   }
+
+   public WalkTarget(final PositionTracker target, final float speedModifier, final int closeEnoughDist) {
+      this.target = target;
+      this.speedModifier = speedModifier;
+      this.closeEnoughDist = closeEnoughDist;
+   }
+
+   public PositionTracker getTarget() {
+      return this.target;
+   }
+
+   public float getSpeedModifier() {
+      return this.speedModifier;
+   }
+
+   public int getCloseEnoughDist() {
+      return this.closeEnoughDist;
+   }
 }

@@ -12,53 +12,59 @@ import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import org.jspecify.annotations.Nullable;
 
 public class Parched extends AbstractSkeleton {
-  public Parched(EntityType<? extends AbstractSkeleton> type, Level level) {
-    super(type, level);
-  }
-  
-  protected AbstractArrow getArrow(ItemStack projectile, float power, ItemStack firingWeapon) {
-    AbstractArrow arrow = super.getArrow(projectile, power, firingWeapon);
-    if (arrow instanceof Arrow) {
-      Arrow arrow2 = (Arrow)arrow;
-      arrow2.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 600));
-    } 
-    return arrow;
-  }
-  
-  public static AttributeSupplier.Builder createAttributes() {
-    return AbstractSkeleton.createAttributes()
-      .add(Attributes.MAX_HEALTH, 16.0D);
-  }
-  
-  protected SoundEvent getAmbientSound() {
-    return SoundEvents.PARCHED_AMBIENT;
-  }
-  
-  protected SoundEvent getHurtSound(DamageSource source) {
-    return SoundEvents.PARCHED_HURT;
-  }
-  
-  protected SoundEvent getDeathSound() {
-    return SoundEvents.PARCHED_DEATH;
-  }
-  
-  protected SoundEvent getStepSound() {
-    return SoundEvents.PARCHED_STEP;
-  }
-  
-  protected int getHardAttackInterval() {
-    return 50;
-  }
-  
-  protected int getAttackInterval() {
-    return 70;
-  }
-  
-  public boolean canBeAffected(MobEffectInstance newEffect) {
-    if (newEffect.getEffect() == MobEffects.WEAKNESS)
-      return false; 
-    return super.canBeAffected(newEffect);
-  }
+   public Parched(final EntityType<? extends AbstractSkeleton> type, final Level level) {
+      super(type, level);
+   }
+
+   @Override
+   protected AbstractArrow getArrow(final ItemStack projectile, final float power, final @Nullable ItemStack firingWeapon) {
+      AbstractArrow arrow = super.getArrow(projectile, power, firingWeapon);
+      if (arrow instanceof Arrow arrow2) {
+         arrow2.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 600));
+      }
+
+      return arrow;
+   }
+
+   public static AttributeSupplier.Builder createAttributes() {
+      return AbstractSkeleton.createAttributes().add(Attributes.MAX_HEALTH, 16.0);
+   }
+
+   @Override
+   protected SoundEvent getAmbientSound() {
+      return SoundEvents.PARCHED_AMBIENT;
+   }
+
+   @Override
+   protected SoundEvent getHurtSound(final DamageSource source) {
+      return SoundEvents.PARCHED_HURT;
+   }
+
+   @Override
+   protected SoundEvent getDeathSound() {
+      return SoundEvents.PARCHED_DEATH;
+   }
+
+   @Override
+   protected SoundEvent getStepSound() {
+      return SoundEvents.PARCHED_STEP;
+   }
+
+   @Override
+   protected int getHardAttackInterval() {
+      return 50;
+   }
+
+   @Override
+   protected int getAttackInterval() {
+      return 70;
+   }
+
+   @Override
+   public boolean canBeAffected(final MobEffectInstance newEffect) {
+      return newEffect.getEffect() == MobEffects.WEAKNESS ? false : super.canBeAffected(newEffect);
+   }
 }

@@ -2,32 +2,35 @@ package net.minecraft.commands;
 
 @FunctionalInterface
 public interface CommandResultCallback {
-  public static final CommandResultCallback EMPTY = new CommandResultCallback() {
-      public void onResult(boolean success, int result) {}
-      
-      public String toString() {
-        return "<empty>";
+   CommandResultCallback EMPTY = new CommandResultCallback() {
+      @Override
+      public void onResult(final boolean success, final int result) {
       }
-    };
-  
-  void onResult(boolean paramBoolean, int paramInt);
-  
-  default void onSuccess(int result) {
-    onResult(true, result);
-  }
-  
-  default void onFailure() {
-    onResult(false, 0);
-  }
-  
-  static CommandResultCallback chain(CommandResultCallback first, CommandResultCallback second) {
-    if (first == EMPTY)
-      return second; 
-    if (second == EMPTY)
-      return first; 
-    return (success, result) -> {
-        first.onResult(success, result);
-        second.onResult(success, result);
-      };
-  }
+
+      @Override
+      public String toString() {
+         return "<empty>";
+      }
+   };
+
+   void onResult(boolean success, int result);
+
+   default void onSuccess(final int result) {
+      this.onResult(true, result);
+   }
+
+   default void onFailure() {
+      this.onResult(false, 0);
+   }
+
+   static CommandResultCallback chain(final CommandResultCallback first, final CommandResultCallback second) {
+      if (first == EMPTY) {
+         return second;
+      } else {
+         return second == EMPTY ? first : (success, result) -> {
+            first.onResult(success, result);
+            second.onResult(success, result);
+         };
+      }
+   }
 }

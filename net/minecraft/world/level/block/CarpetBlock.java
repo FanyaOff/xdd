@@ -1,7 +1,6 @@
 package net.minecraft.world.level.block;
 
 import com.mojang.serialization.MapCodec;
-import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
@@ -14,29 +13,41 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class CarpetBlock extends Block {
-  public static final MapCodec<CarpetBlock> CODEC = simpleCodec(CarpetBlock::new);
-  
-  public MapCodec<? extends CarpetBlock> codec() {
-    return CODEC;
-  }
-  
-  private static final VoxelShape SHAPE = Block.column(16.0D, 0.0D, 1.0D);
-  
-  public CarpetBlock(BlockBehaviour.Properties properties) {
-    super(properties);
-  }
-  
-  protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-    return SHAPE;
-  }
-  
-  protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction directionToNeighbour, BlockPos neighbourPos, BlockState neighbourState, RandomSource random) {
-    if (!state.canSurvive(level, pos))
-      return Blocks.AIR.defaultBlockState(); 
-    return super.updateShape(state, level, ticks, pos, directionToNeighbour, neighbourPos, neighbourState, random);
-  }
-  
-  protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
-    return !level.isEmptyBlock(pos.below());
-  }
+   public static final MapCodec<CarpetBlock> CODEC = simpleCodec(CarpetBlock::new);
+   private static final VoxelShape SHAPE = Block.column(16.0, 0.0, 1.0);
+
+   @Override
+   public MapCodec<? extends CarpetBlock> codec() {
+      return CODEC;
+   }
+
+   public CarpetBlock(final BlockBehaviour.Properties properties) {
+      super(properties);
+   }
+
+   @Override
+   protected VoxelShape getShape(final BlockState state, final BlockGetter level, final BlockPos pos, final CollisionContext context) {
+      return SHAPE;
+   }
+
+   @Override
+   protected BlockState updateShape(
+      final BlockState state,
+      final LevelReader level,
+      final ScheduledTickAccess ticks,
+      final BlockPos pos,
+      final Direction directionToNeighbour,
+      final BlockPos neighbourPos,
+      final BlockState neighbourState,
+      final RandomSource random
+   ) {
+      return !state.canSurvive(level, pos)
+         ? Blocks.AIR.defaultBlockState()
+         : super.updateShape(state, level, ticks, pos, directionToNeighbour, neighbourPos, neighbourState, random);
+   }
+
+   @Override
+   protected boolean canSurvive(final BlockState state, final LevelReader level, final BlockPos pos) {
+      return !level.isEmptyBlock(pos.below());
+   }
 }

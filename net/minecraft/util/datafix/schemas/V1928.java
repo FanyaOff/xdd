@@ -6,18 +6,18 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 public class V1928 extends NamespacedSchema {
-  public V1928(int versionKey, Schema parent) {
-    super(versionKey, parent);
-  }
-  
-  protected static void registerMob(Schema schema, Map<String, Supplier<TypeTemplate>> map, String name) {
-    schema.registerSimple(map, name);
-  }
-  
-  public Map<String, Supplier<TypeTemplate>> registerEntities(Schema schema) {
-    Map<String, Supplier<TypeTemplate>> map = super.registerEntities(schema);
-    map.remove("minecraft:illager_beast");
-    registerMob(schema, map, "minecraft:ravager");
-    return map;
-  }
+   public V1928(final int versionKey, final Schema parent) {
+      super(versionKey, parent);
+   }
+
+   protected static void registerMob(final Schema schema, final Map<String, Supplier<TypeTemplate>> map, final String name) {
+      schema.registerSimple(map, name);
+   }
+
+   public Map<String, Supplier<TypeTemplate>> registerEntities(final Schema schema) {
+      Map<String, Supplier<TypeTemplate>> map = super.registerEntities(schema);
+      map.remove("minecraft:illager_beast");
+      registerMob(schema, map, "minecraft:ravager");
+      return map;
+   }
 }

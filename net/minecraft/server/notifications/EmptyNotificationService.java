@@ -8,37 +8,71 @@ import net.minecraft.server.players.UserBanListEntry;
 import net.minecraft.world.level.gamerules.GameRule;
 
 public class EmptyNotificationService implements NotificationService {
-  public void playerJoined(ServerPlayer player) {}
-  
-  public void playerLeft(ServerPlayer player) {}
-  
-  public void serverStarted() {}
-  
-  public void serverShuttingDown() {}
-  
-  public void serverSaveStarted() {}
-  
-  public void serverSaveCompleted() {}
-  
-  public void serverActivityOccured() {}
-  
-  public void playerOped(ServerOpListEntry operator) {}
-  
-  public void playerDeoped(ServerOpListEntry operator) {}
-  
-  public void playerAddedToAllowlist(NameAndId player) {}
-  
-  public void playerRemovedFromAllowlist(NameAndId player) {}
-  
-  public void ipBanned(IpBanListEntry ban) {}
-  
-  public void ipUnbanned(String ip) {}
-  
-  public void playerBanned(UserBanListEntry ban) {}
-  
-  public void playerUnbanned(NameAndId player) {}
-  
-  public <T> void onGameRuleChanged(GameRule<T> gameRule, T value) {}
-  
-  public void statusHeartbeat() {}
+   @Override
+   public void playerJoined(final ServerPlayer player) {
+   }
+
+   @Override
+   public void playerLeft(final ServerPlayer player) {
+   }
+
+   @Override
+   public void serverStarted() {
+   }
+
+   @Override
+   public void serverShuttingDown() {
+   }
+
+   @Override
+   public void serverSaveStarted() {
+   }
+
+   @Override
+   public void serverSaveCompleted() {
+   }
+
+   @Override
+   public void serverActivityOccured() {
+   }
+
+   @Override
+   public void playerOped(final ServerOpListEntry operator) {
+   }
+
+   @Override
+   public void playerDeoped(final ServerOpListEntry operator) {
+   }
+
+   @Override
+   public void playerAddedToAllowlist(final NameAndId player) {
+   }
+
+   @Override
+   public void playerRemovedFromAllowlist(final NameAndId player) {
+   }
+
+   @Override
+   public void ipBanned(final IpBanListEntry ban) {
+   }
+
+   @Override
+   public void ipUnbanned(final String ip) {
+   }
+
+   @Override
+   public void playerBanned(final UserBanListEntry ban) {
+   }
+
+   @Override
+   public void playerUnbanned(final NameAndId player) {
+   }
+
+   @Override
+   public <T> void onGameRuleChanged(final GameRule<T> gameRule, final T value) {
+   }
+
+   @Override
+   public void statusHeartbeat() {
+   }
 }

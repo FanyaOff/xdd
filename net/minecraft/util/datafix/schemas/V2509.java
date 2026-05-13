@@ -6,14 +6,14 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 public class V2509 extends NamespacedSchema {
-  public V2509(int versionKey, Schema parent) {
-    super(versionKey, parent);
-  }
-  
-  public Map<String, Supplier<TypeTemplate>> registerEntities(Schema schema) {
-    Map<String, Supplier<TypeTemplate>> map = super.registerEntities(schema);
-    map.remove("minecraft:zombie_pigman");
-    schema.registerSimple(map, "minecraft:zombified_piglin");
-    return map;
-  }
+   public V2509(final int versionKey, final Schema parent) {
+      super(versionKey, parent);
+   }
+
+   public Map<String, Supplier<TypeTemplate>> registerEntities(final Schema schema) {
+      Map<String, Supplier<TypeTemplate>> map = super.registerEntities(schema);
+      map.remove("minecraft:zombie_pigman");
+      schema.registerSimple(map, "minecraft:zombified_piglin");
+      return map;
+   }
 }

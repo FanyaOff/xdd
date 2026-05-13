@@ -9,18 +9,19 @@ import net.minecraft.world.level.levelgen.feature.configurations.CompositeFeatur
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 
 public class SimpleRandomSelectorFeature extends Feature<CompositeFeatureConfiguration> {
-  public SimpleRandomSelectorFeature(Codec<CompositeFeatureConfiguration> codec) {
-    super(codec);
-  }
-  
-  public boolean place(FeaturePlaceContext<CompositeFeatureConfiguration> context) {
-    RandomSource random = context.random();
-    CompositeFeatureConfiguration config = context.config();
-    WorldGenLevel level = context.level();
-    BlockPos origin = context.origin();
-    ChunkGenerator chunkGenerator = context.chunkGenerator();
-    int index = random.nextInt(config.features().size());
-    PlacedFeature feature = config.features().get(index).value();
-    return feature.place(level, chunkGenerator, random, origin);
-  }
+   public SimpleRandomSelectorFeature(final Codec<CompositeFeatureConfiguration> codec) {
+      super(codec);
+   }
+
+   @Override
+   public boolean place(final FeaturePlaceContext<CompositeFeatureConfiguration> context) {
+      RandomSource random = context.random();
+      CompositeFeatureConfiguration config = context.config();
+      WorldGenLevel level = context.level();
+      BlockPos origin = context.origin();
+      ChunkGenerator chunkGenerator = context.chunkGenerator();
+      int index = random.nextInt(config.features().size());
+      PlacedFeature feature = config.features().get(index).value();
+      return feature.place(level, chunkGenerator, random, origin);
+   }
 }

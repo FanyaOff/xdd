@@ -25,93 +25,117 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 public class MinecartCommandBlock extends AbstractMinecart {
-  private static final EntityDataAccessor<String> DATA_ID_COMMAND_NAME = SynchedEntityData.defineId(MinecartCommandBlock.class, EntityDataSerializers.STRING);
-  
-  private static final EntityDataAccessor<Component> DATA_ID_LAST_OUTPUT = SynchedEntityData.defineId(MinecartCommandBlock.class, EntityDataSerializers.COMPONENT);
-  
-  private final BaseCommandBlock commandBlock = new MinecartCommandBase();
-  
-  private static final int ACTIVATION_DELAY = 4;
-  
-  private int lastActivated;
-  
-  public MinecartCommandBlock(EntityType<? extends MinecartCommandBlock> type, Level level) {
-    super(type, level);
-  }
-  
-  protected Item getDropItem() {
-    return Items.MINECART;
-  }
-  
-  public ItemStack getPickResult() {
-    return new ItemStack(Items.COMMAND_BLOCK_MINECART);
-  }
-  
-  protected void defineSynchedData(SynchedEntityData.Builder entityData) {
-    super.defineSynchedData(entityData);
-    entityData.define(DATA_ID_COMMAND_NAME, "");
-    entityData.define(DATA_ID_LAST_OUTPUT, CommonComponents.EMPTY);
-  }
-  
-  protected void readAdditionalSaveData(ValueInput input) {
-    super.readAdditionalSaveData(input);
-    this.commandBlock.load(input);
-    getEntityData().set(DATA_ID_COMMAND_NAME, getCommandBlock().getCommand());
-    getEntityData().set(DATA_ID_LAST_OUTPUT, getCommandBlock().getLastOutput());
-  }
-  
-  protected void addAdditionalSaveData(ValueOutput output) {
-    super.addAdditionalSaveData(output);
-    this.commandBlock.save(output);
-  }
-  
-  public BlockState getDefaultDisplayBlockState() {
-    return Blocks.COMMAND_BLOCK.defaultBlockState();
-  }
-  
-  public BaseCommandBlock getCommandBlock() {
-    return this.commandBlock;
-  }
-  
-  public void activateMinecart(ServerLevel level, int xt, int yt, int zt, boolean state) {
-    if (state && 
-      this.tickCount - this.lastActivated >= 4) {
-      getCommandBlock().performCommand(level);
-      this.lastActivated = this.tickCount;
-    } 
-  }
-  
-  public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
-    if (!player.canUseGameMasterBlocks())
-      return InteractionResult.PASS; 
-    if (player.level().isClientSide())
-      player.openMinecartCommandBlock(this); 
-    return InteractionResult.SUCCESS;
-  }
-  
-  public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
-    super.onSyncedDataUpdated(accessor);
-    if (DATA_ID_LAST_OUTPUT.equals(accessor)) {
-      try {
-        this.commandBlock.setLastOutput(getEntityData().<Component>get(DATA_ID_LAST_OUTPUT));
-      } catch (Throwable e) {}
-    } else if (DATA_ID_COMMAND_NAME.equals(accessor)) {
-      this.commandBlock.setCommand(getEntityData().<String>get(DATA_ID_COMMAND_NAME));
-    } 
-  }
-  
-  private class MinecartCommandBase extends BaseCommandBlock {
-    public void onUpdated(ServerLevel level) {
-      MinecartCommandBlock.this.getEntityData().set(MinecartCommandBlock.DATA_ID_COMMAND_NAME, getCommand());
-      MinecartCommandBlock.this.getEntityData().set(MinecartCommandBlock.DATA_ID_LAST_OUTPUT, getLastOutput());
-    }
-    
-    public CommandSourceStack createCommandSourceStack(ServerLevel level, CommandSource source) {
-      return new CommandSourceStack(source, MinecartCommandBlock.this.position(), MinecartCommandBlock.this.getRotationVector(), level, LevelBasedPermissionSet.GAMEMASTER, getName().getString(), MinecartCommandBlock.this.getDisplayName(), level.getServer(), MinecartCommandBlock.this);
-    }
-    
-    public boolean isValid() {
-      return !MinecartCommandBlock.this.isRemoved();
-    }
-  }
+   private static final EntityDataAccessor<String> DATA_ID_COMMAND_NAME = SynchedEntityData.defineId(MinecartCommandBlock.class, EntityDataSerializers.STRING);
+   private static final EntityDataAccessor<Component> DATA_ID_LAST_OUTPUT = SynchedEntityData.defineId(
+      MinecartCommandBlock.class, EntityDataSerializers.COMPONENT
+   );
+   private final BaseCommandBlock commandBlock = new MinecartCommandBlock.MinecartCommandBase();
+   private static final int ACTIVATION_DELAY = 4;
+   private int lastActivated;
+
+   public MinecartCommandBlock(final EntityType<? extends MinecartCommandBlock> type, final Level level) {
+      super(type, level);
+   }
+
+   @Override
+   protected Item getDropItem() {
+      return Items.MINECART;
+   }
+
+   @Override
+   public ItemStack getPickResult() {
+      return new ItemStack(Items.COMMAND_BLOCK_MINECART);
+   }
+
+   @Override
+   protected void defineSynchedData(final SynchedEntityData.Builder entityData) {
+      super.defineSynchedData(entityData);
+      entityData.define(DATA_ID_COMMAND_NAME, "");
+      entityData.define(DATA_ID_LAST_OUTPUT, CommonComponents.EMPTY);
+   }
+
+   @Override
+   protected void readAdditionalSaveData(final ValueInput input) {
+      super.readAdditionalSaveData(input);
+      this.commandBlock.load(input);
+      this.getEntityData().set(DATA_ID_COMMAND_NAME, this.getCommandBlock().getCommand());
+      this.getEntityData().set(DATA_ID_LAST_OUTPUT, this.getCommandBlock().getLastOutput());
+   }
+
+   @Override
+   protected void addAdditionalSaveData(final ValueOutput output) {
+      super.addAdditionalSaveData(output);
+      this.commandBlock.save(output);
+   }
+
+   @Override
+   public BlockState getDefaultDisplayBlockState() {
+      return Blocks.COMMAND_BLOCK.defaultBlockState();
+   }
+
+   public BaseCommandBlock getCommandBlock() {
+      return this.commandBlock;
+   }
+
+   @Override
+   public void activateMinecart(final ServerLevel level, final int xt, final int yt, final int zt, final boolean state) {
+      if (state && this.tickCount - this.lastActivated >= 4) {
+         this.getCommandBlock().performCommand(level);
+         this.lastActivated = this.tickCount;
+      }
+   }
+
+   @Override
+   public InteractionResult interact(final Player player, final InteractionHand hand, final Vec3 location) {
+      if (!player.canUseGameMasterBlocks()) {
+         return InteractionResult.PASS;
+      }
+
+      if (player.level().isClientSide()) {
+         player.openMinecartCommandBlock(this);
+      }
+
+      return InteractionResult.SUCCESS;
+   }
+
+   @Override
+   public void onSyncedDataUpdated(final EntityDataAccessor<?> accessor) {
+      super.onSyncedDataUpdated(accessor);
+      if (DATA_ID_LAST_OUTPUT.equals(accessor)) {
+         try {
+            this.commandBlock.setLastOutput(this.getEntityData().get(DATA_ID_LAST_OUTPUT));
+         } catch (Throwable var3) {
+         }
+      } else if (DATA_ID_COMMAND_NAME.equals(accessor)) {
+         this.commandBlock.setCommand(this.getEntityData().get(DATA_ID_COMMAND_NAME));
+      }
+   }
+
+   private class MinecartCommandBase extends BaseCommandBlock {
+      @Override
+      public void onUpdated(final ServerLevel level) {
+         MinecartCommandBlock.this.getEntityData().set(MinecartCommandBlock.DATA_ID_COMMAND_NAME, this.getCommand());
+         MinecartCommandBlock.this.getEntityData().set(MinecartCommandBlock.DATA_ID_LAST_OUTPUT, this.getLastOutput());
+      }
+
+      @Override
+      public CommandSourceStack createCommandSourceStack(final ServerLevel level, final CommandSource source) {
+         return new CommandSourceStack(
+            source,
+            MinecartCommandBlock.this.position(),
+            MinecartCommandBlock.this.getRotationVector(),
+            level,
+            LevelBasedPermissionSet.GAMEMASTER,
+            this.getName().getString(),
+            MinecartCommandBlock.this.getDisplayName(),
+            level.getServer(),
+            MinecartCommandBlock.this
+         );
+      }
+
+      @Override
+      public boolean isValid() {
+         return !MinecartCommandBlock.this.isRemoved();
+      }
+   }
 }

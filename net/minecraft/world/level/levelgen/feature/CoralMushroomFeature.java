@@ -9,30 +9,34 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 public class CoralMushroomFeature extends CoralFeature {
-  public CoralMushroomFeature(Codec<NoneFeatureConfiguration> codec) {
-    super(codec);
-  }
-  
-  protected boolean placeFeature(LevelAccessor level, RandomSource random, BlockPos origin, BlockState state) {
-    int height = random.nextInt(3) + 3;
-    int width = random.nextInt(3) + 3;
-    int length = random.nextInt(3) + 3;
-    int sinkValue = random.nextInt(3) + 1;
-    BlockPos.MutableBlockPos mutPos = origin.mutable();
-    for (int x = 0; x <= width; x++) {
-      for (int y = 0; y <= height; y++) {
-        for (int z = 0; z <= length; z++) {
-          mutPos.set(x + origin.getX(), y + origin.getY(), z + origin.getZ());
-          mutPos.move(Direction.DOWN, sinkValue);
-          if ((x != 0 && x != width) || (y != 0 && y != height))
-            if ((z != 0 && z != length) || (y != 0 && y != height))
-              if ((x != 0 && x != width) || (z != 0 && z != length))
-                if (x == 0 || x == width || y == 0 || y == height || z == 0 || z == length)
-                  if (random.nextFloat() >= 0.1F)
-                    if (!placeCoralBlock(level, random, mutPos, state));     
-        } 
-      } 
-    } 
-    return true;
-  }
+   public CoralMushroomFeature(final Codec<NoneFeatureConfiguration> codec) {
+      super(codec);
+   }
+
+   @Override
+   protected boolean placeFeature(final LevelAccessor level, final RandomSource random, final BlockPos origin, final BlockState state) {
+      int height = random.nextInt(3) + 3;
+      int width = random.nextInt(3) + 3;
+      int length = random.nextInt(3) + 3;
+      int sinkValue = random.nextInt(3) + 1;
+      BlockPos.MutableBlockPos mutPos = origin.mutable();
+
+      for (int x = 0; x <= width; x++) {
+         for (int y = 0; y <= height; y++) {
+            for (int z = 0; z <= length; z++) {
+               mutPos.set(x + origin.getX(), y + origin.getY(), z + origin.getZ());
+               mutPos.move(Direction.DOWN, sinkValue);
+               if ((x != 0 && x != width || y != 0 && y != height)
+                  && (z != 0 && z != length || y != 0 && y != height)
+                  && (x != 0 && x != width || z != 0 && z != length)
+                  && (x == 0 || x == width || y == 0 || y == height || z == 0 || z == length)
+                  && !(random.nextFloat() < 0.1F)
+                  && !this.placeCoralBlock(level, random, mutPos, state)) {
+               }
+            }
+         }
+      }
+
+      return true;
+   }
 }

@@ -9,25 +9,34 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.resources.model.sprite.SpriteGetter;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Vector3fc;
+import org.jspecify.annotations.Nullable;
 
 public interface SpecialModelRenderer<T> {
-  void submit(T paramT, PoseStack paramPoseStack, SubmitNodeCollector paramSubmitNodeCollector, int paramInt1, int paramInt2, boolean paramBoolean, int paramInt3);
-  
-  void getExtents(Consumer<Vector3fc> paramConsumer);
-  
-  T extractArgument(ItemStack paramItemStack);
-  
-  public static interface BakingContext {
-    EntityModelSet entityModelSet();
-    
-    SpriteGetter sprites();
-    
-    PlayerSkinRenderCache playerSkinRenderCache();
-  }
-  
-  public static interface Unbaked<T> {
-    SpecialModelRenderer<T> bake(SpecialModelRenderer.BakingContext param1BakingContext);
-    
-    MapCodec<? extends Unbaked<T>> type();
-  }
+   void submit(
+      @Nullable T argument,
+      PoseStack poseStack,
+      SubmitNodeCollector submitNodeCollector,
+      int lightCoords,
+      int overlayCoords,
+      boolean hasFoil,
+      final int outlineColor
+   );
+
+   void getExtents(Consumer<Vector3fc> output);
+
+   @Nullable T extractArgument(ItemStack stack);
+
+   interface BakingContext {
+      EntityModelSet entityModelSet();
+
+      SpriteGetter sprites();
+
+      PlayerSkinRenderCache playerSkinRenderCache();
+   }
+
+   interface Unbaked<T> {
+      @Nullable SpecialModelRenderer<T> bake(SpecialModelRenderer.BakingContext context);
+
+      MapCodec<? extends SpecialModelRenderer.Unbaked<T>> type();
+   }
 }

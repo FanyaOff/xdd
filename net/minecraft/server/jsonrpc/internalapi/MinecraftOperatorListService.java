@@ -8,13 +8,13 @@ import net.minecraft.server.players.NameAndId;
 import net.minecraft.server.players.ServerOpListEntry;
 
 public interface MinecraftOperatorListService {
-  Collection<ServerOpListEntry> getEntries();
-  
-  void op(NameAndId paramNameAndId, Optional<PermissionLevel> paramOptional, Optional<Boolean> paramOptional1, ClientInfo paramClientInfo);
-  
-  void op(NameAndId paramNameAndId, ClientInfo paramClientInfo);
-  
-  void deop(NameAndId paramNameAndId, ClientInfo paramClientInfo);
-  
-  void clear(ClientInfo paramClientInfo);
+   Collection<ServerOpListEntry> getEntries();
+
+   void op(NameAndId nameAndId, Optional<PermissionLevel> permissionLevel, Optional<Boolean> canBypassPlayerLimit, ClientInfo clientInfo);
+
+   void op(NameAndId nameAndId, ClientInfo clientInfo);
+
+   void deop(NameAndId nameAndId, ClientInfo clientInfo);
+
+   void clear(ClientInfo clientInfo);
 }

@@ -7,23 +7,26 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 public class ImageButton extends Button {
-  protected final WidgetSprites sprites;
-  
-  public ImageButton(int x, int y, int width, int height, WidgetSprites sprites, Button.OnPress onPress) {
-    this(x, y, width, height, sprites, onPress, CommonComponents.EMPTY);
-  }
-  
-  public ImageButton(int width, int height, WidgetSprites sprites, Button.OnPress onPress, Component message) {
-    this(0, 0, width, height, sprites, onPress, message);
-  }
-  
-  public ImageButton(int x, int y, int width, int height, WidgetSprites sprites, Button.OnPress onPress, Component message) {
-    super(x, y, width, height, message, onPress, DEFAULT_NARRATION);
-    this.sprites = sprites;
-  }
-  
-  public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-    Identifier sprite = this.sprites.get(isActive(), isHoveredOrFocused());
-    graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, getX(), getY(), this.width, this.height);
-  }
+   protected final WidgetSprites sprites;
+
+   public ImageButton(final int x, final int y, final int width, final int height, final WidgetSprites sprites, final Button.OnPress onPress) {
+      this(x, y, width, height, sprites, onPress, CommonComponents.EMPTY);
+   }
+
+   public ImageButton(final int width, final int height, final WidgetSprites sprites, final Button.OnPress onPress, final Component message) {
+      this(0, 0, width, height, sprites, onPress, message);
+   }
+
+   public ImageButton(
+      final int x, final int y, final int width, final int height, final WidgetSprites sprites, final Button.OnPress onPress, final Component message
+   ) {
+      super(x, y, width, height, message, onPress, DEFAULT_NARRATION);
+      this.sprites = sprites;
+   }
+
+   @Override
+   public void extractContents(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
+      Identifier sprite = this.sprites.get(this.isActive(), this.isHoveredOrFocused());
+      graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, this.getX(), this.getY(), this.width, this.height);
+   }
 }

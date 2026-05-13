@@ -10,22 +10,24 @@ import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.util.datafix.fixes.References;
 
 public class LevelDat extends CompressedNbt {
-  private final int targetVersion;
-  
-  public LevelDat(Path path, int targetVersion) {
-    super(path, CompressedNbt.MissingSeverity.IMPORTANT);
-    this.targetVersion = targetVersion;
-  }
-  
-  public Optional<Dynamic<Tag>> read() throws IOException {
-    return readFile().map(readData -> {
-          Dynamic<Tag> content = readData.get("Data").orElseEmptyMap();
-          int dataVersion = NbtUtils.getDataVersion(content);
-          return DataFixers.getDataFixer().update(References.LEVEL, content, dataVersion, this.targetVersion);
-        });
-  }
-  
-  public <T> void write(Dynamic<T> data) {
-    writeFile(data.emptyMap().set("Data", NbtUtils.addDataVersion(data, this.targetVersion)));
-  }
+   private final int targetVersion;
+
+   public LevelDat(final Path path, final int targetVersion) {
+      super(path, CompressedNbt.MissingSeverity.IMPORTANT);
+      this.targetVersion = targetVersion;
+   }
+
+   @Override
+   public Optional<Dynamic<Tag>> read() throws IOException {
+      return this.readFile().map(readData -> {
+         Dynamic<Tag> content = readData.get("Data").orElseEmptyMap();
+         int dataVersion = NbtUtils.getDataVersion(content);
+         return DataFixers.getDataFixer().update(References.LEVEL, content, dataVersion, this.targetVersion);
+      });
+   }
+
+   @Override
+   public <T> void write(final Dynamic<T> data) {
+      this.writeFile(data.emptyMap().set("Data", NbtUtils.addDataVersion(data, this.targetVersion)));
+   }
 }

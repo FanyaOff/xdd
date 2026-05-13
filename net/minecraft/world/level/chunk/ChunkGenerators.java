@@ -7,9 +7,9 @@ import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 
 public class ChunkGenerators {
-  public static MapCodec<? extends ChunkGenerator> bootstrap(Registry<MapCodec<? extends ChunkGenerator>> registry) {
-    Registry.register(registry, "noise", NoiseBasedChunkGenerator.CODEC);
-    Registry.register(registry, "flat", FlatLevelSource.CODEC);
-    return Registry.<MapCodec<? extends ChunkGenerator>>register(registry, "debug", DebugLevelSource.CODEC);
-  }
+   public static MapCodec<? extends ChunkGenerator> bootstrap(final Registry<MapCodec<? extends ChunkGenerator>> registry) {
+      Registry.register(registry, "noise", NoiseBasedChunkGenerator.CODEC);
+      Registry.register(registry, "flat", FlatLevelSource.CODEC);
+      return Registry.register(registry, "debug", DebugLevelSource.CODEC);
+   }
 }

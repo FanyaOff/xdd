@@ -1,45 +1,50 @@
 package net.minecraft.nbt;
 
 public interface StreamTagVisitor {
-  ValueResult visitEnd();
-  
-  ValueResult visit(String paramString);
-  
-  ValueResult visit(byte paramByte);
-  
-  ValueResult visit(short paramShort);
-  
-  ValueResult visit(int paramInt);
-  
-  ValueResult visit(long paramLong);
-  
-  ValueResult visit(float paramFloat);
-  
-  ValueResult visit(double paramDouble);
-  
-  ValueResult visit(byte[] paramArrayOfbyte);
-  
-  ValueResult visit(int[] paramArrayOfint);
-  
-  ValueResult visit(long[] paramArrayOflong);
-  
-  ValueResult visitList(TagType<?> paramTagType, int paramInt);
-  
-  EntryResult visitEntry(TagType<?> paramTagType);
-  
-  EntryResult visitEntry(TagType<?> paramTagType, String paramString);
-  
-  EntryResult visitElement(TagType<?> paramTagType, int paramInt);
-  
-  ValueResult visitContainerEnd();
-  
-  ValueResult visitRootEntry(TagType<?> paramTagType);
-  
-  public enum ValueResult {
-    CONTINUE, BREAK, HALT;
-  }
-  
-  public enum EntryResult {
-    ENTER, SKIP, BREAK, HALT;
-  }
+   StreamTagVisitor.ValueResult visitEnd();
+
+   StreamTagVisitor.ValueResult visit(final String value);
+
+   StreamTagVisitor.ValueResult visit(final byte value);
+
+   StreamTagVisitor.ValueResult visit(final short value);
+
+   StreamTagVisitor.ValueResult visit(final int value);
+
+   StreamTagVisitor.ValueResult visit(final long value);
+
+   StreamTagVisitor.ValueResult visit(final float value);
+
+   StreamTagVisitor.ValueResult visit(final double value);
+
+   StreamTagVisitor.ValueResult visit(final byte[] value);
+
+   StreamTagVisitor.ValueResult visit(final int[] value);
+
+   StreamTagVisitor.ValueResult visit(final long[] value);
+
+   StreamTagVisitor.ValueResult visitList(final TagType<?> elementType, final int size);
+
+   StreamTagVisitor.EntryResult visitEntry(final TagType<?> type);
+
+   StreamTagVisitor.EntryResult visitEntry(final TagType<?> type, final String id);
+
+   StreamTagVisitor.EntryResult visitElement(final TagType<?> type, final int index);
+
+   StreamTagVisitor.ValueResult visitContainerEnd();
+
+   StreamTagVisitor.ValueResult visitRootEntry(final TagType<?> type);
+
+   enum EntryResult {
+      ENTER,
+      SKIP,
+      BREAK,
+      HALT;
+   }
+
+   enum ValueResult {
+      CONTINUE,
+      BREAK,
+      HALT;
+   }
 }

@@ -1,71 +1,54 @@
 package net.minecraft.server.permissions;
 
 public interface LevelBasedPermissionSet extends PermissionSet {
-  @Deprecated
-  public static final LevelBasedPermissionSet ALL = create(PermissionLevel.ALL);
-  
-  public static final LevelBasedPermissionSet MODERATOR = create(PermissionLevel.MODERATORS);
-  
-  public static final LevelBasedPermissionSet GAMEMASTER = create(PermissionLevel.GAMEMASTERS);
-  
-  public static final LevelBasedPermissionSet ADMIN = create(PermissionLevel.ADMINS);
-  
-  public static final LevelBasedPermissionSet OWNER = create(PermissionLevel.OWNERS);
-  
-  PermissionLevel level();
-  
-  default boolean hasPermission(Permission permission) {
-    if (permission instanceof Permission.HasCommandLevel) {
-      Permission.HasCommandLevel levelCheck = (Permission.HasCommandLevel)permission;
-      return level().isEqualOrHigherThan(levelCheck.level());
-    } 
-    if (permission.equals(Permissions.COMMANDS_ENTITY_SELECTORS))
-      return level().isEqualOrHigherThan(PermissionLevel.GAMEMASTERS); 
-    return false;
-  }
-  
-  default PermissionSet union(PermissionSet other) {
-    if (other instanceof LevelBasedPermissionSet) {
-      LevelBasedPermissionSet otherSet = (LevelBasedPermissionSet)other;
-      if (level().isEqualOrHigherThan(otherSet.level()))
-        return otherSet; 
-      return this;
-    } 
-    return PermissionSet.super.union(other);
-  }
-  
-  static LevelBasedPermissionSet forLevel(PermissionLevel level) {
-    switch (level) {
-      default:
-        throw new MatchException(null, null);
-      case ALL:
-      
-      case MODERATORS:
-      
-      case GAMEMASTERS:
-      
-      case ADMINS:
-      
-      case OWNERS:
-        break;
-    } 
-    return 
+   @Deprecated
+   LevelBasedPermissionSet ALL = create(PermissionLevel.ALL);
+   LevelBasedPermissionSet MODERATOR = create(PermissionLevel.MODERATORS);
+   LevelBasedPermissionSet GAMEMASTER = create(PermissionLevel.GAMEMASTERS);
+   LevelBasedPermissionSet ADMIN = create(PermissionLevel.ADMINS);
+   LevelBasedPermissionSet OWNER = create(PermissionLevel.OWNERS);
 
+   PermissionLevel level();
 
+   @Override
+   default boolean hasPermission(final Permission permission) {
+      if (permission instanceof Permission.HasCommandLevel levelCheck) {
+         return this.level().isEqualOrHigherThan(levelCheck.level());
+      } else {
+         return permission.equals(Permissions.COMMANDS_ENTITY_SELECTORS) ? this.level().isEqualOrHigherThan(PermissionLevel.GAMEMASTERS) : false;
+      }
+   }
 
-      
-      OWNER;
-  }
-  
-  private static LevelBasedPermissionSet create(final PermissionLevel level) {
-    return new LevelBasedPermissionSet() {
-        public PermissionLevel level() {
-          return level;
-        }
-        
-        public String toString() {
-          return "permission level: " + level.name();
-        }
+   @Override
+   default PermissionSet union(final PermissionSet other) {
+      if (other instanceof LevelBasedPermissionSet otherSet) {
+         return this.level().isEqualOrHigherThan(otherSet.level()) ? otherSet : this;
+      } else {
+         return PermissionSet.super.union(other);
+      }
+   }
+
+   static LevelBasedPermissionSet forLevel(final PermissionLevel level) {
+      return switch (level) {
+         case ALL -> ALL;
+         case MODERATORS -> MODERATOR;
+         case GAMEMASTERS -> GAMEMASTER;
+         case ADMINS -> ADMIN;
+         case OWNERS -> OWNER;
       };
-  }
+   }
+
+   private static LevelBasedPermissionSet create(final PermissionLevel level) {
+      return new LevelBasedPermissionSet() {
+         @Override
+         public PermissionLevel level() {
+            return level;
+         }
+
+         @Override
+         public String toString() {
+            return "permission level: " + level.name();
+         }
+      };
+   }
 }

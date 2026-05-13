@@ -27,136 +27,145 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 public interface ContainerEntity extends Container, MenuProvider {
-  Vec3 position();
-  
-  AABB getBoundingBox();
-  
-  ResourceKey<LootTable> getContainerLootTable();
-  
-  void setContainerLootTable(ResourceKey<LootTable> paramResourceKey);
-  
-  long getContainerLootTableSeed();
-  
-  void setContainerLootTableSeed(long paramLong);
-  
-  NonNullList<ItemStack> getItemStacks();
-  
-  void clearItemStacks();
-  
-  Level level();
-  
-  boolean isRemoved();
-  
-  default boolean isEmpty() {
-    return isChestVehicleEmpty();
-  }
-  
-  default void addChestVehicleSaveData(ValueOutput output) {
-    if (getContainerLootTable() != null) {
-      output.putString("LootTable", getContainerLootTable().identifier().toString());
-      if (getContainerLootTableSeed() != 0L)
-        output.putLong("LootTableSeed", getContainerLootTableSeed()); 
-    } else {
-      ContainerHelper.saveAllItems(output, getItemStacks());
-    } 
-  }
-  
-  default void readChestVehicleSaveData(ValueInput input) {
-    clearItemStacks();
-    ResourceKey<LootTable> lootTable = input.<ResourceKey<LootTable>>read("LootTable", LootTable.KEY_CODEC).orElse(null);
-    setContainerLootTable(lootTable);
-    setContainerLootTableSeed(input.getLongOr("LootTableSeed", 0L));
-    if (lootTable == null)
-      ContainerHelper.loadAllItems(input, getItemStacks()); 
-  }
-  
-  default void chestVehicleDestroyed(DamageSource source, ServerLevel level, Entity entity) {
-    if (!level.getGameRules().get(GameRules.ENTITY_DROPS))
-      return; 
-    Containers.dropContents(level, entity, this);
-    Entity directEntity = source.getDirectEntity();
-    if (directEntity instanceof Player) {
-      Player player = (Player)directEntity;
-      PiglinAi.angerNearbyPiglins(level, player, true);
-    } 
-  }
-  
-  default InteractionResult interactWithContainerVehicle(Player player) {
-    player.openMenu(this);
-    return InteractionResult.SUCCESS;
-  }
-  
-  default void unpackChestVehicleLootTable(Player player) {
-    MinecraftServer server = level().getServer();
-    if (getContainerLootTable() != null && server != null) {
-      LootTable lootTable = server.reloadableRegistries().getLootTable(getContainerLootTable());
-      if (player != null)
-        CriteriaTriggers.GENERATE_LOOT.trigger((ServerPlayer)player, getContainerLootTable()); 
-      setContainerLootTable(null);
-      LootParams.Builder builder = new LootParams.Builder((ServerLevel)level())
-        .withParameter(LootContextParams.ORIGIN, position());
-      if (player != null)
-        builder.withLuck(player.getLuck()).withParameter(LootContextParams.THIS_ENTITY, player); 
-      lootTable.fill(this, builder.create(LootContextParamSets.CHEST), getContainerLootTableSeed());
-    } 
-  }
-  
-  default void clearChestVehicleContent() {
-    unpackChestVehicleLootTable(null);
-    getItemStacks().clear();
-  }
-  
-  default boolean isChestVehicleEmpty() {
-    for (ItemStack itemStack : getItemStacks()) {
-      if (!itemStack.isEmpty())
-        return false; 
-    } 
-    return true;
-  }
-  
-  default ItemStack removeChestVehicleItemNoUpdate(int slot) {
-    unpackChestVehicleLootTable(null);
-    ItemStack itemStack = getItemStacks().get(slot);
-    if (itemStack.isEmpty())
-      return ItemStack.EMPTY; 
-    getItemStacks().set(slot, ItemStack.EMPTY);
-    return itemStack;
-  }
-  
-  default ItemStack getChestVehicleItem(int slot) {
-    unpackChestVehicleLootTable(null);
-    return getItemStacks().get(slot);
-  }
-  
-  default ItemStack removeChestVehicleItem(int slot, int count) {
-    unpackChestVehicleLootTable(null);
-    return ContainerHelper.removeItem(getItemStacks(), slot, count);
-  }
-  
-  default void setChestVehicleItem(int slot, ItemStack itemStack) {
-    unpackChestVehicleLootTable(null);
-    getItemStacks().set(slot, itemStack);
-    itemStack.limitSize(getMaxStackSize(itemStack));
-  }
-  
-  default SlotAccess getChestVehicleSlot(final int slot) {
-    if (slot >= 0 && slot < getContainerSize())
-      return new SlotAccess() {
-          public ItemStack get() {
+   Vec3 position();
+
+   AABB getBoundingBox();
+
+   @Nullable ResourceKey<LootTable> getContainerLootTable();
+
+   void setContainerLootTable(final @Nullable ResourceKey<LootTable> lootTable);
+
+   long getContainerLootTableSeed();
+
+   void setContainerLootTableSeed(final long lootTableSeed);
+
+   NonNullList<ItemStack> getItemStacks();
+
+   void clearItemStacks();
+
+   Level level();
+
+   boolean isRemoved();
+
+   @Override
+   default boolean isEmpty() {
+      return this.isChestVehicleEmpty();
+   }
+
+   default void addChestVehicleSaveData(final ValueOutput output) {
+      if (this.getContainerLootTable() != null) {
+         output.putString("LootTable", this.getContainerLootTable().identifier().toString());
+         if (this.getContainerLootTableSeed() != 0L) {
+            output.putLong("LootTableSeed", this.getContainerLootTableSeed());
+         }
+      } else {
+         ContainerHelper.saveAllItems(output, this.getItemStacks());
+      }
+   }
+
+   default void readChestVehicleSaveData(final ValueInput input) {
+      this.clearItemStacks();
+      ResourceKey<LootTable> lootTable = input.<ResourceKey<LootTable>>read("LootTable", LootTable.KEY_CODEC).orElse(null);
+      this.setContainerLootTable(lootTable);
+      this.setContainerLootTableSeed(input.getLongOr("LootTableSeed", 0L));
+      if (lootTable == null) {
+         ContainerHelper.loadAllItems(input, this.getItemStacks());
+      }
+   }
+
+   default void chestVehicleDestroyed(final DamageSource source, final ServerLevel level, final Entity entity) {
+      if (level.getGameRules().get(GameRules.ENTITY_DROPS)) {
+         Containers.dropContents(level, entity, this);
+         if (source.getDirectEntity() instanceof Player player) {
+            PiglinAi.angerNearbyPiglins(level, player, true);
+         }
+      }
+   }
+
+   default InteractionResult interactWithContainerVehicle(final Player player) {
+      player.openMenu(this);
+      return InteractionResult.SUCCESS;
+   }
+
+   default void unpackChestVehicleLootTable(final @Nullable Player player) {
+      MinecraftServer server = this.level().getServer();
+      if (this.getContainerLootTable() != null && server != null) {
+         LootTable lootTable = server.reloadableRegistries().getLootTable(this.getContainerLootTable());
+         if (player != null) {
+            CriteriaTriggers.GENERATE_LOOT.trigger((ServerPlayer)player, this.getContainerLootTable());
+         }
+
+         this.setContainerLootTable(null);
+         LootParams.Builder builder = new LootParams.Builder((ServerLevel)this.level()).withParameter(LootContextParams.ORIGIN, this.position());
+         if (player != null) {
+            builder.withLuck(player.getLuck()).withParameter(LootContextParams.THIS_ENTITY, player);
+         }
+
+         lootTable.fill(this, builder.create(LootContextParamSets.CHEST), this.getContainerLootTableSeed());
+      }
+   }
+
+   default void clearChestVehicleContent() {
+      this.unpackChestVehicleLootTable(null);
+      this.getItemStacks().clear();
+   }
+
+   default boolean isChestVehicleEmpty() {
+      for (ItemStack itemStack : this.getItemStacks()) {
+         if (!itemStack.isEmpty()) {
+            return false;
+         }
+      }
+
+      return true;
+   }
+
+   default ItemStack removeChestVehicleItemNoUpdate(final int slot) {
+      this.unpackChestVehicleLootTable(null);
+      ItemStack itemStack = this.getItemStacks().get(slot);
+      if (itemStack.isEmpty()) {
+         return ItemStack.EMPTY;
+      }
+
+      this.getItemStacks().set(slot, ItemStack.EMPTY);
+      return itemStack;
+   }
+
+   default ItemStack getChestVehicleItem(final int slot) {
+      this.unpackChestVehicleLootTable(null);
+      return this.getItemStacks().get(slot);
+   }
+
+   default ItemStack removeChestVehicleItem(final int slot, final int count) {
+      this.unpackChestVehicleLootTable(null);
+      return ContainerHelper.removeItem(this.getItemStacks(), slot, count);
+   }
+
+   default void setChestVehicleItem(final int slot, final ItemStack itemStack) {
+      this.unpackChestVehicleLootTable(null);
+      this.getItemStacks().set(slot, itemStack);
+      itemStack.limitSize(this.getMaxStackSize(itemStack));
+   }
+
+   default @Nullable SlotAccess getChestVehicleSlot(final int slot) {
+      return slot >= 0 && slot < this.getContainerSize() ? new SlotAccess() {
+         @Override
+         public ItemStack get() {
             return ContainerEntity.this.getChestVehicleItem(slot);
-          }
-          
-          public boolean set(ItemStack itemStack) {
+         }
+
+         @Override
+         public boolean set(final ItemStack itemStack) {
             ContainerEntity.this.setChestVehicleItem(slot, itemStack);
             return true;
-          }
-        }; 
-    return null;
-  }
-  
-  default boolean isChestVehicleStillValid(Player player) {
-    return (!isRemoved() && player.isWithinEntityInteractionRange(getBoundingBox(), 4.0D));
-  }
+         }
+      } : null;
+   }
+
+   default boolean isChestVehicleStillValid(final Player player) {
+      return !this.isRemoved() && player.isWithinEntityInteractionRange(this.getBoundingBox(), 4.0);
+   }
 }

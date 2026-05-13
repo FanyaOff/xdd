@@ -1,9 +1,6 @@
 package net.minecraft.world.level.storage.loot.functions;
 
 import com.google.common.collect.ImmutableSet;
-import com.mojang.datafixers.kinds.App;
-import com.mojang.datafixers.kinds.Applicative;
-import com.mojang.datafixers.util.Function3;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -25,75 +22,85 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 
 public class CopyBlockState extends LootItemConditionalFunction {
-  public static final MapCodec<CopyBlockState> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> commonFields(i).and(i.group((App)
-          BuiltInRegistries.BLOCK.holderByNameCodec().fieldOf("block").forGetter(f -> f.block), (App)
-          Codec.STRING.listOf().fieldOf("properties").forGetter(f -> f.properties.stream().map(Property::getName).toList())))
-      .apply((Applicative)i, CopyBlockState::new));
-  
-  private final Holder<Block> block;
-  
-  private final Set<Property<?>> properties;
-  
-  private CopyBlockState(List<LootItemCondition> predicates, Holder<Block> block, Set<Property<?>> properties) {
-    super(predicates);
-    this.block = block;
-    this.properties = properties;
-  }
-  
-  private CopyBlockState(List<LootItemCondition> predicates, Holder<Block> block, List<String> propertyNames) {
-    this(predicates, block, (Set<Property<?>>)propertyNames.stream()
-        .map(block.value().getStateDefinition()::getProperty)
-        .filter(Objects::nonNull)
-        .collect(Collectors.toSet()));
-  }
-  
-  public MapCodec<CopyBlockState> codec() {
-    return MAP_CODEC;
-  }
-  
-  public Set<ContextKey<?>> getReferencedContextParams() {
-    return Set.of(LootContextParams.BLOCK_STATE);
-  }
-  
-  protected ItemStack run(ItemStack itemStack, LootContext context) {
-    BlockState state = context.<BlockState>getOptionalParameter(LootContextParams.BLOCK_STATE);
-    if (state != null)
-      itemStack.update(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY, itemState -> {
+   public static final MapCodec<CopyBlockState> MAP_CODEC = RecordCodecBuilder.mapCodec(
+      i -> commonFields(i)
+         .and(
+            i.group(
+               BuiltInRegistries.BLOCK.holderByNameCodec().fieldOf("block").forGetter(f -> f.block),
+               Codec.STRING.listOf().fieldOf("properties").forGetter(f -> f.properties.stream().map(Property::getName).toList())
+            )
+         )
+         .apply(i, CopyBlockState::new)
+   );
+   private final Holder<Block> block;
+   private final Set<Property<?>> properties;
+
+   private CopyBlockState(final List<LootItemCondition> predicates, final Holder<Block> block, final Set<Property<?>> properties) {
+      super(predicates);
+      this.block = block;
+      this.properties = properties;
+   }
+
+   private CopyBlockState(final List<LootItemCondition> predicates, final Holder<Block> block, final List<String> propertyNames) {
+      this(predicates, block, propertyNames.stream().map(block.value().getStateDefinition()::getProperty).filter(Objects::nonNull).collect(Collectors.toSet()));
+   }
+
+   @Override
+   public MapCodec<CopyBlockState> codec() {
+      return MAP_CODEC;
+   }
+
+   @Override
+   public Set<ContextKey<?>> getReferencedContextParams() {
+      return Set.of(LootContextParams.BLOCK_STATE);
+   }
+
+   @Override
+   protected ItemStack run(final ItemStack itemStack, final LootContext context) {
+      BlockState state = context.getOptionalParameter(LootContextParams.BLOCK_STATE);
+      if (state != null) {
+         itemStack.update(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY, itemState -> {
             for (Property<?> property : this.properties) {
-              if (state.hasProperty(property))
-                itemState = itemState.with((Property)property, state); 
-            } 
+               if (state.hasProperty(property)) {
+                  itemState = itemState.with(property, state);
+               }
+            }
+
             return itemState;
-          }); 
-    return itemStack;
-  }
-  
-  public static class Builder extends LootItemConditionalFunction.Builder<Builder> {
-    private final Holder<Block> block;
-    
-    private final ImmutableSet.Builder<Property<?>> properties = ImmutableSet.builder();
-    
-    private Builder(Block block) {
-      this.block = block.builtInRegistryHolder();
-    }
-    
-    public Builder copy(Property<?> property) {
-      if (!this.block.value().getStateDefinition().getProperties().contains(property))
-        throw new IllegalStateException("Property " + String.valueOf(property) + " is not present on block " + String.valueOf(this.block)); 
-      this.properties.add(property);
-      return this;
-    }
-    
-    protected Builder getThis() {
-      return this;
-    }
-    
-    public LootItemFunction build() {
-      return new CopyBlockState(getConditions(), this.block, (Set<Property<?>>)this.properties.build());
-    }
-  }
-  
-  public static Builder copyState(Block block) {
-    return new Builder(block);
-  }
+         });
+      }
+
+      return itemStack;
+   }
+
+   public static CopyBlockState.Builder copyState(final Block block) {
+      return new CopyBlockState.Builder(block);
+   }
+
+   public static class Builder extends LootItemConditionalFunction.Builder<CopyBlockState.Builder> {
+      private final Holder<Block> block;
+      private final com.google.common.collect.ImmutableSet.Builder<Property<?>> properties = ImmutableSet.builder();
+
+      private Builder(final Block block) {
+         this.block = block.builtInRegistryHolder();
+      }
+
+      public CopyBlockState.Builder copy(final Property<?> property) {
+         if (!this.block.value().getStateDefinition().getProperties().contains(property)) {
+            throw new IllegalStateException("Property " + property + " is not present on block " + this.block);
+         }
+
+         this.properties.add(property);
+         return this;
+      }
+
+      protected CopyBlockState.Builder getThis() {
+         return this;
+      }
+
+      @Override
+      public LootItemFunction build() {
+         return new CopyBlockState(this.getConditions(), this.block, this.properties.build());
+      }
+   }
 }

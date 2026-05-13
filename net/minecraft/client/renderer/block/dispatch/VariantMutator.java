@@ -6,26 +6,22 @@ import net.minecraft.resources.Identifier;
 
 @FunctionalInterface
 public interface VariantMutator extends UnaryOperator<Variant> {
-  @FunctionalInterface
-  public static interface VariantProperty<T> {
-    Variant apply(Variant param1Variant, T param1T);
-    
-    default VariantMutator withValue(T value) {
-      return variant -> apply(variant, value);
-    }
-  }
-  
-  public static final VariantProperty<Quadrant> X_ROT = Variant::withXRot;
-  
-  public static final VariantProperty<Quadrant> Y_ROT = Variant::withYRot;
-  
-  public static final VariantProperty<Quadrant> Z_ROT = Variant::withZRot;
-  
-  public static final VariantProperty<Identifier> MODEL = Variant::withModel;
-  
-  public static final VariantProperty<Boolean> UV_LOCK = Variant::withUvLock;
-  
-  default VariantMutator then(VariantMutator other) {
-    return variant -> other.apply(apply(variant));
-  }
+   VariantMutator.VariantProperty<Quadrant> X_ROT = Variant::withXRot;
+   VariantMutator.VariantProperty<Quadrant> Y_ROT = Variant::withYRot;
+   VariantMutator.VariantProperty<Quadrant> Z_ROT = Variant::withZRot;
+   VariantMutator.VariantProperty<Identifier> MODEL = Variant::withModel;
+   VariantMutator.VariantProperty<Boolean> UV_LOCK = Variant::withUvLock;
+
+   default VariantMutator then(final VariantMutator other) {
+      return variant -> other.apply(this.apply(variant));
+   }
+
+   @FunctionalInterface
+   interface VariantProperty<T> {
+      Variant apply(Variant input, T value);
+
+      default VariantMutator withValue(final T value) {
+         return variant -> this.apply(variant, value);
+      }
+   }
 }

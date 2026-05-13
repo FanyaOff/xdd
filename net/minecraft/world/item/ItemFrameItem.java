@@ -7,11 +7,12 @@ import net.minecraft.world.entity.decoration.HangingEntity;
 import net.minecraft.world.entity.player.Player;
 
 public class ItemFrameItem extends HangingEntityItem {
-  public ItemFrameItem(EntityType<? extends HangingEntity> entityType, Item.Properties properties) {
-    super(entityType, properties);
-  }
-  
-  protected boolean mayPlace(Player player, Direction direction, ItemStack itemStack, BlockPos blockPos) {
-    return (player.level().isInsideBuildHeight(blockPos) && player.mayUseItemAt(blockPos, direction, itemStack));
-  }
+   public ItemFrameItem(final EntityType<? extends HangingEntity> entityType, final Item.Properties properties) {
+      super(entityType, properties);
+   }
+
+   @Override
+   protected boolean mayPlace(final Player player, final Direction direction, final ItemStack itemStack, final BlockPos blockPos) {
+      return player.level().isInsideBuildHeight(blockPos) && player.mayUseItemAt(blockPos, direction, itemStack);
+   }
 }

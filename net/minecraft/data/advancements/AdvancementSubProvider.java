@@ -7,9 +7,9 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.Identifier;
 
 public interface AdvancementSubProvider {
-  void generate(HolderLookup.Provider paramProvider, Consumer<AdvancementHolder> paramConsumer);
-  
-  static AdvancementHolder createPlaceholder(String id) {
-    return Advancement.Builder.advancement().build(Identifier.parse(id));
-  }
+   void generate(HolderLookup.Provider registries, Consumer<AdvancementHolder> output);
+
+   static AdvancementHolder createPlaceholder(final String id) {
+      return Advancement.Builder.advancement().build(Identifier.parse(id));
+   }
 }

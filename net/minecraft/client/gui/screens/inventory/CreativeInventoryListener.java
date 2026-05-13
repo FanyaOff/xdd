@@ -6,15 +6,18 @@ import net.minecraft.world.inventory.ContainerListener;
 import net.minecraft.world.item.ItemStack;
 
 public class CreativeInventoryListener implements ContainerListener {
-  private final Minecraft minecraft;
-  
-  public CreativeInventoryListener(Minecraft minecraft) {
-    this.minecraft = minecraft;
-  }
-  
-  public void slotChanged(AbstractContainerMenu container, int slotIndex, ItemStack itemStack) {
-    this.minecraft.gameMode.handleCreativeModeItemAdd(itemStack, slotIndex);
-  }
-  
-  public void dataChanged(AbstractContainerMenu container, int id, int value) {}
+   private final Minecraft minecraft;
+
+   public CreativeInventoryListener(final Minecraft minecraft) {
+      this.minecraft = minecraft;
+   }
+
+   @Override
+   public void slotChanged(final AbstractContainerMenu container, final int slotIndex, final ItemStack itemStack) {
+      this.minecraft.gameMode.handleCreativeModeItemAdd(itemStack, slotIndex);
+   }
+
+   @Override
+   public void dataChanged(final AbstractContainerMenu container, final int id, final int value) {
+   }
 }

@@ -5,5 +5,5 @@ import net.minecraft.client.resources.model.geometry.BakedQuad;
 
 @FunctionalInterface
 public interface BlockQuadOutput {
-  void put(float paramFloat1, float paramFloat2, float paramFloat3, BakedQuad paramBakedQuad, QuadInstance paramQuadInstance);
+   void put(float x, float y, float z, BakedQuad quad, QuadInstance instance);
 }

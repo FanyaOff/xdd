@@ -8,11 +8,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 public interface Fallable {
-  default void onLand(Level level, BlockPos pos, BlockState state, BlockState replacedBlock, FallingBlockEntity entity) {}
-  
-  default void onBrokenAfterFall(Level level, BlockPos pos, FallingBlockEntity entity) {}
-  
-  default DamageSource getFallDamageSource(Entity entity) {
-    return entity.damageSources().fallingBlock(entity);
-  }
+   default void onLand(final Level level, final BlockPos pos, final BlockState state, final BlockState replacedBlock, final FallingBlockEntity entity) {
+   }
+
+   default void onBrokenAfterFall(final Level level, final BlockPos pos, final FallingBlockEntity entity) {
+   }
+
+   default DamageSource getFallDamageSource(final Entity entity) {
+      return entity.damageSources().fallingBlock(entity);
+   }
 }

@@ -18,53 +18,57 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
+import org.jspecify.annotations.Nullable;
 
 public class MobBucketItem extends BucketItem {
-  private final EntityType<? extends Mob> type;
-  
-  private final SoundEvent emptySound;
-  
-  public MobBucketItem(EntityType<? extends Mob> type, Fluid content, SoundEvent emptySound, Item.Properties properties) {
-    super(content, properties);
-    this.type = type;
-    this.emptySound = emptySound;
-  }
-  
-  public void checkExtraContent(LivingEntity user, Level level, ItemStack itemStack, BlockPos pos) {
-    if (level instanceof ServerLevel) {
-      ServerLevel serverLevel = (ServerLevel)level;
-      spawn(serverLevel, itemStack, pos);
-      level.gameEvent(user, GameEvent.ENTITY_PLACE, pos);
-    } 
-  }
-  
-  protected void playEmptySound(LivingEntity user, LevelAccessor level, BlockPos pos) {
-    level.playSound(user, pos, this.emptySound, SoundSource.NEUTRAL, 1.0F, 1.0F);
-  }
-  
-  private void spawn(ServerLevel level, ItemStack itemStack, BlockPos spawnPos) {
-    Mob mob = this.type.create(level, EntityType.createDefaultStackConfig(level, itemStack, null), spawnPos, EntitySpawnReason.BUCKET, true, false);
-    if (mob instanceof Bucketable) {
-      Bucketable bucketable = (Bucketable)mob;
-      CustomData entityData = itemStack.<CustomData>getOrDefault(DataComponents.BUCKET_ENTITY_DATA, CustomData.EMPTY);
-      bucketable.loadFromBucketTag(entityData.copyTag());
-      bucketable.setFromBucket(true);
-    } 
-    if (mob != null) {
-      level.addFreshEntityWithPassengers(mob);
-      mob.playAmbientSound();
-    } 
-  }
-  
-  public boolean emptyContents(LivingEntity user, Level level, BlockPos pos, BlockHitResult hitResult) {
-    if (this.content == Fluids.EMPTY) {
-      playEmptySound(user, level, pos);
-      return true;
-    } 
-    return super.emptyContents(user, level, pos, hitResult);
-  }
-  
-  public ClipContext.Fluid getFluidContext() {
-    return ClipContext.Fluid.NONE;
-  }
+   private final EntityType<? extends Mob> type;
+   private final SoundEvent emptySound;
+
+   public MobBucketItem(final EntityType<? extends Mob> type, final Fluid content, final SoundEvent emptySound, final Item.Properties properties) {
+      super(content, properties);
+      this.type = type;
+      this.emptySound = emptySound;
+   }
+
+   @Override
+   public void checkExtraContent(final @Nullable LivingEntity user, final Level level, final ItemStack itemStack, final BlockPos pos) {
+      if (level instanceof ServerLevel serverLevel) {
+         this.spawn(serverLevel, itemStack, pos);
+         level.gameEvent(user, GameEvent.ENTITY_PLACE, pos);
+      }
+   }
+
+   @Override
+   protected void playEmptySound(final @Nullable LivingEntity user, final LevelAccessor level, final BlockPos pos) {
+      level.playSound(user, pos, this.emptySound, SoundSource.NEUTRAL, 1.0F, 1.0F);
+   }
+
+   private void spawn(final ServerLevel level, final ItemStack itemStack, final BlockPos spawnPos) {
+      Mob mob = this.type.create(level, EntityType.createDefaultStackConfig(level, itemStack, null), spawnPos, EntitySpawnReason.BUCKET, true, false);
+      if (mob instanceof Bucketable bucketable) {
+         CustomData entityData = itemStack.getOrDefault(DataComponents.BUCKET_ENTITY_DATA, CustomData.EMPTY);
+         bucketable.loadFromBucketTag(entityData.copyTag());
+         bucketable.setFromBucket(true);
+      }
+
+      if (mob != null) {
+         level.addFreshEntityWithPassengers(mob);
+         mob.playAmbientSound();
+      }
+   }
+
+   @Override
+   public boolean emptyContents(final @Nullable LivingEntity user, final Level level, final BlockPos pos, final @Nullable BlockHitResult hitResult) {
+      if (this.content == Fluids.EMPTY) {
+         this.playEmptySound(user, level, pos);
+         return true;
+      } else {
+         return super.emptyContents(user, level, pos, hitResult);
+      }
+   }
+
+   @Override
+   public ClipContext.Fluid getFluidContext() {
+      return ClipContext.Fluid.NONE;
+   }
 }

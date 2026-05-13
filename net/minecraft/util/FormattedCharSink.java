@@ -4,5 +4,5 @@ import net.minecraft.network.chat.Style;
 
 @FunctionalInterface
 public interface FormattedCharSink {
-  boolean accept(int paramInt1, Style paramStyle, int paramInt2);
+   boolean accept(int position, Style style, int codepoint);
 }

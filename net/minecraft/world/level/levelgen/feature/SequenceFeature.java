@@ -6,15 +6,18 @@ import net.minecraft.world.level.levelgen.feature.configurations.CompositeFeatur
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 
 public class SequenceFeature extends Feature<CompositeFeatureConfiguration> {
-  public SequenceFeature(Codec<CompositeFeatureConfiguration> codec) {
-    super(codec);
-  }
-  
-  public boolean place(FeaturePlaceContext<CompositeFeatureConfiguration> context) {
-    for (Holder<PlacedFeature> feature : context.config().features()) {
-      if (!feature.value().place(context.level(), context.chunkGenerator(), context.random(), context.origin()))
-        return false; 
-    } 
-    return true;
-  }
+   public SequenceFeature(final Codec<CompositeFeatureConfiguration> codec) {
+      super(codec);
+   }
+
+   @Override
+   public boolean place(final FeaturePlaceContext<CompositeFeatureConfiguration> context) {
+      for (Holder<PlacedFeature> feature : context.config().features()) {
+         if (!feature.value().place(context.level(), context.chunkGenerator(), context.random(), context.origin())) {
+            return false;
+         }
+      }
+
+      return true;
+   }
 }

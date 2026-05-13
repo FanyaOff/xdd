@@ -6,17 +6,18 @@ import net.minecraft.client.resources.model.ResolvableModel;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.Direction;
+import org.jspecify.annotations.Nullable;
 
 public interface BlockStateModelPart {
-  List<BakedQuad> getQuads(Direction paramDirection);
-  
-  boolean useAmbientOcclusion();
-  
-  Material.Baked particleMaterial();
-  
-  int materialFlags();
-  
-  public static interface Unbaked extends ResolvableModel {
-    BlockStateModelPart bake(ModelBaker param1ModelBaker);
-  }
+   List<BakedQuad> getQuads(@Nullable Direction direction);
+
+   boolean useAmbientOcclusion();
+
+   Material.Baked particleMaterial();
+
+   @BakedQuad.MaterialFlags int materialFlags();
+
+   interface Unbaked extends ResolvableModel {
+      BlockStateModelPart bake(ModelBaker modelBakery);
+   }
 }

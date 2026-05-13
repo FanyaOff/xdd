@@ -6,23 +6,21 @@ import java.util.Map;
 import java.util.Optional;
 
 public class PrimedTntBlockStateFixer extends NamedEntityWriteReadFix {
-  public PrimedTntBlockStateFixer(Schema outputSchema) {
-    super(outputSchema, true, "PrimedTnt BlockState fixer", References.ENTITY, "minecraft:tnt");
-  }
-  
-  private static <T> Dynamic<T> renameFuse(Dynamic<T> input) {
-    Optional<Dynamic<T>> fuseValue = input.get("Fuse").get().result();
-    if (fuseValue.isPresent())
-      return input.set("fuse", fuseValue.get()); 
-    return input;
-  }
-  
-  private static <T> Dynamic<T> insertBlockState(Dynamic<T> input) {
-    return input.set("block_state", input.createMap(Map.of(
-            input.createString("Name"), input.createString("minecraft:tnt"))));
-  }
-  
-  protected <T> Dynamic<T> fix(Dynamic<T> input) {
-    return renameFuse(insertBlockState(input));
-  }
+   public PrimedTntBlockStateFixer(final Schema outputSchema) {
+      super(outputSchema, true, "PrimedTnt BlockState fixer", References.ENTITY, "minecraft:tnt");
+   }
+
+   private static <T> Dynamic<T> renameFuse(final Dynamic<T> input) {
+      Optional<Dynamic<T>> fuseValue = input.get("Fuse").get().result();
+      return fuseValue.isPresent() ? input.set("fuse", fuseValue.get()) : input;
+   }
+
+   private static <T> Dynamic<T> insertBlockState(final Dynamic<T> input) {
+      return input.set("block_state", input.createMap(Map.of(input.createString("Name"), input.createString("minecraft:tnt"))));
+   }
+
+   @Override
+   protected <T> Dynamic<T> fix(final Dynamic<T> input) {
+      return renameFuse(insertBlockState(input));
+   }
 }

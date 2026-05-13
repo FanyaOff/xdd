@@ -19,141 +19,177 @@ import java.nio.file.Path;
 import java.nio.file.ProviderMismatchException;
 import java.nio.file.ReadOnlyFileSystemException;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.DirectoryStream.Filter;
 import java.nio.file.attribute.BasicFileAttributeView;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.FileAttribute;
+import java.nio.file.attribute.FileAttributeView;
 import java.nio.file.spi.FileSystemProvider;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
 class LinkFSProvider extends FileSystemProvider {
-  public static final String SCHEME = "x-mc-link";
-  
-  public String getScheme() {
-    return "x-mc-link";
-  }
-  
-  public FileSystem newFileSystem(URI uri, Map<String, ?> env) {
-    throw new UnsupportedOperationException();
-  }
-  
-  public FileSystem getFileSystem(URI uri) {
-    throw new UnsupportedOperationException();
-  }
-  
-  public Path getPath(URI uri) {
-    throw new UnsupportedOperationException();
-  }
-  
-  public SeekableByteChannel newByteChannel(Path path, Set<? extends OpenOption> options, FileAttribute<?>... attrs) throws IOException {
-    if (options.contains(StandardOpenOption.CREATE_NEW) || 
-      options.contains(StandardOpenOption.CREATE) || 
-      options.contains(StandardOpenOption.APPEND) || 
-      options.contains(StandardOpenOption.WRITE))
-      throw new UnsupportedOperationException(); 
-    Path targetPath = toLinkPath(path).toAbsolutePath().getTargetPath();
-    if (targetPath == null)
-      throw new NoSuchFileException(path.toString()); 
-    return Files.newByteChannel(targetPath, options, attrs);
-  }
-  
-  public DirectoryStream<Path> newDirectoryStream(Path dir, final DirectoryStream.Filter<? super Path> filter) throws IOException {
-    final PathContents.DirectoryContents directoryContents = toLinkPath(dir).toAbsolutePath().getDirectoryContents();
-    if (directoryContents == null)
-      throw new NotDirectoryException(dir.toString()); 
-    return new DirectoryStream<>(this) {
-        public Iterator<Path> iterator() {
-          return directoryContents.children().values()
-            .stream()
-            .filter(path -> {
-                try {
-                  return filter.accept(path);
-                } catch (IOException e) {
-                  throw new DirectoryIteratorException(e);
-                } 
-              }).map(path -> path)
-            .iterator();
-        }
-        
-        public void close() {}
-      };
-  }
-  
-  public void createDirectory(Path dir, FileAttribute<?>... attrs) {
-    throw new ReadOnlyFileSystemException();
-  }
-  
-  public void delete(Path path) {
-    throw new ReadOnlyFileSystemException();
-  }
-  
-  public void copy(Path source, Path target, CopyOption... options) {
-    throw new ReadOnlyFileSystemException();
-  }
-  
-  public void move(Path source, Path target, CopyOption... options) {
-    throw new ReadOnlyFileSystemException();
-  }
-  
-  public boolean isSameFile(Path path, Path path2) {
-    return (path instanceof LinkFSPath && path2 instanceof LinkFSPath && path.equals(path2));
-  }
-  
-  public boolean isHidden(Path path) {
-    return false;
-  }
-  
-  public FileStore getFileStore(Path path) {
-    return toLinkPath(path).getFileSystem().store();
-  }
-  
-  public void checkAccess(Path path, AccessMode... modes) throws IOException {
-    if (modes.length == 0 && 
-      !toLinkPath(path).exists())
-      throw new NoSuchFileException(path.toString()); 
-    for (AccessMode mode : modes) {
-      switch (mode) {
-        case READ:
-          if (!toLinkPath(path).exists())
-            throw new NoSuchFileException(path.toString()); 
-          break;
-        case EXECUTE:
-        case WRITE:
-          throw new AccessDeniedException(mode.toString());
-      } 
-    } 
-  }
-  
-  public <V extends java.nio.file.attribute.FileAttributeView> V getFileAttributeView(Path path, Class<V> type, LinkOption... options) {
-    LinkFSPath linkPath = toLinkPath(path);
-    if (type == BasicFileAttributeView.class)
-      return (V)linkPath.getBasicAttributeView(); 
-    return null;
-  }
-  
-  public <A extends BasicFileAttributes> A readAttributes(Path path, Class<A> type, LinkOption... options) throws IOException {
-    LinkFSPath linkPath = toLinkPath(path).toAbsolutePath();
-    if (type == BasicFileAttributes.class)
-      return (A)linkPath.getBasicAttributes(); 
-    throw new UnsupportedOperationException("Attributes of type " + type.getName() + " not supported");
-  }
-  
-  public Map<String, Object> readAttributes(Path path, String attributes, LinkOption... options) {
-    throw new UnsupportedOperationException();
-  }
-  
-  public void setAttribute(Path path, String attribute, Object value, LinkOption... options) {
-    throw new ReadOnlyFileSystemException();
-  }
-  
-  private static LinkFSPath toLinkPath(Path path) {
-    if (path == null)
-      throw new NullPointerException(); 
-    if (path instanceof LinkFSPath) {
-      LinkFSPath p = (LinkFSPath)path;
-      return p;
-    } 
-    throw new ProviderMismatchException();
-  }
+   public static final String SCHEME = "x-mc-link";
+
+   @Override
+   public String getScheme() {
+      return "x-mc-link";
+   }
+
+   @Override
+   public FileSystem newFileSystem(final URI uri, final Map<String, ?> env) {
+      throw new UnsupportedOperationException();
+   }
+
+   @Override
+   public FileSystem getFileSystem(final URI uri) {
+      throw new UnsupportedOperationException();
+   }
+
+   @Override
+   public Path getPath(final URI uri) {
+      throw new UnsupportedOperationException();
+   }
+
+   @Override
+   public SeekableByteChannel newByteChannel(final Path path, final Set<? extends OpenOption> options, final FileAttribute<?>... attrs) throws IOException {
+      if (!options.contains(StandardOpenOption.CREATE_NEW)
+         && !options.contains(StandardOpenOption.CREATE)
+         && !options.contains(StandardOpenOption.APPEND)
+         && !options.contains(StandardOpenOption.WRITE)) {
+         Path targetPath = toLinkPath(path).toAbsolutePath().getTargetPath();
+         if (targetPath == null) {
+            throw new NoSuchFileException(path.toString());
+         } else {
+            return Files.newByteChannel(targetPath, options, attrs);
+         }
+      } else {
+         throw new UnsupportedOperationException();
+      }
+   }
+
+   @Override
+   public DirectoryStream<Path> newDirectoryStream(final Path dir, final Filter<? super Path> filter) throws IOException {
+      final PathContents.DirectoryContents directoryContents = toLinkPath(dir).toAbsolutePath().getDirectoryContents();
+      if (directoryContents == null) {
+         throw new NotDirectoryException(dir.toString());
+      } else {
+         return new DirectoryStream<Path>() {
+            @Override
+            public Iterator<Path> iterator() {
+               return directoryContents.children().values().stream().filter(path -> {
+                  try {
+                     return filter.accept(path);
+                  } catch (IOException e) {
+                     throw new DirectoryIteratorException(e);
+                  }
+               }).map(path -> (Path)path).iterator();
+            }
+
+            @Override
+            public void close() {
+            }
+         };
+      }
+   }
+
+   @Override
+   public void createDirectory(final Path dir, final FileAttribute<?>... attrs) {
+      throw new ReadOnlyFileSystemException();
+   }
+
+   @Override
+   public void delete(final Path path) {
+      throw new ReadOnlyFileSystemException();
+   }
+
+   @Override
+   public void copy(final Path source, final Path target, final CopyOption... options) {
+      throw new ReadOnlyFileSystemException();
+   }
+
+   @Override
+   public void move(final Path source, final Path target, final CopyOption... options) {
+      throw new ReadOnlyFileSystemException();
+   }
+
+   @Override
+   public boolean isSameFile(final Path path, final Path path2) {
+      return path instanceof LinkFSPath && path2 instanceof LinkFSPath && path.equals(path2);
+   }
+
+   @Override
+   public boolean isHidden(final Path path) {
+      return false;
+   }
+
+   @Override
+   public FileStore getFileStore(final Path path) {
+      return toLinkPath(path).getFileSystem().store();
+   }
+
+   @Override
+   public void checkAccess(final Path path, final AccessMode... modes) throws IOException {
+      if (modes.length == 0 && !toLinkPath(path).exists()) {
+         throw new NoSuchFileException(path.toString());
+      }
+
+      AccessMode[] var3 = modes;
+      int var4 = var3.length;
+      int var5 = 0;
+
+      while (var5 < var4) {
+         AccessMode mode = var3[var5];
+         switch (mode) {
+            case READ:
+               if (!toLinkPath(path).exists()) {
+                  throw new NoSuchFileException(path.toString());
+               }
+            default:
+               var5++;
+               break;
+            case EXECUTE:
+            case WRITE:
+               throw new AccessDeniedException(mode.toString());
+         }
+      }
+   }
+
+   @Override
+   public <V extends FileAttributeView> @Nullable V getFileAttributeView(final Path path, final Class<V> type, final LinkOption... options) {
+      LinkFSPath linkPath = toLinkPath(path);
+      return (V)(type == BasicFileAttributeView.class ? linkPath.getBasicAttributeView() : null);
+   }
+
+   @Override
+   public <A extends BasicFileAttributes> A readAttributes(final Path path, final Class<A> type, final LinkOption... options) throws IOException {
+      LinkFSPath linkPath = toLinkPath(path).toAbsolutePath();
+      if (type == BasicFileAttributes.class) {
+         return (A)linkPath.getBasicAttributes();
+      } else {
+         throw new UnsupportedOperationException("Attributes of type " + type.getName() + " not supported");
+      }
+   }
+
+   @Override
+   public Map<String, Object> readAttributes(final Path path, final String attributes, final LinkOption... options) {
+      throw new UnsupportedOperationException();
+   }
+
+   @Override
+   public void setAttribute(final Path path, final String attribute, final Object value, final LinkOption... options) {
+      throw new ReadOnlyFileSystemException();
+   }
+
+   private static LinkFSPath toLinkPath(final @Nullable Path path) {
+      if (path == null) {
+         throw new NullPointerException();
+      } else if (path instanceof LinkFSPath p) {
+         return p;
+      } else {
+         throw new ProviderMismatchException();
+      }
+   }
 }

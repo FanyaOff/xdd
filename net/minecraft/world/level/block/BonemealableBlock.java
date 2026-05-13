@@ -11,48 +11,46 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
 
 public interface BonemealableBlock {
-  boolean isValidBonemealTarget(LevelReader paramLevelReader, BlockPos paramBlockPos, BlockState paramBlockState);
-  
-  boolean isBonemealSuccess(Level paramLevel, RandomSource paramRandomSource, BlockPos paramBlockPos, BlockState paramBlockState);
-  
-  void performBonemeal(ServerLevel paramServerLevel, RandomSource paramRandomSource, BlockPos paramBlockPos, BlockState paramBlockState);
-  
-  static boolean hasSpreadableNeighbourPos(LevelReader level, BlockPos pos, BlockState blockToPlace) {
-    return getSpreadableNeighbourPos(Direction.Plane.HORIZONTAL.stream().toList(), level, pos, blockToPlace).isPresent();
-  }
-  
-  static Optional<BlockPos> findSpreadableNeighbourPos(Level level, BlockPos pos, BlockState blockToPlace) {
-    return getSpreadableNeighbourPos(Direction.Plane.HORIZONTAL.shuffledCopy(level.getRandom()), level, pos, blockToPlace);
-  }
-  
-  private static Optional<BlockPos> getSpreadableNeighbourPos(List<Direction> directions, LevelReader level, BlockPos pos, BlockState blockToPlace) {
-    for (Direction direction : directions) {
-      BlockPos neighbourPos = pos.relative(direction);
-      if (level.isEmptyBlock(neighbourPos) && blockToPlace.canSurvive(level, neighbourPos))
-        return Optional.of(neighbourPos); 
-    } 
-    return Optional.empty();
-  }
-  
-  default BlockPos getParticlePos(BlockPos blockPos) {
-    switch (getType().ordinal()) {
-      default:
-        throw new MatchException(null, null);
-      case 0:
-      
-      case 1:
-        break;
-    } 
-    return 
-      
-      blockPos;
-  }
-  
-  default Type getType() {
-    return Type.GROWER;
-  }
-  
-  public enum Type {
-    NEIGHBOR_SPREADER, GROWER;
-  }
+   boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state);
+
+   boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state);
+
+   void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state);
+
+   static boolean hasSpreadableNeighbourPos(final LevelReader level, final BlockPos pos, final BlockState blockToPlace) {
+      return getSpreadableNeighbourPos(Direction.Plane.HORIZONTAL.stream().toList(), level, pos, blockToPlace).isPresent();
+   }
+
+   static Optional<BlockPos> findSpreadableNeighbourPos(final Level level, final BlockPos pos, final BlockState blockToPlace) {
+      return getSpreadableNeighbourPos(Direction.Plane.HORIZONTAL.shuffledCopy(level.getRandom()), level, pos, blockToPlace);
+   }
+
+   private static Optional<BlockPos> getSpreadableNeighbourPos(
+      final List<Direction> directions, final LevelReader level, final BlockPos pos, final BlockState blockToPlace
+   ) {
+      for (Direction direction : directions) {
+         BlockPos neighbourPos = pos.relative(direction);
+         if (level.isEmptyBlock(neighbourPos) && blockToPlace.canSurvive(level, neighbourPos)) {
+            return Optional.of(neighbourPos);
+         }
+      }
+
+      return Optional.empty();
+   }
+
+   default BlockPos getParticlePos(final BlockPos blockPos) {
+      return switch (this.getType()) {
+         case NEIGHBOR_SPREADER -> blockPos.above();
+         case GROWER -> blockPos;
+      };
+   }
+
+   default BonemealableBlock.Type getType() {
+      return BonemealableBlock.Type.GROWER;
+   }
+
+   enum Type {
+      NEIGHBOR_SPREADER,
+      GROWER;
+   }
 }

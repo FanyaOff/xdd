@@ -9,44 +9,37 @@ import java.util.function.Consumer;
 import org.slf4j.Logger;
 
 public class FutureChain implements TaskChainer, AutoCloseable {
-  private static final Logger LOGGER = LogUtils.getLogger();
-  
-  private CompletableFuture<?> head = CompletableFuture.completedFuture(null);
-  
-  private final Executor executor;
-  
-  private volatile boolean closed;
-  
-  public FutureChain(Executor executor) {
-    this.executor = executor;
-  }
-  
-  public <T> void append(CompletableFuture<T> preparation, Consumer<T> chainedTask) {
-    this
+   private static final Logger LOGGER = LogUtils.getLogger();
+   private CompletableFuture<?> head = CompletableFuture.completedFuture(null);
+   private final Executor executor;
+   private volatile boolean closed;
 
+   public FutureChain(final Executor executor) {
+      this.executor = executor;
+   }
 
-
-
-
-      
-      .head = this.head.thenCombine(preparation, (ignored, value) -> value).thenAcceptAsync(value -> {
-          if (!this.closed)
-            chainedTask.accept(value); 
-        }, this.executor).exceptionally(t -> {
-          if (t instanceof CompletionException) {
-            CompletionException c = (CompletionException)t;
+   @Override
+   public <T> void append(final CompletableFuture<T> preparation, final Consumer<T> chainedTask) {
+      this.head = this.head.<T, Object>thenCombine(preparation, (ignored, value) -> value).thenAcceptAsync(value -> {
+         if (!this.closed) {
+            chainedTask.accept((T)value);
+         }
+      }, this.executor).exceptionally(t -> {
+         if (t instanceof CompletionException c) {
             t = c.getCause();
-          } 
-          if (t instanceof CancellationException) {
-            CancellationException c = (CancellationException)t;
+         }
+
+         if (t instanceof CancellationException c) {
             throw c;
-          } 
-          LOGGER.error("Chain link failed, continuing to next one", t);
-          return null;
-        });
-  }
-  
-  public void close() {
-    this.closed = true;
-  }
+         } else {
+            LOGGER.error("Chain link failed, continuing to next one", t);
+            return null;
+         }
+      });
+   }
+
+   @Override
+   public void close() {
+      this.closed = true;
+   }
 }

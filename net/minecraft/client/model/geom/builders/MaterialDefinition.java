@@ -1,12 +1,11 @@
 package net.minecraft.client.model.geom.builders;
 
 public class MaterialDefinition {
-  final int xTexSize;
-  
-  final int yTexSize;
-  
-  public MaterialDefinition(int xTexSize, int yTexSize) {
-    this.xTexSize = xTexSize;
-    this.yTexSize = yTexSize;
-  }
+   final int xTexSize;
+   final int yTexSize;
+
+   public MaterialDefinition(final int xTexSize, final int yTexSize) {
+      this.xTexSize = xTexSize;
+      this.yTexSize = yTexSize;
+   }
 }

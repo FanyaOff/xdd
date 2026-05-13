@@ -16,32 +16,31 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.Block;
 
 public class BlockStateArgument implements ArgumentType<BlockInput> {
-  private static final Collection<String> EXAMPLES = Arrays.asList("stone", "minecraft:stone", "stone[foo=bar]", "foo{bar=baz}");
-  
-  private final HolderLookup<Block> blocks;
-  
-  public BlockStateArgument(CommandBuildContext context) {
-    this.blocks = context.lookupOrThrow(Registries.BLOCK);
-  }
-  
-  public static BlockStateArgument block(CommandBuildContext context) {
-    return new BlockStateArgument(context);
-  }
-  
-  public BlockInput parse(StringReader reader) throws CommandSyntaxException {
-    BlockStateParser.BlockResult result = BlockStateParser.parseForBlock(this.blocks, reader, true);
-    return new BlockInput(result.blockState(), result.properties().keySet(), result.nbt());
-  }
-  
-  public static BlockInput getBlock(CommandContext<CommandSourceStack> context, String name) {
-    return (BlockInput)context.getArgument(name, BlockInput.class);
-  }
-  
-  public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
-    return BlockStateParser.fillSuggestions(this.blocks, builder, false, true);
-  }
-  
-  public Collection<String> getExamples() {
-    return EXAMPLES;
-  }
+   private static final Collection<String> EXAMPLES = Arrays.asList("stone", "minecraft:stone", "stone[foo=bar]", "foo{bar=baz}");
+   private final HolderLookup<Block> blocks;
+
+   public BlockStateArgument(final CommandBuildContext context) {
+      this.blocks = context.lookupOrThrow(Registries.BLOCK);
+   }
+
+   public static BlockStateArgument block(final CommandBuildContext context) {
+      return new BlockStateArgument(context);
+   }
+
+   public BlockInput parse(final StringReader reader) throws CommandSyntaxException {
+      BlockStateParser.BlockResult result = BlockStateParser.parseForBlock(this.blocks, reader, true);
+      return new BlockInput(result.blockState(), result.properties().keySet(), result.nbt());
+   }
+
+   public static BlockInput getBlock(final CommandContext<CommandSourceStack> context, final String name) {
+      return (BlockInput)context.getArgument(name, BlockInput.class);
+   }
+
+   public <S> CompletableFuture<Suggestions> listSuggestions(final CommandContext<S> context, final SuggestionsBuilder builder) {
+      return BlockStateParser.fillSuggestions(this.blocks, builder, false, true);
+   }
+
+   public Collection<String> getExamples() {
+      return EXAMPLES;
+   }
 }

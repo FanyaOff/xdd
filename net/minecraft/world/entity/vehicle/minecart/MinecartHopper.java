@@ -1,6 +1,5 @@
 package net.minecraft.world.entity.vehicle.minecart;
 
-import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySelector;
@@ -22,108 +21,125 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
 public class MinecartHopper extends AbstractMinecartContainer implements Hopper {
-  private static final boolean DEFAULT_ENABLED = true;
-  
-  private boolean enabled = true;
-  
-  private boolean consumedItemThisFrame = false;
-  
-  public MinecartHopper(EntityType<? extends MinecartHopper> type, Level level) {
-    super(type, level);
-  }
-  
-  public BlockState getDefaultDisplayBlockState() {
-    return Blocks.HOPPER.defaultBlockState();
-  }
-  
-  public int getDefaultDisplayOffset() {
-    return 1;
-  }
-  
-  public int getContainerSize() {
-    return 5;
-  }
-  
-  public void activateMinecart(ServerLevel level, int xt, int yt, int zt, boolean state) {
-    boolean newEnabled = !state;
-    if (newEnabled != isEnabled())
-      setEnabled(newEnabled); 
-  }
-  
-  public boolean isEnabled() {
-    return this.enabled;
-  }
-  
-  public void setEnabled(boolean enabled) {
-    this.enabled = enabled;
-  }
-  
-  public double getLevelX() {
-    return getX();
-  }
-  
-  public double getLevelY() {
-    return getY() + 0.5D;
-  }
-  
-  public double getLevelZ() {
-    return getZ();
-  }
-  
-  public boolean isGridAligned() {
-    return false;
-  }
-  
-  public void tick() {
-    this.consumedItemThisFrame = false;
-    super.tick();
-    tryConsumeItems();
-  }
-  
-  protected double makeStepAlongTrack(BlockPos pos, RailShape shape, double movementLeft) {
-    double left = super.makeStepAlongTrack(pos, shape, movementLeft);
-    tryConsumeItems();
-    return left;
-  }
-  
-  private void tryConsumeItems() {
-    if (!level().isClientSide() && isAlive() && isEnabled() && !this.consumedItemThisFrame && 
-      suckInItems()) {
-      this.consumedItemThisFrame = true;
-      setChanged();
-    } 
-  }
-  
-  public boolean suckInItems() {
-    if (HopperBlockEntity.suckInItems(level(), this))
-      return true; 
-    List<ItemEntity> entities = (List)level().getEntitiesOfClass((Class)ItemEntity.class, getBoundingBox().inflate(0.25D, 0.0D, 0.25D), EntitySelector.ENTITY_STILL_ALIVE);
-    for (ItemEntity entity : entities) {
-      if (HopperBlockEntity.addItem(this, entity))
-        return true; 
-    } 
-    return false;
-  }
-  
-  protected Item getDropItem() {
-    return Items.HOPPER_MINECART;
-  }
-  
-  public ItemStack getPickResult() {
-    return new ItemStack(Items.HOPPER_MINECART);
-  }
-  
-  protected void addAdditionalSaveData(ValueOutput output) {
-    super.addAdditionalSaveData(output);
-    output.putBoolean("Enabled", this.enabled);
-  }
-  
-  protected void readAdditionalSaveData(ValueInput input) {
-    super.readAdditionalSaveData(input);
-    this.enabled = input.getBooleanOr("Enabled", true);
-  }
-  
-  public AbstractContainerMenu createMenu(int containerId, Inventory inventory) {
-    return new HopperMenu(containerId, inventory, this);
-  }
+   private static final boolean DEFAULT_ENABLED = true;
+   private boolean enabled = true;
+   private boolean consumedItemThisFrame = false;
+
+   public MinecartHopper(final EntityType<? extends MinecartHopper> type, final Level level) {
+      super(type, level);
+   }
+
+   @Override
+   public BlockState getDefaultDisplayBlockState() {
+      return Blocks.HOPPER.defaultBlockState();
+   }
+
+   @Override
+   public int getDefaultDisplayOffset() {
+      return 1;
+   }
+
+   @Override
+   public int getContainerSize() {
+      return 5;
+   }
+
+   @Override
+   public void activateMinecart(final ServerLevel level, final int xt, final int yt, final int zt, final boolean state) {
+      boolean newEnabled = !state;
+      if (newEnabled != this.isEnabled()) {
+         this.setEnabled(newEnabled);
+      }
+   }
+
+   public boolean isEnabled() {
+      return this.enabled;
+   }
+
+   public void setEnabled(final boolean enabled) {
+      this.enabled = enabled;
+   }
+
+   @Override
+   public double getLevelX() {
+      return this.getX();
+   }
+
+   @Override
+   public double getLevelY() {
+      return this.getY() + 0.5;
+   }
+
+   @Override
+   public double getLevelZ() {
+      return this.getZ();
+   }
+
+   @Override
+   public boolean isGridAligned() {
+      return false;
+   }
+
+   @Override
+   public void tick() {
+      this.consumedItemThisFrame = false;
+      super.tick();
+      this.tryConsumeItems();
+   }
+
+   @Override
+   protected double makeStepAlongTrack(final BlockPos pos, final RailShape shape, final double movementLeft) {
+      double left = super.makeStepAlongTrack(pos, shape, movementLeft);
+      this.tryConsumeItems();
+      return left;
+   }
+
+   private void tryConsumeItems() {
+      if (!this.level().isClientSide() && this.isAlive() && this.isEnabled() && !this.consumedItemThisFrame && this.suckInItems()) {
+         this.consumedItemThisFrame = true;
+         this.setChanged();
+      }
+   }
+
+   public boolean suckInItems() {
+      if (HopperBlockEntity.suckInItems(this.level(), this)) {
+         return true;
+      }
+
+      for (ItemEntity entity : this.level()
+         .getEntitiesOfClass(ItemEntity.class, this.getBoundingBox().inflate(0.25, 0.0, 0.25), EntitySelector.ENTITY_STILL_ALIVE)) {
+         if (HopperBlockEntity.addItem(this, entity)) {
+            return true;
+         }
+      }
+
+      return false;
+   }
+
+   @Override
+   protected Item getDropItem() {
+      return Items.HOPPER_MINECART;
+   }
+
+   @Override
+   public ItemStack getPickResult() {
+      return new ItemStack(Items.HOPPER_MINECART);
+   }
+
+   @Override
+   protected void addAdditionalSaveData(final ValueOutput output) {
+      super.addAdditionalSaveData(output);
+      output.putBoolean("Enabled", this.enabled);
+   }
+
+   @Override
+   protected void readAdditionalSaveData(final ValueInput input) {
+      super.readAdditionalSaveData(input);
+      this.enabled = input.getBooleanOr("Enabled", true);
+   }
+
+   @Override
+   public AbstractContainerMenu createMenu(final int containerId, final Inventory inventory) {
+      return new HopperMenu(containerId, inventory, this);
+   }
 }

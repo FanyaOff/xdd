@@ -13,34 +13,46 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 
 public abstract class VegetationBlock extends Block {
-  protected VegetationBlock(BlockBehaviour.Properties properties) {
-    super(properties);
-  }
-  
-  protected abstract MapCodec<? extends VegetationBlock> codec();
-  
-  protected boolean mayPlaceOn(BlockState state, BlockGetter level, BlockPos pos) {
-    return state.is(BlockTags.SUPPORTS_VEGETATION);
-  }
-  
-  protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction directionToNeighbour, BlockPos neighbourPos, BlockState neighbourState, RandomSource random) {
-    if (!state.canSurvive(level, pos))
-      return Blocks.AIR.defaultBlockState(); 
-    return super.updateShape(state, level, ticks, pos, directionToNeighbour, neighbourPos, neighbourState, random);
-  }
-  
-  protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
-    BlockPos below = pos.below();
-    return mayPlaceOn(level.getBlockState(below), level, below);
-  }
-  
-  protected boolean propagatesSkylightDown(BlockState state) {
-    return state.getFluidState().isEmpty();
-  }
-  
-  protected boolean isPathfindable(BlockState state, PathComputationType type) {
-    if (type == PathComputationType.AIR && !this.hasCollision)
-      return true; 
-    return super.isPathfindable(state, type);
-  }
+   protected VegetationBlock(final BlockBehaviour.Properties properties) {
+      super(properties);
+   }
+
+   @Override
+   protected abstract MapCodec<? extends VegetationBlock> codec();
+
+   protected boolean mayPlaceOn(final BlockState state, final BlockGetter level, final BlockPos pos) {
+      return state.is(BlockTags.SUPPORTS_VEGETATION);
+   }
+
+   @Override
+   protected BlockState updateShape(
+      final BlockState state,
+      final LevelReader level,
+      final ScheduledTickAccess ticks,
+      final BlockPos pos,
+      final Direction directionToNeighbour,
+      final BlockPos neighbourPos,
+      final BlockState neighbourState,
+      final RandomSource random
+   ) {
+      return !state.canSurvive(level, pos)
+         ? Blocks.AIR.defaultBlockState()
+         : super.updateShape(state, level, ticks, pos, directionToNeighbour, neighbourPos, neighbourState, random);
+   }
+
+   @Override
+   protected boolean canSurvive(final BlockState state, final LevelReader level, final BlockPos pos) {
+      BlockPos below = pos.below();
+      return this.mayPlaceOn(level.getBlockState(below), level, below);
+   }
+
+   @Override
+   protected boolean propagatesSkylightDown(final BlockState state) {
+      return state.getFluidState().isEmpty();
+   }
+
+   @Override
+   protected boolean isPathfindable(final BlockState state, final PathComputationType type) {
+      return type == PathComputationType.AIR && !this.hasCollision ? true : super.isPathfindable(state, type);
+   }
 }

@@ -7,53 +7,62 @@ import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.EndPodiumFeature;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 public class DragonDeathPhase extends AbstractDragonPhaseInstance {
-  private Vec3 targetLocation;
-  
-  private int time;
-  
-  public DragonDeathPhase(EnderDragon dragon) {
-    super(dragon);
-  }
-  
-  public void doClientTick() {
-    if (this.time++ % 10 == 0) {
-      float xo = (this.dragon.getRandom().nextFloat() - 0.5F) * 8.0F;
-      float yo = (this.dragon.getRandom().nextFloat() - 0.5F) * 4.0F;
-      float zo = (this.dragon.getRandom().nextFloat() - 0.5F) * 8.0F;
-      this.dragon.level().addParticle(ParticleTypes.EXPLOSION_EMITTER, this.dragon.getX() + (double)xo, this.dragon.getY() + 2.0D + (double)yo, this.dragon.getZ() + (double)zo, 0.0D, 0.0D, 0.0D);
-    } 
-  }
-  
-  public void doServerTick(ServerLevel level) {
-    this.time++;
-    if (this.targetLocation == null) {
-      BlockPos egg = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, EndPodiumFeature.getLocation(this.dragon.getFightOrigin()));
-      this.targetLocation = Vec3.atBottomCenterOf(egg);
-    } 
-    double distToTarget = this.targetLocation.distanceToSqr(this.dragon.getX(), this.dragon.getY(), this.dragon.getZ());
-    if (distToTarget < 100.0D || distToTarget > 22500.0D || this.dragon.horizontalCollision || this.dragon.verticalCollision) {
-      this.dragon.setHealth(0.0F);
-    } else {
-      this.dragon.setHealth(1.0F);
-    } 
-  }
-  
-  public void begin() {
-    this.targetLocation = null;
-    this.time = 0;
-  }
-  
-  public float getFlySpeed() {
-    return 3.0F;
-  }
-  
-  public Vec3 getFlyTargetLocation() {
-    return this.targetLocation;
-  }
-  
-  public EnderDragonPhase<DragonDeathPhase> getPhase() {
-    return EnderDragonPhase.DYING;
-  }
+   private @Nullable Vec3 targetLocation;
+   private int time;
+
+   public DragonDeathPhase(final EnderDragon dragon) {
+      super(dragon);
+   }
+
+   @Override
+   public void doClientTick() {
+      if (this.time++ % 10 == 0) {
+         float xo = (this.dragon.getRandom().nextFloat() - 0.5F) * 8.0F;
+         float yo = (this.dragon.getRandom().nextFloat() - 0.5F) * 4.0F;
+         float zo = (this.dragon.getRandom().nextFloat() - 0.5F) * 8.0F;
+         this.dragon
+            .level()
+            .addParticle(ParticleTypes.EXPLOSION_EMITTER, this.dragon.getX() + xo, this.dragon.getY() + 2.0 + yo, this.dragon.getZ() + zo, 0.0, 0.0, 0.0);
+      }
+   }
+
+   @Override
+   public void doServerTick(final ServerLevel level) {
+      this.time++;
+      if (this.targetLocation == null) {
+         BlockPos egg = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, EndPodiumFeature.getLocation(this.dragon.getFightOrigin()));
+         this.targetLocation = Vec3.atBottomCenterOf(egg);
+      }
+
+      double distToTarget = this.targetLocation.distanceToSqr(this.dragon.getX(), this.dragon.getY(), this.dragon.getZ());
+      if (!(distToTarget < 100.0) && !(distToTarget > 22500.0) && !this.dragon.horizontalCollision && !this.dragon.verticalCollision) {
+         this.dragon.setHealth(1.0F);
+      } else {
+         this.dragon.setHealth(0.0F);
+      }
+   }
+
+   @Override
+   public void begin() {
+      this.targetLocation = null;
+      this.time = 0;
+   }
+
+   @Override
+   public float getFlySpeed() {
+      return 3.0F;
+   }
+
+   @Override
+   public @Nullable Vec3 getFlyTargetLocation() {
+      return this.targetLocation;
+   }
+
+   @Override
+   public EnderDragonPhase<DragonDeathPhase> getPhase() {
+      return EnderDragonPhase.DYING;
+   }
 }

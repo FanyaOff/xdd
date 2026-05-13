@@ -32,220 +32,217 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import org.jspecify.annotations.Nullable;
 
 public class PotentSulfurBlockEntity extends BlockEntity {
-  private static final int EFFECT_APPLICATION_FREQUENCY_TICKS = 10;
-  
-  private static final float EFFECT_DURATION_IN_SECONDS = 4.0F;
-  
-  private static final int EFFECT_DURATION_IN_TICKS = 80;
-  
-  public static final float EFFECT_RANGE = 3.0F;
-  
-  private static final Predicate<Entity> EFFECT_PREDICATE = EntitySelector.NO_SPECTATORS.and(EntitySelector.ENTITY_STILL_ALIVE);
-  
-  public static final int PARTICLE_FREQUENCY_TICKS = 20;
-  
-  public static final int SOUND_FREQUENCY_TICKS = 40;
-  
-  private static final float GEYSER_BASE_LAUNCH_SPEED = 0.3F;
-  
-  private static final float GEYSER_LAUNCH_FORCE = 0.2F;
-  
-  public int waitingCountdown = -1;
-  
-  public long eruptionTick = -1L;
-  
-  public static BlockEntityTicker<PotentSulfurBlockEntity> SERVER_NAUSEA_EFFECT_TICKER;
-  
-  public static BlockEntityTicker<PotentSulfurBlockEntity> CLIENT_NOXIOUS_GAS_TICKER;
-  
-  public PotentSulfurBlockEntity(BlockPos worldPosition, BlockState blockState) {
-    super(BlockEntityTypes.POTENT_SULFUR, worldPosition, blockState);
-  }
-  
-  protected void saveAdditional(ValueOutput output) {
-    super.saveAdditional(output);
-    output.putInt("countdown", this.waitingCountdown);
-  }
-  
-  protected void loadAdditional(ValueInput input) {
-    super.loadAdditional(input);
-    input.getInt("countdown").ifPresent(value -> this.waitingCountdown = value);
-  }
-  
-  public void setLevel(Level level) {
-    super.setLevel(level);
-    if (this.eruptionTick == -1L)
-      this.eruptionTick = level.getGameTime(); 
-  }
-  
-  public void resetCountdown() {
-    this.waitingCountdown = -1;
-  }
-  
-  static {
-    SERVER_NAUSEA_EFFECT_TICKER = ((level, pos, state, potentSulfur) -> {
-        if (level.getGameTime() % 10L != 0L)
-          return; 
-        BlockPos sourceBlock = findNoxiousGasSourceBlock(level, pos);
-        if (sourceBlock == null)
-          return; 
-        for (LivingEntity entity : getNearbyLivingEntities(level, sourceBlock)) {
-          if (canBeReachedByNoxiousGas(level, sourceBlock, entity.getEyePosition()))
-            applyNauseaEffect(entity); 
-        } 
-      });
-    CLIENT_NOXIOUS_GAS_TICKER = ((level, pos, state, entity) -> {
-        if (level.getGameTime() % 20L != 0L)
-          return; 
-        BlockPos sourceBlock = findNoxiousGasSourceBlock(level, pos);
-        if (sourceBlock != null)
-          spawnNoxiousGasCloudParticle(level, Vec3.atCenterOf(sourceBlock)); 
-      });
-  }
-  
-  private static void applyNauseaEffect(LivingEntity entity) {
-    entity.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 80, 0, true, true));
-  }
-  
-  private static List<LivingEntity> getNearbyLivingEntities(Level level, BlockPos pos) {
-    AABB aabb = new AABB(pos).inflate(2.5D, 0.0D, 2.5D);
-    return (List)level.getEntitiesOfClass((Class)LivingEntity.class, aabb, EFFECT_PREDICATE);
-  }
-  
-  public static Function<SoundEvent, BlockEntityTicker<PotentSulfurBlockEntity>> CLIENT_GEYSER_PLUME_TICKER = sound -> (level, pos, state, entity) -> {
+   private static final int EFFECT_APPLICATION_FREQUENCY_TICKS = 10;
+   private static final float EFFECT_DURATION_IN_SECONDS = 4.0F;
+   private static final int EFFECT_DURATION_IN_TICKS = 80;
+   public static final float EFFECT_RANGE = 3.0F;
+   private static final Predicate<Entity> EFFECT_PREDICATE = EntitySelector.NO_SPECTATORS.and(EntitySelector.ENTITY_STILL_ALIVE);
+   public static final int PARTICLE_FREQUENCY_TICKS = 20;
+   public static final int SOUND_FREQUENCY_TICKS = 40;
+   private static final float GEYSER_BASE_LAUNCH_SPEED = 0.3F;
+   private static final float GEYSER_LAUNCH_FORCE = 0.2F;
+   public int waitingCountdown = -1;
+   public long eruptionTick = -1L;
+   public static BlockEntityTicker<PotentSulfurBlockEntity> SERVER_NAUSEA_EFFECT_TICKER = (level, pos, state, potentSulfur) -> {
+      if (level.getGameTime() % 10L == 0L) {
+         BlockPos sourceBlock = findNoxiousGasSourceBlock(level, pos);
+         if (sourceBlock != null) {
+            for (LivingEntity entity : getNearbyLivingEntities(level, sourceBlock)) {
+               if (canBeReachedByNoxiousGas(level, sourceBlock, entity.getEyePosition())) {
+                  applyNauseaEffect(entity);
+               }
+            }
+         }
+      }
+   };
+   public static BlockEntityTicker<PotentSulfurBlockEntity> CLIENT_NOXIOUS_GAS_TICKER = (level, pos, state, entity) -> {
+      if (level.getGameTime() % 20L == 0L) {
+         BlockPos sourceBlock = findNoxiousGasSourceBlock(level, pos);
+         if (sourceBlock != null) {
+            spawnNoxiousGasCloudParticle(level, Vec3.atCenterOf(sourceBlock));
+         }
+      }
+   };
+   public static Function<SoundEvent, BlockEntityTicker<PotentSulfurBlockEntity>> CLIENT_GEYSER_PLUME_TICKER = sound -> (level, pos, state, entity) -> {
       BlockPos sourceBlock = findNoxiousGasSourceBlock(level, pos);
-      if (sourceBlock == null)
-        return; 
-      long eruptionTime = level.getGameTime() - entity.eruptionTick;
-      if (eruptionTime % 20L == 0L)
-        spawnGeyserParticle(level, pos, sourceBlock); 
-      if (eruptionTime % 40L == 0L)
-        level.playLocalSound((double)sourceBlock.getX() + 0.5D, (double)sourceBlock.getY() + 0.5D, (double)sourceBlock.getZ() + 0.5D, sound, SoundSource.BLOCKS, 1.0F, 1.0F, false); 
-    };
-  
-  public static BlockEntityTicker<PotentSulfurBlockEntity> SERVER_WAITING_COUNTDOWN_TICKER = (level, pos, state, entity) -> {
-      if (level.getGameTime() % 20L != 0L)
-        return; 
+      if (sourceBlock != null) {
+         long eruptionTime = level.getGameTime() - entity.eruptionTick;
+         if (eruptionTime % 20L == 0L) {
+            spawnGeyserParticle(level, pos, sourceBlock);
+         }
+
+         if (eruptionTime % 40L == 0L) {
+            level.playLocalSound(sourceBlock.getX() + 0.5, sourceBlock.getY() + 0.5, sourceBlock.getZ() + 0.5, sound, SoundSource.BLOCKS, 1.0F, 1.0F, false);
+         }
+      }
+   };
+   public static BlockEntityTicker<PotentSulfurBlockEntity> SERVER_WAITING_COUNTDOWN_TICKER = (level, pos, state, entity) -> {
+      if (level.getGameTime() % 20L == 0L) {
+         BlockPos sourceBlock = findNoxiousGasSourceBlock(level, pos);
+         if (sourceBlock != null) {
+            if (entity.waitingCountdown <= 0) {
+               int waterBlocks = sourceBlock.getY() - pos.getY() - 1;
+               RandomSource geyserPositional = geyserPositional((ServerLevel)level, pos);
+               if (state.getValue(PotentSulfurBlock.STATE) == PotentSulfurState.DORMANT) {
+                  entity.waitingCountdown = 10 * (waterBlocks - 1) + geyserPositional.nextIntBetweenInclusive(15, 30);
+               } else {
+                  geyserPositional.nextInt();
+                  entity.waitingCountdown = waterBlocks - 1 + geyserPositional.nextIntBetweenInclusive(1, 2);
+               }
+            }
+
+            if (entity.waitingCountdown > 0) {
+               entity.waitingCountdown--;
+            }
+
+            if (entity.waitingCountdown == 0) {
+               PotentSulfurState stateToSet = state.getValue(PotentSulfurBlock.STATE) == PotentSulfurState.DORMANT
+                  ? PotentSulfurState.ERUPTING
+                  : PotentSulfurState.DORMANT;
+               level.setBlock(pos, state.setValue(PotentSulfurBlock.STATE, stateToSet), 3);
+               if (stateToSet == PotentSulfurState.DORMANT) {
+                  level.gameEvent(GameEvent.BLOCK_DEACTIVATE, pos, GameEvent.Context.of(state));
+               }
+            }
+         }
+      }
+   };
+   public static final long GEYSER_SALT = -904011478L;
+   public static BlockEntityTicker<PotentSulfurBlockEntity> SERVER_LAUNCH_ENTITY_TICKER = (level, pos, state, entity) -> {
       BlockPos sourceBlock = findNoxiousGasSourceBlock(level, pos);
-      if (sourceBlock == null)
-        return; 
-      if (entity.waitingCountdown <= 0) {
-        int waterBlocks = sourceBlock.getY() - pos.getY() - 1;
-        RandomSource geyserPositional = geyserPositional((ServerLevel)level, pos);
-        if (state.getValue(PotentSulfurBlock.STATE) == PotentSulfurState.DORMANT) {
-          entity.waitingCountdown = 10 * (waterBlocks - 1) + geyserPositional.nextIntBetweenInclusive(15, 30);
-        } else {
-          geyserPositional.nextInt();
-          entity.waitingCountdown = waterBlocks - 1 + geyserPositional.nextIntBetweenInclusive(1, 2);
-        } 
-      } 
-      if (entity.waitingCountdown > 0)
-        entity.waitingCountdown--; 
-      if (entity.waitingCountdown == 0) {
-        PotentSulfurState stateToSet = (state.getValue(PotentSulfurBlock.STATE) == PotentSulfurState.DORMANT) ? PotentSulfurState.ERUPTING : PotentSulfurState.DORMANT;
-        level.setBlock(pos, state.setValue(PotentSulfurBlock.STATE, stateToSet), 3);
-        if (stateToSet == PotentSulfurState.DORMANT)
-          level.gameEvent(GameEvent.BLOCK_DEACTIVATE, pos, GameEvent.Context.of(state)); 
-      } 
-    };
-  
-  public static final long GEYSER_SALT = -904011478L;
-  
-  public static BlockEntityTicker<PotentSulfurBlockEntity> SERVER_LAUNCH_ENTITY_TICKER;
-  
-  public static RandomSource geyserPositional(ServerLevel level, BlockPos pos) {
-    return new XoroshiroRandomSource(level.getSeed() ^ 0xFFFFFFFFCA1DE12AL).forkPositional().at(pos);
-  }
-  
-  static {
-    SERVER_LAUNCH_ENTITY_TICKER = ((level, pos, state, entity) -> {
-        BlockPos sourceBlock = findNoxiousGasSourceBlock(level, pos);
-        if (sourceBlock == null)
-          return; 
-        int waterBlocks = sourceBlock.getY() - pos.getY() - 1;
-        int geyserForceHeight = getUnobstructedBlockCount(level, pos.above(), waterBlocks);
-        AABB aabb = new AABB(pos.above()).expandTowards(0.0D, (double)(geyserForceHeight - 1), 0.0D);
-        List<Entity> entities = level.getEntitiesOfClass(Entity.class, aabb, EFFECT_PREDICATE);
-        for (Entity entityToBeLaunched : entities) {
-          Vec3 entityVelocity = entityToBeLaunched.getDeltaMovement();
-          if (entityToBeLaunched instanceof Player) {
-            Player player = (Player)entityToBeLaunched;
-            if ((player.getAbilities()).flying)
-              continue; 
-          } 
-          if (entityVelocity.y < 0.30000001192092896D + (double)waterBlocks * 0.1D) {
-            entityToBeLaunched.addDeltaMovement(new Vec3(0.0D, 0.20000000298023224D, 0.0D));
-            entityToBeLaunched.hurtMarked = true;
-            entityToBeLaunched.needsSync = true;
-          } 
-        } 
-      });
-  }
-  
-  private static void spawnGeyserParticle(Level level, BlockPos sulfurPos, BlockPos sourcePos) {
-    int waterBlocks = sourcePos.getY() - sulfurPos.getY() - 1;
-    level.addParticle(new GeyserParticleOptions(ParticleTypes.GEYSER, waterBlocks), (double)sourcePos.getX() + 0.5D, (double)sourcePos.getY(), (double)sourcePos.getZ() + 0.5D, 0.0D, 0.0D, 0.0D);
-  }
-  
-  private static void spawnNoxiousGasCloudParticle(Level level, Vec3 pos) {
-    level.addParticle(ParticleTypes.NOXIOUS_GAS_CLOUD, pos.x, pos.y, pos.z, 0.0D, 0.0D, 0.0D);
-  }
-  
-  private static int getUnobstructedBlockCount(Level level, BlockPos pos, int waterBlocks) {
-    int geyserForceHeight = 6 * waterBlocks;
-    CollisionContext geyserPositionContext = CollisionContext.positionContext((double)pos.below().getY());
-    for (int i = 0; i < geyserForceHeight; i++) {
-      BlockPos currentPos = pos.above(i);
-      BlockState state = level.getBlockState(currentPos);
-      if (!isGeyserPassableBlock(state, level, currentPos, geyserPositionContext))
-        return i; 
-    } 
-    return geyserForceHeight;
-  }
-  
-  private static boolean isGeyserPassableBlock(BlockState state, Level level, BlockPos pos, CollisionContext context) {
-    if (state.isAir() || state.is(Blocks.WATER))
-      return true; 
-    return state.getCollisionShape(level, pos, context).isEmpty();
-  }
-  
-  private static BlockPos findNoxiousGasSourceBlock(Level level, BlockPos origin) {
-    int maxY = origin.getY() + 4 + 1;
-    CollisionContext geyserPositionContext = CollisionContext.positionContext((double)origin.getY());
-    for (BlockPos.MutableBlockPos pos = origin.above(1).mutable(); pos.getY() <= maxY; ) {
-      BlockState state = level.getBlockState(pos);
-      boolean isWaterLogged = level.getFluidState(pos).isSourceOfType(Fluids.WATER);
-      if (isWaterLogged && (state.is(Blocks.WATER) || isGeyserPassableBlock(state, level, pos, geyserPositionContext))) {
-        pos.move(Direction.UP);
-        continue;
-      } 
-      if (state.isAir() || isGeyserPassableBlock(state, level, pos, geyserPositionContext))
-        return pos.immutable(); 
-      break;
-    } 
-    return null;
-  }
-  
-  public static boolean canBeReachedByNoxiousGas(Level level, BlockPos sourceBlock, Vec3 pos) {
-    BlockPos blockPos = BlockPos.containing(pos);
-    CollisionContext geyserPositionContext = CollisionContext.positionContext((double)blockPos.below().getY());
-    if (!isGeyserPassableBlock(level.getBlockState(blockPos), level, blockPos, geyserPositionContext))
-      return false; 
-    if (pos.distanceToSqr(Vec3.atCenterOf(sourceBlock)) > 9.0D)
-      return false; 
-    Vec3 belowSource = Vec3.atCenterOf(sourceBlock.below());
-    Vec3 belowPos = pos.with(Direction.Axis.Y, pos.y - 1.0D);
-    return (isWater(level, belowPos) && haveLineOfSight(level, belowSource, belowPos));
-  }
-  
-  private static boolean isWater(Level level, Vec3 pos) {
-    return level.getFluidState(BlockPos.containing(pos)).isSourceOfType(Fluids.WATER);
-  }
-  
-  private static boolean haveLineOfSight(Level level, Vec3 a, Vec3 b) {
-    HitResult hitResult = level.clip(new ClipContext(a, b, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
-    return (hitResult.getType() != HitResult.Type.BLOCK);
-  }
+      if (sourceBlock != null) {
+         int waterBlocks = sourceBlock.getY() - pos.getY() - 1;
+         int geyserForceHeight = getUnobstructedBlockCount(level, pos.above(), waterBlocks);
+         AABB aabb = new AABB(pos.above()).expandTowards(0.0, geyserForceHeight - 1, 0.0);
+
+         for (Entity entityToBeLaunched : level.getEntitiesOfClass(Entity.class, aabb, EFFECT_PREDICATE)) {
+            Vec3 entityVelocity = entityToBeLaunched.getDeltaMovement();
+            if (!(entityToBeLaunched instanceof Player player && player.getAbilities().flying) && entityVelocity.y < 0.3F + waterBlocks * 0.1) {
+               entityToBeLaunched.addDeltaMovement(new Vec3(0.0, 0.2F, 0.0));
+               entityToBeLaunched.hurtMarked = true;
+               entityToBeLaunched.needsSync = true;
+            }
+         }
+      }
+   };
+
+   public PotentSulfurBlockEntity(final BlockPos worldPosition, final BlockState blockState) {
+      super(BlockEntityTypes.POTENT_SULFUR, worldPosition, blockState);
+   }
+
+   @Override
+   protected void saveAdditional(final ValueOutput output) {
+      super.saveAdditional(output);
+      output.putInt("countdown", this.waitingCountdown);
+   }
+
+   @Override
+   protected void loadAdditional(final ValueInput input) {
+      super.loadAdditional(input);
+      input.getInt("countdown").ifPresent(value -> this.waitingCountdown = value);
+   }
+
+   @Override
+   public void setLevel(final Level level) {
+      super.setLevel(level);
+      if (this.eruptionTick == -1L) {
+         this.eruptionTick = level.getGameTime();
+      }
+   }
+
+   public void resetCountdown() {
+      this.waitingCountdown = -1;
+   }
+
+   private static void applyNauseaEffect(final LivingEntity entity) {
+      entity.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 80, 0, true, true));
+   }
+
+   private static List<LivingEntity> getNearbyLivingEntities(final Level level, final BlockPos pos) {
+      AABB aabb = new AABB(pos).inflate(2.5, 0.0, 2.5);
+      return level.getEntitiesOfClass(LivingEntity.class, aabb, EFFECT_PREDICATE);
+   }
+
+   public static RandomSource geyserPositional(final ServerLevel level, final BlockPos pos) {
+      return new XoroshiroRandomSource(level.getSeed() ^ -904011478L).forkPositional().at(pos);
+   }
+
+   private static void spawnGeyserParticle(final Level level, final BlockPos sulfurPos, final BlockPos sourcePos) {
+      int waterBlocks = sourcePos.getY() - sulfurPos.getY() - 1;
+      level.addParticle(
+         new GeyserParticleOptions(ParticleTypes.GEYSER, waterBlocks), sourcePos.getX() + 0.5, sourcePos.getY(), sourcePos.getZ() + 0.5, 0.0, 0.0, 0.0
+      );
+   }
+
+   private static void spawnNoxiousGasCloudParticle(final Level level, final Vec3 pos) {
+      level.addParticle(ParticleTypes.NOXIOUS_GAS_CLOUD, pos.x, pos.y, pos.z, 0.0, 0.0, 0.0);
+   }
+
+   private static int getUnobstructedBlockCount(final Level level, final BlockPos pos, final int waterBlocks) {
+      int geyserForceHeight = 6 * waterBlocks;
+      CollisionContext geyserPositionContext = CollisionContext.positionContext(pos.below().getY());
+
+      for (int i = 0; i < geyserForceHeight; i++) {
+         BlockPos currentPos = pos.above(i);
+         BlockState state = level.getBlockState(currentPos);
+         if (!isGeyserPassableBlock(state, level, currentPos, geyserPositionContext)) {
+            return i;
+         }
+      }
+
+      return geyserForceHeight;
+   }
+
+   private static boolean isGeyserPassableBlock(final BlockState state, final Level level, final BlockPos pos, final CollisionContext context) {
+      return !state.isAir() && !state.is(Blocks.WATER) ? state.getCollisionShape(level, pos, context).isEmpty() : true;
+   }
+
+   private static @Nullable BlockPos findNoxiousGasSourceBlock(final Level level, final BlockPos origin) {
+      int maxY = origin.getY() + 4 + 1;
+      CollisionContext geyserPositionContext = CollisionContext.positionContext(origin.getY());
+      BlockPos.MutableBlockPos pos = origin.above(1).mutable();
+
+      while (pos.getY() <= maxY) {
+         BlockState state = level.getBlockState(pos);
+         boolean isWaterLogged = level.getFluidState(pos).isSourceOfType(Fluids.WATER);
+         if (!isWaterLogged || !state.is(Blocks.WATER) && !isGeyserPassableBlock(state, level, pos, geyserPositionContext)) {
+            if (state.isAir() || isGeyserPassableBlock(state, level, pos, geyserPositionContext)) {
+               return pos.immutable();
+            }
+            break;
+         }
+
+         pos.move(Direction.UP);
+      }
+
+      return null;
+   }
+
+   public static boolean canBeReachedByNoxiousGas(final Level level, final BlockPos sourceBlock, final Vec3 pos) {
+      BlockPos blockPos = BlockPos.containing(pos);
+      CollisionContext geyserPositionContext = CollisionContext.positionContext(blockPos.below().getY());
+      if (!isGeyserPassableBlock(level.getBlockState(blockPos), level, blockPos, geyserPositionContext)) {
+         return false;
+      }
+
+      if (pos.distanceToSqr(Vec3.atCenterOf(sourceBlock)) > 9.0) {
+         return false;
+      }
+
+      Vec3 belowSource = Vec3.atCenterOf(sourceBlock.below());
+      Vec3 belowPos = pos.with(Direction.Axis.Y, pos.y - 1.0);
+      return isWater(level, belowPos) && haveLineOfSight(level, belowSource, belowPos);
+   }
+
+   private static boolean isWater(final Level level, final Vec3 pos) {
+      return level.getFluidState(BlockPos.containing(pos)).isSourceOfType(Fluids.WATER);
+   }
+
+   private static boolean haveLineOfSight(final Level level, final Vec3 a, final Vec3 b) {
+      HitResult hitResult = level.clip(new ClipContext(a, b, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
+      return hitResult.getType() != HitResult.Type.BLOCK;
+   }
 }

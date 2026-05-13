@@ -4,48 +4,61 @@ import java.io.Serializable;
 import java.util.Deque;
 import java.util.List;
 import java.util.RandomAccess;
-import java.util.SequencedCollection;
+import org.jspecify.annotations.Nullable;
 
 public interface ListAndDeque<T> extends List<T>, RandomAccess, Cloneable, Serializable, Deque<T> {
-  default boolean offer(T value) {
-    return offerLast(value);
-  }
-  
-  default T remove() {
-    return removeFirst();
-  }
-  
-  default T poll() {
-    return pollFirst();
-  }
-  
-  default T element() {
-    return getFirst();
-  }
-  
-  default T peek() {
-    return peekFirst();
-  }
-  
-  default void push(T value) {
-    addFirst(value);
-  }
-  
-  default T pop() {
-    return removeFirst();
-  }
-  
-  ListAndDeque<T> reversed();
-  
-  T getFirst();
-  
-  T getLast();
-  
-  void addFirst(T paramT);
-  
-  void addLast(T paramT);
-  
-  T removeFirst();
-  
-  T removeLast();
+   ListAndDeque<T> reversed();
+
+   @Override
+   T getFirst();
+
+   @Override
+   T getLast();
+
+   @Override
+   void addFirst(T t);
+
+   @Override
+   void addLast(T t);
+
+   @Override
+   T removeFirst();
+
+   @Override
+   T removeLast();
+
+   @Override
+   default boolean offer(final T value) {
+      return this.offerLast(value);
+   }
+
+   @Override
+   default T remove() {
+      return this.removeFirst();
+   }
+
+   @Override
+   default @Nullable T poll() {
+      return this.pollFirst();
+   }
+
+   @Override
+   default T element() {
+      return this.getFirst();
+   }
+
+   @Override
+   default @Nullable T peek() {
+      return this.peekFirst();
+   }
+
+   @Override
+   default void push(final T value) {
+      this.addFirst(value);
+   }
+
+   @Override
+   default T pop() {
+      return this.removeFirst();
+   }
 }

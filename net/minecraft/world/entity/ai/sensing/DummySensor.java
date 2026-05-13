@@ -7,9 +7,12 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 
 public class DummySensor extends Sensor<LivingEntity> {
-  protected void doTick(ServerLevel level, LivingEntity body) {}
-  
-  public Set<MemoryModuleType<?>> requires() {
-    return (Set<MemoryModuleType<?>>)ImmutableSet.of();
-  }
+   @Override
+   protected void doTick(final ServerLevel level, final LivingEntity body) {
+   }
+
+   @Override
+   public Set<MemoryModuleType<?>> requires() {
+      return ImmutableSet.of();
+   }
 }

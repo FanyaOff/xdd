@@ -3,9 +3,7 @@ package net.minecraft.world.entity.animal;
 import net.minecraft.resources.Identifier;
 
 public interface TemperatureVariants {
-  public static final Identifier TEMPERATE = Identifier.withDefaultNamespace("temperate");
-  
-  public static final Identifier WARM = Identifier.withDefaultNamespace("warm");
-  
-  public static final Identifier COLD = Identifier.withDefaultNamespace("cold");
+   Identifier TEMPERATE = Identifier.withDefaultNamespace("temperate");
+   Identifier WARM = Identifier.withDefaultNamespace("warm");
+   Identifier COLD = Identifier.withDefaultNamespace("cold");
 }

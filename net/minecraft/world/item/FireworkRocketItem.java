@@ -17,68 +17,80 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 public class FireworkRocketItem extends Item implements ProjectileItem {
-  public static final byte[] CRAFTABLE_DURATIONS = new byte[] { 1, 2, 3 };
-  
-  public static final double ROCKET_PLACEMENT_OFFSET = 0.15D;
-  
-  public FireworkRocketItem(Item.Properties properties) {
-    super(properties);
-  }
-  
-  public InteractionResult useOn(UseOnContext context) {
-    Level level = context.getLevel();
-    Player player = context.getPlayer();
-    if (player != null && player.isFallFlying())
-      return InteractionResult.PASS; 
-    if (level instanceof ServerLevel) {
-      ServerLevel serverLevel = (ServerLevel)level;
-      ItemStack itemStack = context.getItemInHand();
-      Vec3 clickLocation = context.getClickLocation();
-      Direction direction = context.getClickedFace();
-      Projectile.spawnProjectile(new FireworkRocketEntity(level, 
-            
-            context.getPlayer(), clickLocation.x + 
-            (double)direction.getStepX() * 0.15D, clickLocation.y + 
-            (double)direction.getStepY() * 0.15D, clickLocation.z + 
-            (double)direction.getStepZ() * 0.15D, itemStack), serverLevel, itemStack);
-      itemStack.shrink(1);
-    } 
-    return InteractionResult.SUCCESS;
-  }
-  
-  public InteractionResult use(Level level, Player player, InteractionHand hand) {
-    if (player.isFallFlying()) {
-      ItemStack itemStack = player.getItemInHand(hand);
-      if (level instanceof ServerLevel) {
-        ServerLevel serverLevel = (ServerLevel)level;
-        if (player.dropAllLeashConnections(null))
-          level.playSound(null, player, SoundEvents.LEAD_BREAK, SoundSource.NEUTRAL, 1.0F, 1.0F); 
-        Projectile.spawnProjectile(new FireworkRocketEntity(level, itemStack, player), serverLevel, itemStack);
-        itemStack.consume(1, player);
-        player.awardStat(Stats.ITEM_USED.get(this));
-      } 
+   public static final byte[] CRAFTABLE_DURATIONS = new byte[]{1, 2, 3};
+   public static final double ROCKET_PLACEMENT_OFFSET = 0.15;
+
+   public FireworkRocketItem(final Item.Properties properties) {
+      super(properties);
+   }
+
+   @Override
+   public InteractionResult useOn(final UseOnContext context) {
+      Level level = context.getLevel();
+      Player player = context.getPlayer();
+      if (player != null && player.isFallFlying()) {
+         return InteractionResult.PASS;
+      }
+
+      if (level instanceof ServerLevel serverLevel) {
+         ItemStack itemStack = context.getItemInHand();
+         Vec3 clickLocation = context.getClickLocation();
+         Direction direction = context.getClickedFace();
+         Projectile.spawnProjectile(
+            new FireworkRocketEntity(
+               level,
+               context.getPlayer(),
+               clickLocation.x + direction.getStepX() * 0.15,
+               clickLocation.y + direction.getStepY() * 0.15,
+               clickLocation.z + direction.getStepZ() * 0.15,
+               itemStack
+            ),
+            serverLevel,
+            itemStack
+         );
+         itemStack.shrink(1);
+      }
+
       return InteractionResult.SUCCESS;
-    } 
-    return InteractionResult.PASS;
-  }
-  
-  public Projectile asProjectile(Level level, Position position, ItemStack itemStack, Direction direction) {
-    return new FireworkRocketEntity(level, itemStack.copyWithCount(1), position.x(), position.y(), position.z(), true);
-  }
-  
-  public ProjectileItem.DispenseConfig createDispenseConfig() {
-    return ProjectileItem.DispenseConfig.builder()
-      .positionFunction(FireworkRocketItem::getEntityJustOutsideOfBlockPos)
-      .uncertainty(1.0F)
-      .power(0.5F)
-      .overrideDispenseEvent(1004)
-      .build();
-  }
-  
-  private static Vec3 getEntityJustOutsideOfBlockPos(BlockSource source, Direction direction) {
-    return source.center().add(
-        (double)direction.getStepX() * 0.5000099999997474D, 
-        (double)direction.getStepY() * 0.5000099999997474D, 
-        (double)direction.getStepZ() * 0.5000099999997474D);
-  }
+   }
+
+   @Override
+   public InteractionResult use(final Level level, final Player player, final InteractionHand hand) {
+      if (player.isFallFlying()) {
+         ItemStack itemStack = player.getItemInHand(hand);
+         if (level instanceof ServerLevel serverLevel) {
+            if (player.dropAllLeashConnections(null)) {
+               level.playSound(null, player, SoundEvents.LEAD_BREAK, SoundSource.NEUTRAL, 1.0F, 1.0F);
+            }
+
+            Projectile.spawnProjectile(new FireworkRocketEntity(level, itemStack, player), serverLevel, itemStack);
+            itemStack.consume(1, player);
+            player.awardStat(Stats.ITEM_USED.get(this));
+         }
+
+         return InteractionResult.SUCCESS;
+      } else {
+         return InteractionResult.PASS;
+      }
+   }
+
+   @Override
+   public Projectile asProjectile(final Level level, final Position position, final ItemStack itemStack, final Direction direction) {
+      return new FireworkRocketEntity(level, itemStack.copyWithCount(1), position.x(), position.y(), position.z(), true);
+   }
+
+   @Override
+   public ProjectileItem.DispenseConfig createDispenseConfig() {
+      return ProjectileItem.DispenseConfig.builder()
+         .positionFunction(FireworkRocketItem::getEntityJustOutsideOfBlockPos)
+         .uncertainty(1.0F)
+         .power(0.5F)
+         .overrideDispenseEvent(1004)
+         .build();
+   }
+
+   private static Vec3 getEntityJustOutsideOfBlockPos(final BlockSource source, final Direction direction) {
+      return source.center()
+         .add(direction.getStepX() * 0.5000099999997474, direction.getStepY() * 0.5000099999997474, direction.getStepZ() * 0.5000099999997474);
+   }
 }

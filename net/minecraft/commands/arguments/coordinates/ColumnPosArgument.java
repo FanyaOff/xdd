@@ -19,48 +19,52 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ColumnPos;
 
 public class ColumnPosArgument implements ArgumentType<Coordinates> {
-  private static final Collection<String> EXAMPLES = Arrays.asList("0 0", "~ ~", "~1 ~-2", "^ ^", "^-1 ^0");
-  
-  public static final SimpleCommandExceptionType ERROR_NOT_COMPLETE = new SimpleCommandExceptionType(Component.translatable("argument.pos2d.incomplete"));
-  
-  public static ColumnPosArgument columnPos() {
-    return new ColumnPosArgument();
-  }
-  
-  public static ColumnPos getColumnPos(CommandContext<CommandSourceStack> context, String name) {
-    BlockPos pos = ((Coordinates)context.getArgument(name, Coordinates.class)).getBlockPos((CommandSourceStack)context.getSource());
-    return new ColumnPos(pos.getX(), pos.getZ());
-  }
-  
-  public Coordinates parse(StringReader reader) throws CommandSyntaxException {
-    int start = reader.getCursor();
-    if (!reader.canRead())
-      throw ERROR_NOT_COMPLETE.createWithContext(reader); 
-    WorldCoordinate x = WorldCoordinate.parseInt(reader);
-    if (!reader.canRead() || reader.peek() != ' ') {
-      reader.setCursor(start);
-      throw ERROR_NOT_COMPLETE.createWithContext(reader);
-    } 
-    reader.skip();
-    WorldCoordinate z = WorldCoordinate.parseInt(reader);
-    return new WorldCoordinates(x, new WorldCoordinate(true, 0.0D), z);
-  }
-  
-  public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
-    if (context.getSource() instanceof SharedSuggestionProvider) {
-      Collection<SharedSuggestionProvider.TextCoordinates> suggestedCoordinates;
-      String remainder = builder.getRemaining();
-      if (!remainder.isEmpty() && remainder.charAt(0) == '^') {
-        suggestedCoordinates = Collections.singleton(SharedSuggestionProvider.TextCoordinates.DEFAULT_LOCAL);
+   private static final Collection<String> EXAMPLES = Arrays.asList("0 0", "~ ~", "~1 ~-2", "^ ^", "^-1 ^0");
+   public static final SimpleCommandExceptionType ERROR_NOT_COMPLETE = new SimpleCommandExceptionType(Component.translatable("argument.pos2d.incomplete"));
+
+   public static ColumnPosArgument columnPos() {
+      return new ColumnPosArgument();
+   }
+
+   public static ColumnPos getColumnPos(final CommandContext<CommandSourceStack> context, final String name) {
+      BlockPos pos = ((Coordinates)context.getArgument(name, Coordinates.class)).getBlockPos((CommandSourceStack)context.getSource());
+      return new ColumnPos(pos.getX(), pos.getZ());
+   }
+
+   public Coordinates parse(final StringReader reader) throws CommandSyntaxException {
+      int start = reader.getCursor();
+      if (!reader.canRead()) {
+         throw ERROR_NOT_COMPLETE.createWithContext(reader);
       } else {
-        suggestedCoordinates = ((SharedSuggestionProvider)context.getSource()).getRelevantCoordinates();
-      } 
+         WorldCoordinate x = WorldCoordinate.parseInt(reader);
+         if (reader.canRead() && reader.peek() == ' ') {
+            reader.skip();
+            WorldCoordinate z = WorldCoordinate.parseInt(reader);
+            return new WorldCoordinates(x, new WorldCoordinate(true, 0.0), z);
+         } else {
+            reader.setCursor(start);
+            throw ERROR_NOT_COMPLETE.createWithContext(reader);
+         }
+      }
+   }
+
+   public <S> CompletableFuture<Suggestions> listSuggestions(final CommandContext<S> context, final SuggestionsBuilder builder) {
+      if (!(context.getSource() instanceof SharedSuggestionProvider)) {
+         return Suggestions.empty();
+      }
+
+      String remainder = builder.getRemaining();
+      Collection<SharedSuggestionProvider.TextCoordinates> suggestedCoordinates;
+      if (!remainder.isEmpty() && remainder.charAt(0) == '^') {
+         suggestedCoordinates = Collections.singleton(SharedSuggestionProvider.TextCoordinates.DEFAULT_LOCAL);
+      } else {
+         suggestedCoordinates = ((SharedSuggestionProvider)context.getSource()).getRelevantCoordinates();
+      }
+
       return SharedSuggestionProvider.suggest2DCoordinates(remainder, suggestedCoordinates, builder, Commands.createValidator(this::parse));
-    } 
-    return Suggestions.empty();
-  }
-  
-  public Collection<String> getExamples() {
-    return EXAMPLES;
-  }
+   }
+
+   public Collection<String> getExamples() {
+      return EXAMPLES;
+   }
 }

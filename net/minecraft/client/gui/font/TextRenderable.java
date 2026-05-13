@@ -8,37 +8,41 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import org.joml.Matrix4fc;
 
 public interface TextRenderable {
-  void render(Matrix4fc paramMatrix4fc, VertexConsumer paramVertexConsumer, int paramInt, boolean paramBoolean);
-  
-  RenderType renderType(Font.DisplayMode paramDisplayMode);
-  
-  GpuTextureView textureView();
-  
-  RenderPipeline guiPipeline();
-  
-  float left();
-  
-  float top();
-  
-  float right();
-  
-  float bottom();
-  
-  public static interface Styled extends TextRenderable, ActiveArea {
-    default float activeLeft() {
-      return left();
-    }
-    
-    default float activeTop() {
-      return top();
-    }
-    
-    default float activeRight() {
-      return right();
-    }
-    
-    default float activeBottom() {
-      return bottom();
-    }
-  }
+   void render(Matrix4fc pose, VertexConsumer buffer, int packedLightCoords, boolean flat);
+
+   RenderType renderType(Font.DisplayMode displayMode);
+
+   GpuTextureView textureView();
+
+   RenderPipeline guiPipeline();
+
+   float left();
+
+   float top();
+
+   float right();
+
+   float bottom();
+
+   interface Styled extends TextRenderable, ActiveArea {
+      @Override
+      default float activeLeft() {
+         return this.left();
+      }
+
+      @Override
+      default float activeTop() {
+         return this.top();
+      }
+
+      @Override
+      default float activeRight() {
+         return this.right();
+      }
+
+      @Override
+      default float activeBottom() {
+         return this.bottom();
+      }
+   }
 }

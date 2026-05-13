@@ -11,33 +11,35 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 
 public class RotationArgument implements ArgumentType<Coordinates> {
-  private static final Collection<String> EXAMPLES = Arrays.asList("0 0", "~ ~", "~-5 ~5");
-  
-  public static final SimpleCommandExceptionType ERROR_NOT_COMPLETE = new SimpleCommandExceptionType(Component.translatable("argument.rotation.incomplete"));
-  
-  public static RotationArgument rotation() {
-    return new RotationArgument();
-  }
-  
-  public static Coordinates getRotation(CommandContext<CommandSourceStack> context, String name) {
-    return (Coordinates)context.getArgument(name, Coordinates.class);
-  }
-  
-  public Coordinates parse(StringReader reader) throws CommandSyntaxException {
-    int start = reader.getCursor();
-    if (!reader.canRead())
-      throw ERROR_NOT_COMPLETE.createWithContext(reader); 
-    WorldCoordinate y = WorldCoordinate.parseDouble(reader, false);
-    if (!reader.canRead() || reader.peek() != ' ') {
-      reader.setCursor(start);
-      throw ERROR_NOT_COMPLETE.createWithContext(reader);
-    } 
-    reader.skip();
-    WorldCoordinate x = WorldCoordinate.parseDouble(reader, false);
-    return new WorldCoordinates(x, y, new WorldCoordinate(true, 0.0D));
-  }
-  
-  public Collection<String> getExamples() {
-    return EXAMPLES;
-  }
+   private static final Collection<String> EXAMPLES = Arrays.asList("0 0", "~ ~", "~-5 ~5");
+   public static final SimpleCommandExceptionType ERROR_NOT_COMPLETE = new SimpleCommandExceptionType(Component.translatable("argument.rotation.incomplete"));
+
+   public static RotationArgument rotation() {
+      return new RotationArgument();
+   }
+
+   public static Coordinates getRotation(final CommandContext<CommandSourceStack> context, final String name) {
+      return (Coordinates)context.getArgument(name, Coordinates.class);
+   }
+
+   public Coordinates parse(final StringReader reader) throws CommandSyntaxException {
+      int start = reader.getCursor();
+      if (!reader.canRead()) {
+         throw ERROR_NOT_COMPLETE.createWithContext(reader);
+      } else {
+         WorldCoordinate y = WorldCoordinate.parseDouble(reader, false);
+         if (reader.canRead() && reader.peek() == ' ') {
+            reader.skip();
+            WorldCoordinate x = WorldCoordinate.parseDouble(reader, false);
+            return new WorldCoordinates(x, y, new WorldCoordinate(true, 0.0));
+         } else {
+            reader.setCursor(start);
+            throw ERROR_NOT_COMPLETE.createWithContext(reader);
+         }
+      }
+   }
+
+   public Collection<String> getExamples() {
+      return EXAMPLES;
+   }
 }

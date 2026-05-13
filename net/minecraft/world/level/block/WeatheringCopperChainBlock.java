@@ -1,10 +1,7 @@
 package net.minecraft.world.level.block;
 
-import com.mojang.datafixers.kinds.App;
-import com.mojang.datafixers.kinds.Applicative;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import java.util.function.BiFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -12,30 +9,33 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class WeatheringCopperChainBlock extends ChainBlock implements WeatheringCopper {
-  public static final MapCodec<WeatheringCopperChainBlock> CODEC = RecordCodecBuilder.mapCodec(i -> i.group((App)
-        WeatheringCopper.WeatherState.CODEC.fieldOf("weathering_state").forGetter(WeatheringCopperChainBlock::getAge), (App)propertiesCodec())
-      .apply((Applicative)i, WeatheringCopperChainBlock::new));
-  
-  private final WeatheringCopper.WeatherState weatherState;
-  
-  public MapCodec<WeatheringCopperChainBlock> codec() {
-    return CODEC;
-  }
-  
-  protected WeatheringCopperChainBlock(WeatheringCopper.WeatherState weatherState, BlockBehaviour.Properties properties) {
-    super(properties);
-    this.weatherState = weatherState;
-  }
-  
-  protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-    changeOverTime(state, level, pos, random);
-  }
-  
-  protected boolean isRandomlyTicking(BlockState state) {
-    return WeatheringCopper.getNext(state.getBlock()).isPresent();
-  }
-  
-  public WeatheringCopper.WeatherState getAge() {
-    return this.weatherState;
-  }
+   public static final MapCodec<WeatheringCopperChainBlock> CODEC = RecordCodecBuilder.mapCodec(
+      i -> i.group(WeatheringCopper.WeatherState.CODEC.fieldOf("weathering_state").forGetter(WeatheringCopperChainBlock::getAge), propertiesCodec())
+         .apply(i, WeatheringCopperChainBlock::new)
+   );
+   private final WeatheringCopper.WeatherState weatherState;
+
+   @Override
+   public MapCodec<WeatheringCopperChainBlock> codec() {
+      return CODEC;
+   }
+
+   protected WeatheringCopperChainBlock(final WeatheringCopper.WeatherState weatherState, final BlockBehaviour.Properties properties) {
+      super(properties);
+      this.weatherState = weatherState;
+   }
+
+   @Override
+   protected void randomTick(final BlockState state, final ServerLevel level, final BlockPos pos, final RandomSource random) {
+      this.changeOverTime(state, level, pos, random);
+   }
+
+   @Override
+   protected boolean isRandomlyTicking(final BlockState state) {
+      return WeatheringCopper.getNext(state.getBlock()).isPresent();
+   }
+
+   public WeatheringCopper.WeatherState getAge() {
+      return this.weatherState;
+   }
 }

@@ -6,28 +6,27 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.util.StringRepresentable;
 
 public enum GlyphProviderType implements StringRepresentable {
-  BITMAP("bitmap", BitmapProvider.Definition.CODEC),
-  TTF("ttf", TrueTypeGlyphProviderDefinition.CODEC),
-  SPACE("space", SpaceProvider.Definition.CODEC),
-  UNIHEX("unihex", UnihexProvider.Definition.CODEC),
-  REFERENCE("reference", ProviderReferenceDefinition.CODEC);
-  
-  public static final Codec<GlyphProviderType> CODEC = StringRepresentable.fromEnum(GlyphProviderType::values);
-  
-  private final String name;
-  
-  private final MapCodec<? extends GlyphProviderDefinition> codec;
-  
-  GlyphProviderType(String name, MapCodec<? extends GlyphProviderDefinition> codec) {
-    this.name = name;
-    this.codec = codec;
-  }
-  
-  public String getSerializedName() {
-    return this.name;
-  }
-  
-  public MapCodec<? extends GlyphProviderDefinition> mapCodec() {
-    return this.codec;
-  }
+   BITMAP("bitmap", BitmapProvider.Definition.CODEC),
+   TTF("ttf", TrueTypeGlyphProviderDefinition.CODEC),
+   SPACE("space", SpaceProvider.Definition.CODEC),
+   UNIHEX("unihex", UnihexProvider.Definition.CODEC),
+   REFERENCE("reference", ProviderReferenceDefinition.CODEC);
+
+   public static final Codec<GlyphProviderType> CODEC = StringRepresentable.fromEnum(GlyphProviderType::values);
+   private final String name;
+   private final MapCodec<? extends GlyphProviderDefinition> codec;
+
+   GlyphProviderType(final String name, final MapCodec<? extends GlyphProviderDefinition> codec) {
+      this.name = name;
+      this.codec = codec;
+   }
+
+   @Override
+   public String getSerializedName() {
+      return this.name;
+   }
+
+   public MapCodec<? extends GlyphProviderDefinition> mapCodec() {
+      return this.codec;
+   }
 }

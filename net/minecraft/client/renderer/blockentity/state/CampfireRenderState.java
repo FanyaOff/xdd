@@ -6,7 +6,6 @@ import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.core.Direction;
 
 public class CampfireRenderState extends BlockEntityRenderState {
-  public List<ItemStackRenderState> items = Collections.emptyList();
-  
-  public Direction facing = Direction.NORTH;
+   public List<ItemStackRenderState> items = Collections.emptyList();
+   public Direction facing = Direction.NORTH;
 }

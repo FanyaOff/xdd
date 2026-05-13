@@ -24,69 +24,85 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public abstract class AbstractCauldronBlock extends Block {
-  protected static final int FLOOR_LEVEL = 4;
-  
-  private static final VoxelShape SHAPE_INSIDE = Block.column(12.0D, 4.0D, 16.0D);
-  
-  protected static final VoxelShape SHAPE = Util.make(() -> {
-        int legWidth = 4;
-        int legHeight = 3;
-        int legThickness = 2;
-        return Shapes.join(
-            Shapes.block(), 
-            Shapes.or(
-              Block.column(16.0D, 8.0D, 0.0D, 3.0D), new VoxelShape[] { Block.column(8.0D, 16.0D, 0.0D, 3.0D), 
-                Block.column(12.0D, 0.0D, 3.0D), SHAPE_INSIDE }), BooleanOp.ONLY_FIRST);
-      });
-  
-  protected final CauldronInteraction.Dispatcher interactions;
-  
-  public AbstractCauldronBlock(BlockBehaviour.Properties properties, CauldronInteraction.Dispatcher interactions) {
-    super(properties);
-    this.interactions = interactions;
-  }
-  
-  protected double getContentHeight(BlockState state) {
-    return 0.0D;
-  }
-  
-  protected InteractionResult useItemOn(ItemStack itemStack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
-    CauldronInteraction behavior = this.interactions.get(itemStack);
-    return behavior.interact(state, level, pos, player, hand, itemStack);
-  }
-  
-  protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-    return SHAPE;
-  }
-  
-  protected VoxelShape getInteractionShape(BlockState state, BlockGetter level, BlockPos pos) {
-    return SHAPE_INSIDE;
-  }
-  
-  protected boolean hasAnalogOutputSignal(BlockState state) {
-    return true;
-  }
-  
-  protected boolean isPathfindable(BlockState state, PathComputationType type) {
-    return false;
-  }
-  
-  protected void tick(BlockState cauldronState, ServerLevel level, BlockPos pos, RandomSource random) {
-    BlockPos stalactitePos = PointedDripstoneBlock.findStalactiteTipAboveCauldron(level, pos);
-    if (stalactitePos == null)
-      return; 
-    Fluid fluid = PointedDripstoneBlock.getCauldronFillFluidType(level, stalactitePos);
-    if (fluid != Fluids.EMPTY && canReceiveStalactiteDrip(fluid))
-      receiveStalactiteDrip(cauldronState, level, pos, fluid); 
-  }
-  
-  protected boolean canReceiveStalactiteDrip(Fluid fluid) {
-    return false;
-  }
-  
-  protected void receiveStalactiteDrip(BlockState state, Level level, BlockPos pos, Fluid fluid) {}
-  
-  protected abstract MapCodec<? extends AbstractCauldronBlock> codec();
-  
-  public abstract boolean isFull(BlockState paramBlockState);
+   protected static final int FLOOR_LEVEL = 4;
+   private static final VoxelShape SHAPE_INSIDE = Block.column(12.0, 4.0, 16.0);
+   protected static final VoxelShape SHAPE = Util.make(
+      () -> {
+         int legWidth = 4;
+         int legHeight = 3;
+         int legThickness = 2;
+         return Shapes.join(
+            Shapes.block(),
+            Shapes.or(Block.column(16.0, 8.0, 0.0, 3.0), Block.column(8.0, 16.0, 0.0, 3.0), Block.column(12.0, 0.0, 3.0), SHAPE_INSIDE),
+            BooleanOp.ONLY_FIRST
+         );
+      }
+   );
+   protected final CauldronInteraction.Dispatcher interactions;
+
+   @Override
+   protected abstract MapCodec<? extends AbstractCauldronBlock> codec();
+
+   public AbstractCauldronBlock(final BlockBehaviour.Properties properties, final CauldronInteraction.Dispatcher interactions) {
+      super(properties);
+      this.interactions = interactions;
+   }
+
+   protected double getContentHeight(final BlockState state) {
+      return 0.0;
+   }
+
+   @Override
+   protected InteractionResult useItemOn(
+      final ItemStack itemStack,
+      final BlockState state,
+      final Level level,
+      final BlockPos pos,
+      final Player player,
+      final InteractionHand hand,
+      final BlockHitResult hitResult
+   ) {
+      CauldronInteraction behavior = this.interactions.get(itemStack);
+      return behavior.interact(state, level, pos, player, hand, itemStack);
+   }
+
+   @Override
+   protected VoxelShape getShape(final BlockState state, final BlockGetter level, final BlockPos pos, final CollisionContext context) {
+      return SHAPE;
+   }
+
+   @Override
+   protected VoxelShape getInteractionShape(final BlockState state, final BlockGetter level, final BlockPos pos) {
+      return SHAPE_INSIDE;
+   }
+
+   @Override
+   protected boolean hasAnalogOutputSignal(final BlockState state) {
+      return true;
+   }
+
+   @Override
+   protected boolean isPathfindable(final BlockState state, final PathComputationType type) {
+      return false;
+   }
+
+   public abstract boolean isFull(final BlockState state);
+
+   @Override
+   protected void tick(final BlockState cauldronState, final ServerLevel level, final BlockPos pos, final RandomSource random) {
+      BlockPos stalactitePos = PointedDripstoneBlock.findStalactiteTipAboveCauldron(level, pos);
+      if (stalactitePos != null) {
+         Fluid fluid = PointedDripstoneBlock.getCauldronFillFluidType(level, stalactitePos);
+         if (fluid != Fluids.EMPTY && this.canReceiveStalactiteDrip(fluid)) {
+            this.receiveStalactiteDrip(cauldronState, level, pos, fluid);
+         }
+      }
+   }
+
+   protected boolean canReceiveStalactiteDrip(final Fluid fluid) {
+      return false;
+   }
+
+   protected void receiveStalactiteDrip(final BlockState state, final Level level, final BlockPos pos, final Fluid fluid) {
+   }
 }

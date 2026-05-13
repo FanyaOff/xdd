@@ -6,14 +6,15 @@ import net.minecraft.commands.execution.ExecutionContext;
 import net.minecraft.commands.execution.Frame;
 
 public class FallthroughTask<T extends ExecutionCommandSource<T>> implements EntryAction<T> {
-  private static final FallthroughTask<? extends ExecutionCommandSource<?>> INSTANCE = new FallthroughTask();
-  
-  public static <T extends ExecutionCommandSource<T>> EntryAction<T> instance() {
-    return (EntryAction<T>)INSTANCE;
-  }
-  
-  public void execute(ExecutionContext<T> context, Frame frame) {
-    frame.returnFailure();
-    frame.discard();
-  }
+   private static final FallthroughTask<? extends ExecutionCommandSource<?>> INSTANCE = (FallthroughTask<? extends ExecutionCommandSource<?>>)(new FallthroughTask<>());
+
+   public static <T extends ExecutionCommandSource<T>> EntryAction<T> instance() {
+      return (EntryAction<T>)INSTANCE;
+   }
+
+   @Override
+   public void execute(final ExecutionContext<T> context, final Frame frame) {
+      frame.returnFailure();
+      frame.discard();
+   }
 }

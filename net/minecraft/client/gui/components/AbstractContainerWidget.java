@@ -6,64 +6,80 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.navigation.FocusNavigationEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import org.jspecify.annotations.Nullable;
 
 public abstract class AbstractContainerWidget extends AbstractScrollArea implements ContainerEventHandler {
-  private GuiEventListener focused;
-  
-  private boolean isDragging;
-  
-  public AbstractContainerWidget(int x, int y, int width, int height, Component message) {
-    super(x, y, width, height, message, AbstractScrollArea.ScrollbarSettings.NO_SCROLL);
-  }
-  
-  public AbstractContainerWidget(int x, int y, int width, int height, Component message, AbstractScrollArea.ScrollbarSettings scrollbarSettings) {
-    super(x, y, width, height, message, scrollbarSettings);
-  }
-  
-  public final boolean isDragging() {
-    return this.isDragging;
-  }
-  
-  public final void setDragging(boolean dragging) {
-    this.isDragging = dragging;
-  }
-  
-  public GuiEventListener getFocused() {
-    return this.focused;
-  }
-  
-  public void setFocused(GuiEventListener focused) {
-    if (this.focused != null)
-      this.focused.setFocused(false); 
-    if (focused != null)
-      focused.setFocused(true); 
-    this.focused = focused;
-  }
-  
-  public ComponentPath nextFocusPath(FocusNavigationEvent navigationEvent) {
-    return ContainerEventHandler.super.nextFocusPath(navigationEvent);
-  }
-  
-  public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-    boolean scrolling = updateScrolling(event);
-    return (ContainerEventHandler.super.mouseClicked(event, doubleClick) || scrolling);
-  }
-  
-  public boolean mouseReleased(MouseButtonEvent event) {
-    super.mouseReleased(event);
-    return ContainerEventHandler.super.mouseReleased(event);
-  }
-  
-  public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-    super.mouseDragged(event, dx, dy);
-    return ContainerEventHandler.super.mouseDragged(event, dx, dy);
-  }
-  
-  public boolean isFocused() {
-    return ContainerEventHandler.super.isFocused();
-  }
-  
-  public void setFocused(boolean focused) {
-    ContainerEventHandler.super.setFocused(focused);
-  }
+   private @Nullable GuiEventListener focused;
+   private boolean isDragging;
+
+   public AbstractContainerWidget(final int x, final int y, final int width, final int height, final Component message) {
+      super(x, y, width, height, message, AbstractScrollArea.ScrollbarSettings.NO_SCROLL);
+   }
+
+   public AbstractContainerWidget(
+      final int x, final int y, final int width, final int height, final Component message, final AbstractScrollArea.ScrollbarSettings scrollbarSettings
+   ) {
+      super(x, y, width, height, message, scrollbarSettings);
+   }
+
+   @Override
+   public final boolean isDragging() {
+      return this.isDragging;
+   }
+
+   @Override
+   public final void setDragging(final boolean dragging) {
+      this.isDragging = dragging;
+   }
+
+   @Override
+   public @Nullable GuiEventListener getFocused() {
+      return this.focused;
+   }
+
+   @Override
+   public void setFocused(final @Nullable GuiEventListener focused) {
+      if (this.focused != null) {
+         this.focused.setFocused(false);
+      }
+
+      if (focused != null) {
+         focused.setFocused(true);
+      }
+
+      this.focused = focused;
+   }
+
+   @Override
+   public @Nullable ComponentPath nextFocusPath(final FocusNavigationEvent navigationEvent) {
+      return ContainerEventHandler.super.nextFocusPath(navigationEvent);
+   }
+
+   @Override
+   public boolean mouseClicked(final MouseButtonEvent event, final boolean doubleClick) {
+      boolean scrolling = this.updateScrolling(event);
+      return ContainerEventHandler.super.mouseClicked(event, doubleClick) || scrolling;
+   }
+
+   @Override
+   public boolean mouseReleased(final MouseButtonEvent event) {
+      super.mouseReleased(event);
+      return ContainerEventHandler.super.mouseReleased(event);
+   }
+
+   @Override
+   public boolean mouseDragged(final MouseButtonEvent event, final double dx, final double dy) {
+      super.mouseDragged(event, dx, dy);
+      return ContainerEventHandler.super.mouseDragged(event, dx, dy);
+   }
+
+   @Override
+   public boolean isFocused() {
+      return ContainerEventHandler.super.isFocused();
+   }
+
+   @Override
+   public void setFocused(final boolean focused) {
+      ContainerEventHandler.super.setFocused(focused);
+   }
 }

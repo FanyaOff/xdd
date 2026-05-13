@@ -1,9 +1,9 @@
 package net.minecraft.util.debugchart;
 
 public interface SampleLogger {
-  void logFullSample(long[] paramArrayOflong);
-  
-  void logSample(long paramLong);
-  
-  void logPartialSample(long paramLong, int paramInt);
+   void logFullSample(final long[] sample);
+
+   void logSample(final long sample);
+
+   void logPartialSample(final long sample, final int dimension);
 }

@@ -1,13 +1,14 @@
 package net.minecraft.world.flag;
 
 public class FeatureFlagUniverse {
-  private final String id;
-  
-  public FeatureFlagUniverse(String id) {
-    this.id = id;
-  }
-  
-  public String toString() {
-    return this.id;
-  }
+   private final String id;
+
+   public FeatureFlagUniverse(final String id) {
+      this.id = id;
+   }
+
+   @Override
+   public String toString() {
+      return this.id;
+   }
 }

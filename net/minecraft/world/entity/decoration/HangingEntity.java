@@ -23,133 +23,142 @@ import net.minecraft.world.phys.Vec3;
 import org.apache.commons.lang3.Validate;
 
 public abstract class HangingEntity extends BlockAttachedEntity {
-  private static final EntityDataAccessor<Direction> DATA_DIRECTION = SynchedEntityData.defineId(HangingEntity.class, EntityDataSerializers.DIRECTION);
-  
-  private static final Direction DEFAULT_DIRECTION = Direction.SOUTH;
-  
-  protected HangingEntity(EntityType<? extends HangingEntity> type, Level level) {
-    super((EntityType)type, level);
-  }
-  
-  protected HangingEntity(EntityType<? extends HangingEntity> type, Level level, BlockPos pos) {
-    this(type, level);
-    this.pos = pos;
-  }
-  
-  protected void defineSynchedData(SynchedEntityData.Builder entityData) {
-    entityData.define(DATA_DIRECTION, DEFAULT_DIRECTION);
-  }
-  
-  public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
-    super.onSyncedDataUpdated(accessor);
-    if (accessor.equals(DATA_DIRECTION))
-      setDirection(getDirection()); 
-  }
-  
-  public Direction getDirection() {
-    return this.entityData.<Direction>get(DATA_DIRECTION);
-  }
-  
-  protected void setDirectionRaw(Direction direction) {
-    this.entityData.set(DATA_DIRECTION, direction);
-  }
-  
-  protected void setDirection(Direction direction) {
-    Objects.requireNonNull(direction);
-    Validate.isTrue(direction.getAxis().isHorizontal());
-    setDirectionRaw(direction);
-    setYRot((float)(direction.get2DDataValue() * 90));
-    this.yRotO = getYRot();
-    recalculateBoundingBox();
-  }
-  
-  protected void recalculateBoundingBox() {
-    if (getDirection() == null)
-      return; 
-    AABB aabb = calculateBoundingBox(this.pos, getDirection());
-    Vec3 center = aabb.getCenter();
-    setPosRaw(center.x, center.y, center.z);
-    setBoundingBox(aabb);
-  }
-  
-  public boolean survives() {
-    if (hasLevelCollision(getPopBox()))
-      return false; 
-    boolean isSupported = BlockPos.betweenClosedStream(calculateSupportBox()).allMatch(pos -> {
-          BlockState state = level().getBlockState(pos);
-          return (state.isSolid() || DiodeBlock.isDiode(state));
-        });
-    return (isSupported && canCoexist(false));
-  }
-  
-  protected AABB calculateSupportBox() {
-    return getBoundingBox().move(getDirection().step().mul(-0.5F)).deflate(1.0E-7D);
-  }
-  
-  protected boolean canCoexist(boolean allowIntersectingSameType) {
-    Predicate<HangingEntity> nonIntersectable = hangingEntity -> {
-        boolean intersectsSameType = (!allowIntersectingSameType && hangingEntity.getType() == getType());
-        boolean isSameDirection = (hangingEntity.getDirection() == getDirection());
-        return (hangingEntity != this && (intersectsSameType || isSameDirection));
+   private static final EntityDataAccessor<Direction> DATA_DIRECTION = SynchedEntityData.defineId(HangingEntity.class, EntityDataSerializers.DIRECTION);
+   private static final Direction DEFAULT_DIRECTION = Direction.SOUTH;
+
+   protected HangingEntity(final EntityType<? extends HangingEntity> type, final Level level) {
+      super(type, level);
+   }
+
+   protected HangingEntity(final EntityType<? extends HangingEntity> type, final Level level, final BlockPos pos) {
+      this(type, level);
+      this.pos = pos;
+   }
+
+   @Override
+   protected void defineSynchedData(final SynchedEntityData.Builder entityData) {
+      entityData.define(DATA_DIRECTION, DEFAULT_DIRECTION);
+   }
+
+   @Override
+   public void onSyncedDataUpdated(final EntityDataAccessor<?> accessor) {
+      super.onSyncedDataUpdated(accessor);
+      if (accessor.equals(DATA_DIRECTION)) {
+         this.setDirection(this.getDirection());
+      }
+   }
+
+   @Override
+   public Direction getDirection() {
+      return this.entityData.get(DATA_DIRECTION);
+   }
+
+   protected void setDirectionRaw(final Direction direction) {
+      this.entityData.set(DATA_DIRECTION, direction);
+   }
+
+   protected void setDirection(final Direction direction) {
+      Objects.requireNonNull(direction);
+      Validate.isTrue(direction.getAxis().isHorizontal());
+      this.setDirectionRaw(direction);
+      this.setYRot(direction.get2DDataValue() * 90);
+      this.yRotO = this.getYRot();
+      this.recalculateBoundingBox();
+   }
+
+   @Override
+   protected void recalculateBoundingBox() {
+      if (this.getDirection() != null) {
+         AABB aabb = this.calculateBoundingBox(this.pos, this.getDirection());
+         Vec3 center = aabb.getCenter();
+         this.setPosRaw(center.x, center.y, center.z);
+         this.setBoundingBox(aabb);
+      }
+   }
+
+   protected abstract AABB calculateBoundingBox(BlockPos pos, Direction direction);
+
+   @Override
+   public boolean survives() {
+      if (this.hasLevelCollision(this.getPopBox())) {
+         return false;
+      }
+
+      boolean isSupported = BlockPos.betweenClosedStream(this.calculateSupportBox()).allMatch(pos -> {
+         BlockState state = this.level().getBlockState(pos);
+         return state.isSolid() || DiodeBlock.isDiode(state);
+      });
+      return isSupported && this.canCoexist(false);
+   }
+
+   protected AABB calculateSupportBox() {
+      return this.getBoundingBox().move(this.getDirection().step().mul(-0.5F)).deflate(1.0E-7);
+   }
+
+   protected boolean canCoexist(final boolean allowIntersectingSameType) {
+      Predicate<HangingEntity> nonIntersectable = hangingEntity -> {
+         boolean intersectsSameType = !allowIntersectingSameType && hangingEntity.getType() == this.getType();
+         boolean isSameDirection = hangingEntity.getDirection() == this.getDirection();
+         return hangingEntity != this && (intersectsSameType || isSameDirection);
       };
-    return !level().hasEntities(EntityTypeTest.forClass(HangingEntity.class), getPopBox(), nonIntersectable);
-  }
-  
-  protected boolean hasLevelCollision(AABB popBox) {
-    Level level = level();
-    return (!level.noBlockCollision(this, popBox) || !level.noBorderCollision(this, popBox));
-  }
-  
-  protected AABB getPopBox() {
-    return getBoundingBox();
-  }
-  
-  public ItemEntity spawnAtLocation(ServerLevel level, ItemStack itemStack, float yOffs) {
-    ItemEntity entity = new ItemEntity(level(), getX() + (double)((float)getDirection().getStepX() * 0.15F), getY() + (double)yOffs, getZ() + (double)((float)getDirection().getStepZ() * 0.15F), itemStack);
-    entity.setDefaultPickUpDelay();
-    level().addFreshEntity(entity);
-    return entity;
-  }
-  
-  public float rotate(Rotation rotation) {
-    Direction direction = getDirection();
-    if (direction.getAxis() != Direction.Axis.Y) {
-      switch (rotation) {
-        case CLOCKWISE_180:
-          direction = direction.getOpposite();
-          break;
-        case COUNTERCLOCKWISE_90:
-          direction = direction.getCounterClockWise();
-          break;
-        case CLOCKWISE_90:
-          direction = direction.getClockWise();
-          break;
-      } 
-      setDirection(direction);
-    } 
-    float angle = Mth.wrapDegrees(getYRot());
-    switch (rotation) {
-      case CLOCKWISE_180:
-      
-      case COUNTERCLOCKWISE_90:
-      
-      case CLOCKWISE_90:
-      
-      default:
-        break;
-    } 
-    return 
+      return !this.level().hasEntities(EntityTypeTest.forClass(HangingEntity.class), this.getPopBox(), nonIntersectable);
+   }
 
+   protected boolean hasLevelCollision(final AABB popBox) {
+      Level level = this.level();
+      return !level.noBlockCollision(this, popBox) || !level.noBorderCollision(this, popBox);
+   }
 
-      
-      angle;
-  }
-  
-  public float mirror(Mirror mirror) {
-    return rotate(mirror.getRotation(getDirection()));
-  }
-  
-  protected abstract AABB calculateBoundingBox(BlockPos paramBlockPos, Direction paramDirection);
-  
-  public abstract void playPlacementSound();
+   protected AABB getPopBox() {
+      return this.getBoundingBox();
+   }
+
+   public abstract void playPlacementSound();
+
+   @Override
+   public ItemEntity spawnAtLocation(final ServerLevel level, final ItemStack itemStack, final float yOffs) {
+      ItemEntity entity = new ItemEntity(
+         this.level(),
+         this.getX() + this.getDirection().getStepX() * 0.15F,
+         this.getY() + yOffs,
+         this.getZ() + this.getDirection().getStepZ() * 0.15F,
+         itemStack
+      );
+      entity.setDefaultPickUpDelay();
+      this.level().addFreshEntity(entity);
+      return entity;
+   }
+
+   @Override
+   public float rotate(final Rotation rotation) {
+      Direction direction = this.getDirection();
+      if (direction.getAxis() != Direction.Axis.Y) {
+         switch (rotation) {
+            case CLOCKWISE_180:
+               direction = direction.getOpposite();
+               break;
+            case COUNTERCLOCKWISE_90:
+               direction = direction.getCounterClockWise();
+               break;
+            case CLOCKWISE_90:
+               direction = direction.getClockWise();
+         }
+
+         this.setDirection(direction);
+      }
+
+      float angle = Mth.wrapDegrees(this.getYRot());
+
+      return switch (rotation) {
+         case CLOCKWISE_180 -> angle + 180.0F;
+         case COUNTERCLOCKWISE_90 -> angle + 90.0F;
+         case CLOCKWISE_90 -> angle + 270.0F;
+         default -> angle;
+      };
+   }
+
+   @Override
+   public float mirror(final Mirror mirror) {
+      return this.rotate(mirror.getRotation(this.getDirection()));
+   }
 }

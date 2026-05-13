@@ -1,15 +1,17 @@
 package net.minecraft;
 
+import java.lang.Thread.UncaughtExceptionHandler;
 import org.slf4j.Logger;
 
-public class DefaultUncaughtExceptionHandler implements Thread.UncaughtExceptionHandler {
-  private final Logger logger;
-  
-  public DefaultUncaughtExceptionHandler(Logger logger) {
-    this.logger = logger;
-  }
-  
-  public void uncaughtException(Thread t, Throwable e) {
-    this.logger.error("Caught previously unhandled exception :", e);
-  }
+public class DefaultUncaughtExceptionHandler implements UncaughtExceptionHandler {
+   private final Logger logger;
+
+   public DefaultUncaughtExceptionHandler(final Logger logger) {
+      this.logger = logger;
+   }
+
+   @Override
+   public void uncaughtException(final Thread t, final Throwable e) {
+      this.logger.error("Caught previously unhandled exception :", e);
+   }
 }

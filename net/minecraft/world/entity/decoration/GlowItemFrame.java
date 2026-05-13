@@ -11,35 +11,41 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 
 public class GlowItemFrame extends ItemFrame {
-  public GlowItemFrame(EntityType<? extends ItemFrame> type, Level level) {
-    super(type, level);
-  }
-  
-  public GlowItemFrame(Level level, BlockPos pos, Direction direction) {
-    super(EntityTypes.GLOW_ITEM_FRAME, level, pos, direction);
-  }
-  
-  public SoundEvent getRemoveItemSound() {
-    return SoundEvents.GLOW_ITEM_FRAME_REMOVE_ITEM;
-  }
-  
-  public SoundEvent getBreakSound() {
-    return SoundEvents.GLOW_ITEM_FRAME_BREAK;
-  }
-  
-  public SoundEvent getPlaceSound() {
-    return SoundEvents.GLOW_ITEM_FRAME_PLACE;
-  }
-  
-  public SoundEvent getAddItemSound() {
-    return SoundEvents.GLOW_ITEM_FRAME_ADD_ITEM;
-  }
-  
-  public SoundEvent getRotateItemSound() {
-    return SoundEvents.GLOW_ITEM_FRAME_ROTATE_ITEM;
-  }
-  
-  protected ItemStack getFrameItemStack() {
-    return new ItemStack(Items.GLOW_ITEM_FRAME);
-  }
+   public GlowItemFrame(final EntityType<? extends ItemFrame> type, final Level level) {
+      super(type, level);
+   }
+
+   public GlowItemFrame(final Level level, final BlockPos pos, final Direction direction) {
+      super(EntityTypes.GLOW_ITEM_FRAME, level, pos, direction);
+   }
+
+   @Override
+   public SoundEvent getRemoveItemSound() {
+      return SoundEvents.GLOW_ITEM_FRAME_REMOVE_ITEM;
+   }
+
+   @Override
+   public SoundEvent getBreakSound() {
+      return SoundEvents.GLOW_ITEM_FRAME_BREAK;
+   }
+
+   @Override
+   public SoundEvent getPlaceSound() {
+      return SoundEvents.GLOW_ITEM_FRAME_PLACE;
+   }
+
+   @Override
+   public SoundEvent getAddItemSound() {
+      return SoundEvents.GLOW_ITEM_FRAME_ADD_ITEM;
+   }
+
+   @Override
+   public SoundEvent getRotateItemSound() {
+      return SoundEvents.GLOW_ITEM_FRAME_ROTATE_ITEM;
+   }
+
+   @Override
+   protected ItemStack getFrameItemStack() {
+      return new ItemStack(Items.GLOW_ITEM_FRAME);
+   }
 }

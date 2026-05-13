@@ -4,63 +4,65 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 
 public interface LevelHeightAccessor {
-  int getHeight();
-  
-  int getMinY();
-  
-  default int getMaxY() {
-    return getMinY() + getHeight() - 1;
-  }
-  
-  default int getSectionsCount() {
-    return getMaxSectionY() - getMinSectionY() + 1;
-  }
-  
-  default int getMinSectionY() {
-    return SectionPos.blockToSectionCoord(getMinY());
-  }
-  
-  default int getMaxSectionY() {
-    return SectionPos.blockToSectionCoord(getMaxY());
-  }
-  
-  default boolean isInsideBuildHeight(BlockPos pos) {
-    return isInsideBuildHeight(pos.getY());
-  }
-  
-  default boolean isInsideBuildHeight(int blockY) {
-    return (blockY >= getMinY() && blockY <= getMaxY());
-  }
-  
-  default boolean isOutsideBuildHeight(BlockPos pos) {
-    return isOutsideBuildHeight(pos.getY());
-  }
-  
-  default boolean isOutsideBuildHeight(int blockY) {
-    return (blockY < getMinY() || blockY > getMaxY());
-  }
-  
-  default int getSectionIndex(int blockY) {
-    return getSectionIndexFromSectionY(SectionPos.blockToSectionCoord(blockY));
-  }
-  
-  default int getSectionIndexFromSectionY(int sectionY) {
-    return sectionY - getMinSectionY();
-  }
-  
-  default int getSectionYFromSectionIndex(int sectionIndex) {
-    return sectionIndex + getMinSectionY();
-  }
-  
-  static LevelHeightAccessor create(final int minY, final int height) {
-    return new LevelHeightAccessor() {
-        public int getHeight() {
-          return height;
-        }
-        
-        public int getMinY() {
-          return minY;
-        }
+   int getHeight();
+
+   int getMinY();
+
+   default int getMaxY() {
+      return this.getMinY() + this.getHeight() - 1;
+   }
+
+   default int getSectionsCount() {
+      return this.getMaxSectionY() - this.getMinSectionY() + 1;
+   }
+
+   default int getMinSectionY() {
+      return SectionPos.blockToSectionCoord(this.getMinY());
+   }
+
+   default int getMaxSectionY() {
+      return SectionPos.blockToSectionCoord(this.getMaxY());
+   }
+
+   default boolean isInsideBuildHeight(final BlockPos pos) {
+      return this.isInsideBuildHeight(pos.getY());
+   }
+
+   default boolean isInsideBuildHeight(final int blockY) {
+      return blockY >= this.getMinY() && blockY <= this.getMaxY();
+   }
+
+   default boolean isOutsideBuildHeight(final BlockPos pos) {
+      return this.isOutsideBuildHeight(pos.getY());
+   }
+
+   default boolean isOutsideBuildHeight(final int blockY) {
+      return blockY < this.getMinY() || blockY > this.getMaxY();
+   }
+
+   default int getSectionIndex(final int blockY) {
+      return this.getSectionIndexFromSectionY(SectionPos.blockToSectionCoord(blockY));
+   }
+
+   default int getSectionIndexFromSectionY(final int sectionY) {
+      return sectionY - this.getMinSectionY();
+   }
+
+   default int getSectionYFromSectionIndex(final int sectionIndex) {
+      return sectionIndex + this.getMinSectionY();
+   }
+
+   static LevelHeightAccessor create(final int minY, final int height) {
+      return new LevelHeightAccessor() {
+         @Override
+         public int getHeight() {
+            return height;
+         }
+
+         @Override
+         public int getMinY() {
+            return minY;
+         }
       };
-  }
+   }
 }

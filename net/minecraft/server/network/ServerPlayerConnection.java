@@ -4,7 +4,7 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.server.level.ServerPlayer;
 
 public interface ServerPlayerConnection {
-  ServerPlayer getPlayer();
-  
-  void send(Packet<?> paramPacket);
+   ServerPlayer getPlayer();
+
+   void send(final Packet<?> packet);
 }

@@ -20,77 +20,85 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 public class LlamaSpit extends Projectile {
-  public LlamaSpit(EntityType<? extends LlamaSpit> type, Level level) {
-    super((EntityType)type, level);
-  }
-  
-  public LlamaSpit(Level level, Llama owner) {
-    this(EntityTypes.LLAMA_SPIT, level);
-    setOwner(owner);
-    setPos(owner.getX() - (double)(owner.getBbWidth() + 1.0F) * 0.5D * (double)Mth.sin((double)(owner.yBodyRot * 0.017453292F)), owner.getEyeY() - 0.10000000149011612D, owner.getZ() + (double)(owner.getBbWidth() + 1.0F) * 0.5D * (double)Mth.cos((double)(owner.yBodyRot * 0.017453292F)));
-  }
-  
-  protected double getDefaultGravity() {
-    return 0.06D;
-  }
-  
-  public void tick() {
-    super.tick();
-    Vec3 movement = getDeltaMovement();
-    HitResult hitResult = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
-    hitTargetOrDeflectSelf(hitResult);
-    double x = getX() + movement.x;
-    double y = getY() + movement.y;
-    double z = getZ() + movement.z;
-    updateRotation();
-    if (level().getBlockStates(getBoundingBox()).noneMatch(BlockBehaviour.BlockStateBase::isAir)) {
-      discard();
-      return;
-    } 
-    if (isInWater()) {
-      discard();
-      return;
-    } 
-    setDeltaMovement(movement.scale((double)getAirDrag()));
-    applyGravity();
-    setPos(x, y, z);
-  }
-  
-  protected float getAirDrag() {
-    return 0.99F;
-  }
-  
-  protected void onHitEntity(EntityHitResult hitResult) {
-    super.onHitEntity(hitResult);
-    Entity entity = getOwner();
-    if (entity instanceof LivingEntity) {
-      LivingEntity livingOwner = (LivingEntity)entity;
-      Entity target = hitResult.getEntity();
-      DamageSource damageSource = damageSources().spit(this, livingOwner);
-      Level level = level();
-      if (level instanceof ServerLevel) {
-        ServerLevel serverLevel = (ServerLevel)level;
-        if (target.hurtServer(serverLevel, damageSource, 1.0F))
-          EnchantmentHelper.doPostAttackEffects(serverLevel, target, damageSource); 
-      } 
-    } 
-  }
-  
-  protected void onHitBlock(BlockHitResult hitResult) {
-    super.onHitBlock(hitResult);
-    if (!level().isClientSide())
-      discard(); 
-  }
-  
-  protected void defineSynchedData(SynchedEntityData.Builder entityData) {}
-  
-  public void recreateFromPacket(ClientboundAddEntityPacket packet) {
-    super.recreateFromPacket(packet);
-    Vec3 movement = packet.getMovement();
-    for (int i = 0; i < 7; i++) {
-      double k = 0.4D + 0.1D * (double)i;
-      level().addParticle(ParticleTypes.SPIT, getX(), getY(), getZ(), movement.x * k, movement.y, movement.z * k);
-    } 
-    setDeltaMovement(movement);
-  }
+   public LlamaSpit(final EntityType<? extends LlamaSpit> type, final Level level) {
+      super(type, level);
+   }
+
+   public LlamaSpit(final Level level, final Llama owner) {
+      this(EntityTypes.LLAMA_SPIT, level);
+      this.setOwner(owner);
+      this.setPos(
+         owner.getX() - (owner.getBbWidth() + 1.0F) * 0.5 * Mth.sin(owner.yBodyRot * (float) (Math.PI / 180.0)),
+         owner.getEyeY() - 0.1F,
+         owner.getZ() + (owner.getBbWidth() + 1.0F) * 0.5 * Mth.cos(owner.yBodyRot * (float) (Math.PI / 180.0))
+      );
+   }
+
+   @Override
+   protected double getDefaultGravity() {
+      return 0.06;
+   }
+
+   @Override
+   public void tick() {
+      super.tick();
+      Vec3 movement = this.getDeltaMovement();
+      HitResult hitResult = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
+      this.hitTargetOrDeflectSelf(hitResult);
+      double x = this.getX() + movement.x;
+      double y = this.getY() + movement.y;
+      double z = this.getZ() + movement.z;
+      this.updateRotation();
+      if (this.level().getBlockStates(this.getBoundingBox()).noneMatch(BlockBehaviour.BlockStateBase::isAir)) {
+         this.discard();
+      } else if (this.isInWater()) {
+         this.discard();
+      } else {
+         this.setDeltaMovement(movement.scale(this.getAirDrag()));
+         this.applyGravity();
+         this.setPos(x, y, z);
+      }
+   }
+
+   @Override
+   protected float getAirDrag() {
+      return 0.99F;
+   }
+
+   @Override
+   protected void onHitEntity(final EntityHitResult hitResult) {
+      super.onHitEntity(hitResult);
+      if (this.getOwner() instanceof LivingEntity livingOwner) {
+         Entity target = hitResult.getEntity();
+         DamageSource damageSource = this.damageSources().spit(this, livingOwner);
+         if (this.level() instanceof ServerLevel serverLevel && target.hurtServer(serverLevel, damageSource, 1.0F)) {
+            EnchantmentHelper.doPostAttackEffects(serverLevel, target, damageSource);
+         }
+      }
+   }
+
+   @Override
+   protected void onHitBlock(final BlockHitResult hitResult) {
+      super.onHitBlock(hitResult);
+      if (!this.level().isClientSide()) {
+         this.discard();
+      }
+   }
+
+   @Override
+   protected void defineSynchedData(final SynchedEntityData.Builder entityData) {
+   }
+
+   @Override
+   public void recreateFromPacket(final ClientboundAddEntityPacket packet) {
+      super.recreateFromPacket(packet);
+      Vec3 movement = packet.getMovement();
+
+      for (int i = 0; i < 7; i++) {
+         double k = 0.4 + 0.1 * i;
+         this.level().addParticle(ParticleTypes.SPIT, this.getX(), this.getY(), this.getZ(), movement.x * k, movement.y, movement.z * k);
+      }
+
+      this.setDeltaMovement(movement);
+   }
 }

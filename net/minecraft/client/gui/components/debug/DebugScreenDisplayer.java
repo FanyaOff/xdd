@@ -4,11 +4,11 @@ import java.util.Collection;
 import net.minecraft.resources.Identifier;
 
 public interface DebugScreenDisplayer {
-  void addPriorityLine(String paramString);
-  
-  void addLine(String paramString);
-  
-  void addToGroup(Identifier paramIdentifier, Collection<String> paramCollection);
-  
-  void addToGroup(Identifier paramIdentifier, String paramString);
+   void addPriorityLine(String line);
+
+   void addLine(String line);
+
+   void addToGroup(final Identifier group, Collection<String> lines);
+
+   void addToGroup(final Identifier group, String lines);
 }

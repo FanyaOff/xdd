@@ -5,17 +5,17 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.AABB;
 
 public interface Hopper extends Container {
-  public static final AABB SUCK_AABB = Block.column(16.0D, 11.0D, 32.0D).toAabbs().get(0);
-  
-  default AABB getSuckAabb() {
-    return SUCK_AABB;
-  }
-  
-  double getLevelX();
-  
-  double getLevelY();
-  
-  double getLevelZ();
-  
-  boolean isGridAligned();
+   AABB SUCK_AABB = Block.column(16.0, 11.0, 32.0).toAabbs().get(0);
+
+   default AABB getSuckAabb() {
+      return SUCK_AABB;
+   }
+
+   double getLevelX();
+
+   double getLevelY();
+
+   double getLevelZ();
+
+   boolean isGridAligned();
 }

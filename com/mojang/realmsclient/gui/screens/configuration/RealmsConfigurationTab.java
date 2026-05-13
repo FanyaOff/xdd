@@ -3,9 +3,11 @@ package com.mojang.realmsclient.gui.screens.configuration;
 import com.mojang.realmsclient.dto.RealmsServer;
 
 public interface RealmsConfigurationTab {
-  void updateData(RealmsServer paramRealmsServer);
-  
-  default void onSelected(RealmsServer serverData) {}
-  
-  default void onDeselected(RealmsServer serverData) {}
+   void updateData(RealmsServer serverData);
+
+   default void onSelected(final RealmsServer serverData) {
+   }
+
+   default void onDeselected(final RealmsServer serverData) {
+   }
 }

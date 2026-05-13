@@ -1,9 +1,6 @@
 package net.minecraft.world.level.levelgen.feature.trunkplacers;
 
 import com.google.common.collect.ImmutableList;
-import com.mojang.datafixers.kinds.App;
-import com.mojang.datafixers.kinds.Applicative;
-import com.mojang.datafixers.util.Function3;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
@@ -16,20 +13,32 @@ import net.minecraft.world.level.levelgen.feature.configurations.TreeConfigurati
 import net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacer;
 
 public class StraightTrunkPlacer extends TrunkPlacer {
-  public static final MapCodec<StraightTrunkPlacer> CODEC = RecordCodecBuilder.mapCodec(i -> trunkPlacerParts(i).apply((Applicative)i, StraightTrunkPlacer::new));
-  
-  public StraightTrunkPlacer(int baseHeight, int heightRandA, int heightRandB) {
-    super(baseHeight, heightRandA, heightRandB);
-  }
-  
-  protected TrunkPlacerType<?> type() {
-    return TrunkPlacerType.STRAIGHT_TRUNK_PLACER;
-  }
-  
-  public List<FoliagePlacer.FoliageAttachment> placeTrunk(WorldGenLevel level, BiConsumer<BlockPos, BlockState> trunkSetter, RandomSource random, int treeHeight, BlockPos origin, TreeConfiguration config) {
-    placeBelowTrunkBlock(level, trunkSetter, random, origin.below(), config);
-    for (int y = 0; y < treeHeight; y++)
-      placeLog(level, trunkSetter, random, origin.above(y), config); 
-    return (List<FoliagePlacer.FoliageAttachment>)ImmutableList.of(new FoliagePlacer.FoliageAttachment(origin.above(treeHeight), 0, false));
-  }
+   public static final MapCodec<StraightTrunkPlacer> CODEC = RecordCodecBuilder.mapCodec(i -> trunkPlacerParts(i).apply(i, StraightTrunkPlacer::new));
+
+   public StraightTrunkPlacer(final int baseHeight, final int heightRandA, final int heightRandB) {
+      super(baseHeight, heightRandA, heightRandB);
+   }
+
+   @Override
+   protected TrunkPlacerType<?> type() {
+      return TrunkPlacerType.STRAIGHT_TRUNK_PLACER;
+   }
+
+   @Override
+   public List<FoliagePlacer.FoliageAttachment> placeTrunk(
+      final WorldGenLevel level,
+      final BiConsumer<BlockPos, BlockState> trunkSetter,
+      final RandomSource random,
+      final int treeHeight,
+      final BlockPos origin,
+      final TreeConfiguration config
+   ) {
+      placeBelowTrunkBlock(level, trunkSetter, random, origin.below(), config);
+
+      for (int y = 0; y < treeHeight; y++) {
+         this.placeLog(level, trunkSetter, random, origin.above(y), config);
+      }
+
+      return ImmutableList.of(new FoliagePlacer.FoliageAttachment(origin.above(treeHeight), 0, false));
+   }
 }

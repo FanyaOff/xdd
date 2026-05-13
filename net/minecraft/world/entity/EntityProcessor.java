@@ -1,8 +1,10 @@
 package net.minecraft.world.entity;
 
+import org.jspecify.annotations.Nullable;
+
 @FunctionalInterface
 public interface EntityProcessor {
-  public static final EntityProcessor NOP = input -> input;
-  
-  Entity process(Entity paramEntity);
+   EntityProcessor NOP = input -> input;
+
+   @Nullable Entity process(Entity input);
 }

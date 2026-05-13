@@ -10,40 +10,44 @@ import net.minecraft.server.players.NameAndId;
 import net.minecraft.server.players.UserWhiteListEntry;
 
 public class MinecraftAllowListServiceImpl implements MinecraftAllowListService {
-  private final NotificationManager notificationManager;
-  
-  private final JsonRpcLogger jsonrpcLogger;
-  
-  public MinecraftAllowListServiceImpl(NotificationManager notificationManager, JsonRpcLogger jsonrpcLogger) {
-    this.notificationManager = notificationManager;
-    this.jsonrpcLogger = jsonrpcLogger;
-  }
-  
-  private DedicatedServer server() {
-    return Objects.<DedicatedServer>requireNonNull(this.notificationManager.server());
-  }
-  
-  public Collection<UserWhiteListEntry> getEntries() {
-    return server().getPlayerList().getWhiteList().getEntries();
-  }
-  
-  public boolean add(UserWhiteListEntry infos, ClientInfo clientInfo) {
-    this.jsonrpcLogger.log(clientInfo, "Add player '{}' to allowlist", infos.getUser());
-    return server().getPlayerList().getWhiteList().add(infos);
-  }
-  
-  public void clear(ClientInfo clientInfo) {
-    this.jsonrpcLogger.log(clientInfo, "Clear allowlist");
-    server().getPlayerList().getWhiteList().clear();
-  }
-  
-  public void remove(NameAndId nameAndId, ClientInfo clientInfo) {
-    this.jsonrpcLogger.log(clientInfo, "Remove player '{}' from allowlist", nameAndId);
-    server().getPlayerList().getWhiteList().remove(nameAndId);
-  }
-  
-  public void kickUnlistedPlayers(ClientInfo clientInfo) {
-    this.jsonrpcLogger.log(clientInfo, "Kick unlisted players");
-    server().kickUnlistedPlayers();
-  }
+   private final NotificationManager notificationManager;
+   private final JsonRpcLogger jsonrpcLogger;
+
+   public MinecraftAllowListServiceImpl(final NotificationManager notificationManager, final JsonRpcLogger jsonrpcLogger) {
+      this.notificationManager = notificationManager;
+      this.jsonrpcLogger = jsonrpcLogger;
+   }
+
+   private DedicatedServer server() {
+      return Objects.requireNonNull(this.notificationManager.server());
+   }
+
+   @Override
+   public Collection<UserWhiteListEntry> getEntries() {
+      return this.server().getPlayerList().getWhiteList().getEntries();
+   }
+
+   @Override
+   public boolean add(final UserWhiteListEntry infos, final ClientInfo clientInfo) {
+      this.jsonrpcLogger.log(clientInfo, "Add player '{}' to allowlist", infos.getUser());
+      return this.server().getPlayerList().getWhiteList().add(infos);
+   }
+
+   @Override
+   public void clear(final ClientInfo clientInfo) {
+      this.jsonrpcLogger.log(clientInfo, "Clear allowlist");
+      this.server().getPlayerList().getWhiteList().clear();
+   }
+
+   @Override
+   public void remove(final NameAndId nameAndId, final ClientInfo clientInfo) {
+      this.jsonrpcLogger.log(clientInfo, "Remove player '{}' from allowlist", nameAndId);
+      this.server().getPlayerList().getWhiteList().remove(nameAndId);
+   }
+
+   @Override
+   public void kickUnlistedPlayers(final ClientInfo clientInfo) {
+      this.jsonrpcLogger.log(clientInfo, "Kick unlisted players");
+      this.server().kickUnlistedPlayers();
+   }
 }

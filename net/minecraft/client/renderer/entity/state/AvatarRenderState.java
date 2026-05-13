@@ -5,53 +5,33 @@ import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.animal.parrot.Parrot;
 import net.minecraft.world.entity.player.PlayerSkin;
+import org.jspecify.annotations.Nullable;
 
 public class AvatarRenderState extends HumanoidRenderState {
-  public PlayerSkin skin = DefaultPlayerSkin.getDefaultSkin();
-  
-  public float capeFlap;
-  
-  public float capeLean;
-  
-  public float capeLean2;
-  
-  public int arrowCount;
-  
-  public int stingerCount;
-  
-  public boolean isSpectator;
-  
-  public boolean showHat = true;
-  
-  public boolean showJacket = true;
-  
-  public boolean showLeftPants = true;
-  
-  public boolean showRightPants = true;
-  
-  public boolean showLeftSleeve = true;
-  
-  public boolean showRightSleeve = true;
-  
-  public boolean showCape = true;
-  
-  public float fallFlyingTimeInTicks;
-  
-  public boolean shouldApplyFlyingYRot;
-  
-  public float flyingYRot;
-  
-  public Parrot.Variant parrotOnLeftShoulder;
-  
-  public Parrot.Variant parrotOnRightShoulder;
-  
-  public int id;
-  
-  public boolean showExtraEars = false;
-  
-  public final ItemStackRenderState heldOnHead = new ItemStackRenderState();
-  
-  public float fallFlyingScale() {
-    return Mth.clamp(this.fallFlyingTimeInTicks * this.fallFlyingTimeInTicks / 100.0F, 0.0F, 1.0F);
-  }
+   public PlayerSkin skin = DefaultPlayerSkin.getDefaultSkin();
+   public float capeFlap;
+   public float capeLean;
+   public float capeLean2;
+   public int arrowCount;
+   public int stingerCount;
+   public boolean isSpectator;
+   public boolean showHat = true;
+   public boolean showJacket = true;
+   public boolean showLeftPants = true;
+   public boolean showRightPants = true;
+   public boolean showLeftSleeve = true;
+   public boolean showRightSleeve = true;
+   public boolean showCape = true;
+   public float fallFlyingTimeInTicks;
+   public boolean shouldApplyFlyingYRot;
+   public float flyingYRot;
+   public Parrot.@Nullable Variant parrotOnLeftShoulder;
+   public Parrot.@Nullable Variant parrotOnRightShoulder;
+   public int id;
+   public boolean showExtraEars = false;
+   public final ItemStackRenderState heldOnHead = new ItemStackRenderState();
+
+   public float fallFlyingScale() {
+      return Mth.clamp(this.fallFlyingTimeInTicks * this.fallFlyingTimeInTicks / 100.0F, 0.0F, 1.0F);
+   }
 }

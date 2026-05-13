@@ -11,27 +11,30 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.configurations.CountConfiguration;
 
 public class SeaPickleFeature extends Feature<CountConfiguration> {
-  public SeaPickleFeature(Codec<CountConfiguration> codec) {
-    super(codec);
-  }
-  
-  public boolean place(FeaturePlaceContext<CountConfiguration> context) {
-    int placed = 0;
-    RandomSource random = context.random();
-    WorldGenLevel level = context.level();
-    BlockPos origin = context.origin();
-    int count = context.config().count().sample(random);
-    for (int i = 0; i < count; i++) {
-      int x = random.nextInt(8) - random.nextInt(8);
-      int z = random.nextInt(8) - random.nextInt(8);
-      int y = level.getHeight(Heightmap.Types.OCEAN_FLOOR, origin.getX() + x, origin.getZ() + z);
-      BlockPos picklePos = new BlockPos(origin.getX() + x, y, origin.getZ() + z);
-      BlockState pickleState = Blocks.SEA_PICKLE.defaultBlockState().setValue(SeaPickleBlock.PICKLES, Integer.valueOf(random.nextInt(4) + 1));
-      if (level.getBlockState(picklePos).is(Blocks.WATER) && pickleState.canSurvive(level, picklePos)) {
-        level.setBlock(picklePos, pickleState, 2);
-        placed++;
-      } 
-    } 
-    return (placed > 0);
-  }
+   public SeaPickleFeature(final Codec<CountConfiguration> codec) {
+      super(codec);
+   }
+
+   @Override
+   public boolean place(final FeaturePlaceContext<CountConfiguration> context) {
+      int placed = 0;
+      RandomSource random = context.random();
+      WorldGenLevel level = context.level();
+      BlockPos origin = context.origin();
+      int count = context.config().count().sample(random);
+
+      for (int i = 0; i < count; i++) {
+         int x = random.nextInt(8) - random.nextInt(8);
+         int z = random.nextInt(8) - random.nextInt(8);
+         int y = level.getHeight(Heightmap.Types.OCEAN_FLOOR, origin.getX() + x, origin.getZ() + z);
+         BlockPos picklePos = new BlockPos(origin.getX() + x, y, origin.getZ() + z);
+         BlockState pickleState = Blocks.SEA_PICKLE.defaultBlockState().setValue(SeaPickleBlock.PICKLES, random.nextInt(4) + 1);
+         if (level.getBlockState(picklePos).is(Blocks.WATER) && pickleState.canSurvive(level, picklePos)) {
+            level.setBlock(picklePos, pickleState, 2);
+            placed++;
+         }
+      }
+
+      return placed > 0;
+   }
 }

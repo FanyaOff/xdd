@@ -1,8 +1,6 @@
 package net.minecraft.commands.arguments;
 
 import com.google.gson.JsonPrimitive;
-import com.mojang.brigadier.ImmutableStringReader;
-import com.mojang.brigadier.Message;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -11,7 +9,6 @@ import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
 import java.util.Arrays;
 import java.util.Collection;
@@ -23,31 +20,41 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.StringRepresentable;
 
 public class StringRepresentableArgument<T extends Enum<T> & StringRepresentable> implements ArgumentType<T> {
-  private static final DynamicCommandExceptionType ERROR_INVALID_VALUE = new DynamicCommandExceptionType(value -> Component.translatableEscape("argument.enum.invalid", new Object[] { value }));
-  
-  private final Codec<T> codec;
-  
-  private final Supplier<T[]> values;
-  
-  protected StringRepresentableArgument(Codec<T> codec, Supplier<T[]> values) {
-    this.codec = codec;
-    this.values = values;
-  }
-  
-  public T parse(StringReader reader) throws CommandSyntaxException {
-    String id = reader.readUnquotedString();
-    return (T)this.codec.parse((DynamicOps)JsonOps.INSTANCE, new JsonPrimitive(id)).result().orElseThrow(() -> ERROR_INVALID_VALUE.createWithContext((ImmutableStringReader)reader, id));
-  }
-  
-  public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
-    return SharedSuggestionProvider.suggest((Iterable<String>)Arrays.<Enum>stream((Enum[])this.values.get()).map(rec$ -> ((StringRepresentable)rec$).getSerializedName()).map(this::convertId).collect(Collectors.toList()), builder);
-  }
-  
-  public Collection<String> getExamples() {
-    return (Collection<String>)Arrays.<Enum>stream((Enum[])this.values.get()).map(rec$ -> ((StringRepresentable)rec$).getSerializedName()).map(this::convertId).limit(2L).collect(Collectors.toList());
-  }
-  
-  protected String convertId(String id) {
-    return id;
-  }
+   private static final DynamicCommandExceptionType ERROR_INVALID_VALUE = new DynamicCommandExceptionType(
+      value -> Component.translatableEscape("argument.enum.invalid", value)
+   );
+   private final Codec<T> codec;
+   private final Supplier<T[]> values;
+
+   protected StringRepresentableArgument(final Codec<T> codec, final Supplier<T[]> values) {
+      this.codec = codec;
+      this.values = values;
+   }
+
+   public T parse(final StringReader reader) throws CommandSyntaxException {
+      String id = reader.readUnquotedString();
+      return (T)this.codec.parse(JsonOps.INSTANCE, new JsonPrimitive(id)).result().orElseThrow(() -> ERROR_INVALID_VALUE.createWithContext(reader, id));
+   }
+
+   public <S> CompletableFuture<Suggestions> listSuggestions(final CommandContext<S> context, final SuggestionsBuilder builder) {
+      return SharedSuggestionProvider.suggest(
+         Arrays.<Enum>stream((Enum[])this.values.get())
+            .map(rec$ -> ((StringRepresentable)rec$).getSerializedName())
+            .map(this::convertId)
+            .collect(Collectors.toList()),
+         builder
+      );
+   }
+
+   public Collection<String> getExamples() {
+      return Arrays.<Enum>stream((Enum[])this.values.get())
+         .map(rec$ -> ((StringRepresentable)rec$).getSerializedName())
+         .map(this::convertId)
+         .limit(2L)
+         .collect(Collectors.toList());
+   }
+
+   protected String convertId(final String id) {
+      return id;
+   }
 }

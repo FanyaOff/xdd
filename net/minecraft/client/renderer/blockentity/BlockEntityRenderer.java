@@ -5,26 +5,34 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
-public interface BlockEntityRenderer<T extends net.minecraft.world.level.block.entity.BlockEntity, S extends BlockEntityRenderState> {
-  S createRenderState();
-  
-  default void extractRenderState(T blockEntity, S state, float partialTicks, Vec3 cameraPosition, ModelFeatureRenderer.CrumblingOverlay breakProgress) {
-    BlockEntityRenderState.extractBase(blockEntity, state, breakProgress);
-  }
-  
-  void submit(S paramS, PoseStack paramPoseStack, SubmitNodeCollector paramSubmitNodeCollector, CameraRenderState paramCameraRenderState);
-  
-  default boolean shouldRenderOffScreen() {
-    return false;
-  }
-  
-  default int getViewDistance() {
-    return 64;
-  }
-  
-  default boolean shouldRender(T blockEntity, Vec3 cameraPosition) {
-    return Vec3.atCenterOf(blockEntity.getBlockPos()).closerThan(cameraPosition, (double)getViewDistance());
-  }
+public interface BlockEntityRenderer<T extends BlockEntity, S extends BlockEntityRenderState> {
+   S createRenderState();
+
+   default void extractRenderState(
+      final T blockEntity,
+      final S state,
+      final float partialTicks,
+      final Vec3 cameraPosition,
+      final ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress
+   ) {
+      BlockEntityRenderState.extractBase(blockEntity, state, breakProgress);
+   }
+
+   void submit(final S state, final PoseStack poseStack, final SubmitNodeCollector submitNodeCollector, final CameraRenderState camera);
+
+   default boolean shouldRenderOffScreen() {
+      return false;
+   }
+
+   default int getViewDistance() {
+      return 64;
+   }
+
+   default boolean shouldRender(final T blockEntity, final Vec3 cameraPosition) {
+      return Vec3.atCenterOf(blockEntity.getBlockPos()).closerThan(cameraPosition, this.getViewDistance());
+   }
 }

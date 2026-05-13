@@ -1,9 +1,9 @@
 package net.minecraft.world.level.block;
 
 import com.mojang.serialization.MapCodec;
-import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -18,7 +18,6 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
-import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
@@ -27,119 +26,117 @@ import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jspecify.annotations.Nullable;
 
 public class SlabBlock extends Block implements SimpleWaterloggedBlock {
-  public static final MapCodec<SlabBlock> CODEC = simpleCodec(SlabBlock::new);
-  
-  public MapCodec<? extends SlabBlock> codec() {
-    return CODEC;
-  }
-  
-  public static final EnumProperty<SlabType> TYPE = BlockStateProperties.SLAB_TYPE;
-  
-  public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
-  
-  private static final VoxelShape SHAPE_BOTTOM = Block.column(16.0D, 0.0D, 8.0D);
-  
-  private static final VoxelShape SHAPE_TOP = Block.column(16.0D, 8.0D, 16.0D);
-  
-  public SlabBlock(BlockBehaviour.Properties properties) {
-    super(properties);
-    registerDefaultState(defaultBlockState().setValue(TYPE, SlabType.BOTTOM).setValue(WATERLOGGED, Boolean.valueOf(false)));
-  }
-  
-  protected boolean useShapeForLightOcclusion(BlockState state) {
-    return (state.getValue(TYPE) != SlabType.DOUBLE);
-  }
-  
-  protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-    builder.add(TYPE, WATERLOGGED);
-  }
-  
-  protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-    switch ((SlabType)state.getValue(TYPE)) {
-      default:
-        throw new MatchException(null, null);
-      case TOP:
-      
-      case BOTTOM:
-      
-      case DOUBLE:
-        break;
-    } 
-    return 
+   public static final MapCodec<SlabBlock> CODEC = simpleCodec(SlabBlock::new);
+   public static final EnumProperty<SlabType> TYPE = BlockStateProperties.SLAB_TYPE;
+   public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
+   private static final VoxelShape SHAPE_BOTTOM = Block.column(16.0, 0.0, 8.0);
+   private static final VoxelShape SHAPE_TOP = Block.column(16.0, 8.0, 16.0);
 
-      
-      Shapes.block();
-  }
-  
-  public BlockState getStateForPlacement(BlockPlaceContext context) {
-    BlockPos pos = context.getClickedPos();
-    BlockState replacedBlockState = context.getLevel().getBlockState(pos);
-    if (replacedBlockState.is(this))
-      return replacedBlockState.setValue(TYPE, SlabType.DOUBLE).setValue(WATERLOGGED, Boolean.valueOf(false)); 
-    FluidState replacedFluidState = context.getLevel().getFluidState(pos);
-    BlockState result = defaultBlockState().setValue(TYPE, SlabType.BOTTOM).setValue(WATERLOGGED, Boolean.valueOf(replacedFluidState.is(Fluids.WATER)));
-    Direction clickedFace = context.getClickedFace();
-    if (clickedFace == Direction.DOWN || (clickedFace != Direction.UP && (context.getClickLocation()).y - (double)pos.getY() > 0.5D))
-      return result.setValue(TYPE, SlabType.TOP); 
-    return result;
-  }
-  
-  protected boolean canBeReplaced(BlockState state, BlockPlaceContext context) {
-    ItemStack itemStack = context.getItemInHand();
-    SlabType type = (SlabType)state.getValue(TYPE);
-    if (type == SlabType.DOUBLE || !itemStack.is(asItem()))
-      return false; 
-    if (context.replacingClickedOnBlock()) {
-      boolean above = ((context.getClickLocation()).y - (double)context.getClickedPos().getY() > 0.5D);
+   @Override
+   public MapCodec<? extends SlabBlock> codec() {
+      return CODEC;
+   }
+
+   public SlabBlock(final BlockBehaviour.Properties properties) {
+      super(properties);
+      this.registerDefaultState(this.defaultBlockState().setValue(TYPE, SlabType.BOTTOM).setValue(WATERLOGGED, false));
+   }
+
+   @Override
+   protected boolean useShapeForLightOcclusion(final BlockState state) {
+      return state.getValue(TYPE) != SlabType.DOUBLE;
+   }
+
+   @Override
+   protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
+      builder.add(TYPE, WATERLOGGED);
+   }
+
+   @Override
+   protected VoxelShape getShape(final BlockState state, final BlockGetter level, final BlockPos pos, final CollisionContext context) {
+      return switch ((SlabType)state.getValue(TYPE)) {
+         case TOP -> SHAPE_TOP;
+         case BOTTOM -> SHAPE_BOTTOM;
+         case DOUBLE -> Shapes.block();
+      };
+   }
+
+   @Override
+   public @Nullable BlockState getStateForPlacement(final BlockPlaceContext context) {
+      BlockPos pos = context.getClickedPos();
+      BlockState replacedBlockState = context.getLevel().getBlockState(pos);
+      if (replacedBlockState.is(this)) {
+         return replacedBlockState.setValue(TYPE, SlabType.DOUBLE).setValue(WATERLOGGED, false);
+      }
+
+      FluidState replacedFluidState = context.getLevel().getFluidState(pos);
+      BlockState result = this.defaultBlockState().setValue(TYPE, SlabType.BOTTOM).setValue(WATERLOGGED, replacedFluidState.is(Fluids.WATER));
       Direction clickedFace = context.getClickedFace();
-      if (type == SlabType.BOTTOM)
-        return (clickedFace == Direction.UP || (above && clickedFace.getAxis().isHorizontal())); 
-      return (clickedFace == Direction.DOWN || (!above && clickedFace.getAxis().isHorizontal()));
-    } 
-    return true;
-  }
-  
-  protected FluidState getFluidState(BlockState state) {
-    if ((Boolean)state.getValue(WATERLOGGED))
-      return Fluids.WATER.getSource(false); 
-    return super.getFluidState(state);
-  }
-  
-  public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluidState) {
-    if (state.getValue(TYPE) != SlabType.DOUBLE)
-      return SimpleWaterloggedBlock.super.placeLiquid(level, pos, state, fluidState); 
-    return false;
-  }
-  
-  public boolean canPlaceLiquid(LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, Fluid type) {
-    if (state.getValue(TYPE) != SlabType.DOUBLE)
-      return SimpleWaterloggedBlock.super.canPlaceLiquid(user, level, pos, state, type); 
-    return false;
-  }
-  
-  protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction directionToNeighbour, BlockPos neighbourPos, BlockState neighbourState, RandomSource random) {
-    if ((Boolean)state.getValue(WATERLOGGED))
-      ticks.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level)); 
-    return super.updateShape(state, level, ticks, pos, directionToNeighbour, neighbourPos, neighbourState, random);
-  }
-  
-  protected boolean isPathfindable(BlockState state, PathComputationType type) {
-    switch (type) {
-      case LAND:
-      
-      case WATER:
-      
-      case AIR:
-      
-      default:
-        break;
-    } 
-    return 
+      return clickedFace != Direction.DOWN && (clickedFace == Direction.UP || !(context.getClickLocation().y - pos.getY() > 0.5))
+         ? result
+         : result.setValue(TYPE, SlabType.TOP);
+   }
 
+   @Override
+   protected boolean canBeReplaced(final BlockState state, final BlockPlaceContext context) {
+      ItemStack itemStack = context.getItemInHand();
+      SlabType type = state.getValue(TYPE);
+      if (type == SlabType.DOUBLE || !itemStack.is(this.asItem())) {
+         return false;
+      } else if (context.replacingClickedOnBlock()) {
+         boolean above = context.getClickLocation().y - context.getClickedPos().getY() > 0.5;
+         Direction clickedFace = context.getClickedFace();
+         return type == SlabType.BOTTOM
+            ? clickedFace == Direction.UP || above && clickedFace.getAxis().isHorizontal()
+            : clickedFace == Direction.DOWN || !above && clickedFace.getAxis().isHorizontal();
+      } else {
+         return true;
+      }
+   }
 
-      
-      false;
-  }
+   @Override
+   protected FluidState getFluidState(final BlockState state) {
+      return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
+   }
+
+   @Override
+   public boolean placeLiquid(final LevelAccessor level, final BlockPos pos, final BlockState state, final FluidState fluidState) {
+      return state.getValue(TYPE) != SlabType.DOUBLE ? SimpleWaterloggedBlock.super.placeLiquid(level, pos, state, fluidState) : false;
+   }
+
+   @Override
+   public boolean canPlaceLiquid(final @Nullable LivingEntity user, final BlockGetter level, final BlockPos pos, final BlockState state, final Fluid type) {
+      return state.getValue(TYPE) != SlabType.DOUBLE ? SimpleWaterloggedBlock.super.canPlaceLiquid(user, level, pos, state, type) : false;
+   }
+
+   @Override
+   protected BlockState updateShape(
+      final BlockState state,
+      final LevelReader level,
+      final ScheduledTickAccess ticks,
+      final BlockPos pos,
+      final Direction directionToNeighbour,
+      final BlockPos neighbourPos,
+      final BlockState neighbourState,
+      final RandomSource random
+   ) {
+      if (state.getValue(WATERLOGGED)) {
+         ticks.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+      }
+
+      return super.updateShape(state, level, ticks, pos, directionToNeighbour, neighbourPos, neighbourState, random);
+   }
+
+   @Override
+   protected boolean isPathfindable(final BlockState state, final PathComputationType type) {
+      return switch (type) {
+         case LAND -> false;
+         case WATER -> state.getFluidState().is(FluidTags.WATER);
+         case AIR -> false;
+         default -> false;
+      };
+   }
 }

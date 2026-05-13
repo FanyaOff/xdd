@@ -9,35 +9,39 @@ import net.minecraft.world.level.block.CalibratedSculkSensorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.gameevent.vibrations.VibrationSystem;
+import org.jspecify.annotations.Nullable;
 
 public class CalibratedSculkSensorBlockEntity extends SculkSensorBlockEntity {
-  public CalibratedSculkSensorBlockEntity(BlockPos worldPosition, BlockState blockState) {
-    super(BlockEntityTypes.CALIBRATED_SCULK_SENSOR, worldPosition, blockState);
-  }
-  
-  public VibrationSystem.User createVibrationUser() {
-    return new VibrationUser(getBlockPos());
-  }
-  
-  protected class VibrationUser extends SculkSensorBlockEntity.VibrationUser {
-    public VibrationUser(BlockPos blockPos) {
-      super(blockPos);
-    }
-    
-    public int getListenerRadius() {
-      return 16;
-    }
-    
-    public boolean canReceiveVibration(ServerLevel level, BlockPos pos, Holder<GameEvent> event, GameEvent.Context context) {
-      int comparisonType = getBackSignal(level, this.blockPos, CalibratedSculkSensorBlockEntity.this.getBlockState());
-      if (comparisonType != 0 && VibrationSystem.getGameEventFrequency(event) != comparisonType)
-        return false; 
-      return super.canReceiveVibration(level, pos, event, context);
-    }
-    
-    private int getBackSignal(Level level, BlockPos pos, BlockState state) {
-      Direction direction = ((Direction)state.getValue(CalibratedSculkSensorBlock.FACING)).getOpposite();
-      return level.getSignal(pos.relative(direction), direction);
-    }
-  }
+   public CalibratedSculkSensorBlockEntity(final BlockPos worldPosition, final BlockState blockState) {
+      super(BlockEntityTypes.CALIBRATED_SCULK_SENSOR, worldPosition, blockState);
+   }
+
+   @Override
+   public VibrationSystem.User createVibrationUser() {
+      return new CalibratedSculkSensorBlockEntity.VibrationUser(this.getBlockPos());
+   }
+
+   protected class VibrationUser extends SculkSensorBlockEntity.VibrationUser {
+      public VibrationUser(final BlockPos blockPos) {
+         super(blockPos);
+      }
+
+      @Override
+      public int getListenerRadius() {
+         return 16;
+      }
+
+      @Override
+      public boolean canReceiveVibration(final ServerLevel level, final BlockPos pos, final Holder<GameEvent> event, final GameEvent.@Nullable Context context) {
+         int comparisonType = this.getBackSignal(level, this.blockPos, CalibratedSculkSensorBlockEntity.this.getBlockState());
+         return comparisonType != 0 && VibrationSystem.getGameEventFrequency(event) != comparisonType
+            ? false
+            : super.canReceiveVibration(level, pos, event, context);
+      }
+
+      private int getBackSignal(final Level level, final BlockPos pos, final BlockState state) {
+         Direction direction = state.getValue(CalibratedSculkSensorBlock.FACING).getOpposite();
+         return level.getSignal(pos.relative(direction), direction);
+      }
+   }
 }

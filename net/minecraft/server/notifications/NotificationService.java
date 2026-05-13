@@ -8,37 +8,37 @@ import net.minecraft.server.players.UserBanListEntry;
 import net.minecraft.world.level.gamerules.GameRule;
 
 public interface NotificationService {
-  void playerJoined(ServerPlayer paramServerPlayer);
-  
-  void playerLeft(ServerPlayer paramServerPlayer);
-  
-  void serverStarted();
-  
-  void serverShuttingDown();
-  
-  void serverSaveStarted();
-  
-  void serverSaveCompleted();
-  
-  void serverActivityOccured();
-  
-  void playerOped(ServerOpListEntry paramServerOpListEntry);
-  
-  void playerDeoped(ServerOpListEntry paramServerOpListEntry);
-  
-  void playerAddedToAllowlist(NameAndId paramNameAndId);
-  
-  void playerRemovedFromAllowlist(NameAndId paramNameAndId);
-  
-  void ipBanned(IpBanListEntry paramIpBanListEntry);
-  
-  void ipUnbanned(String paramString);
-  
-  void playerBanned(UserBanListEntry paramUserBanListEntry);
-  
-  void playerUnbanned(NameAndId paramNameAndId);
-  
-  <T> void onGameRuleChanged(GameRule<T> paramGameRule, T paramT);
-  
-  void statusHeartbeat();
+   void playerJoined(ServerPlayer player);
+
+   void playerLeft(ServerPlayer player);
+
+   void serverStarted();
+
+   void serverShuttingDown();
+
+   void serverSaveStarted();
+
+   void serverSaveCompleted();
+
+   void serverActivityOccured();
+
+   void playerOped(ServerOpListEntry operator);
+
+   void playerDeoped(ServerOpListEntry operator);
+
+   void playerAddedToAllowlist(NameAndId player);
+
+   void playerRemovedFromAllowlist(NameAndId player);
+
+   void ipBanned(IpBanListEntry ban);
+
+   void ipUnbanned(String ip);
+
+   void playerBanned(UserBanListEntry ban);
+
+   void playerUnbanned(NameAndId player);
+
+   <T> void onGameRuleChanged(GameRule<T> gameRule, T value);
+
+   void statusHeartbeat();
 }

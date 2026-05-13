@@ -10,9 +10,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 public interface EnchantmentProvider {
-  public static final Codec<EnchantmentProvider> DIRECT_CODEC = BuiltInRegistries.ENCHANTMENT_PROVIDER_TYPE.byNameCodec().dispatch(EnchantmentProvider::codec, Function.identity());
-  
-  void enchant(ItemStack paramItemStack, ItemEnchantments.Mutable paramMutable, RandomSource paramRandomSource, DifficultyInstance paramDifficultyInstance);
-  
-  MapCodec<? extends EnchantmentProvider> codec();
+   Codec<EnchantmentProvider> DIRECT_CODEC = BuiltInRegistries.ENCHANTMENT_PROVIDER_TYPE
+      .byNameCodec()
+      .dispatch(EnchantmentProvider::codec, Function.identity());
+
+   void enchant(ItemStack item, ItemEnchantments.Mutable itemEnchantments, RandomSource random, final DifficultyInstance difficulty);
+
+   MapCodec<? extends EnchantmentProvider> codec();
 }

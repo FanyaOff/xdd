@@ -12,44 +12,59 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
 public class Marker extends Entity {
-  public Marker(EntityType<?> type, Level level) {
-    super(type, level);
-    this.noPhysics = true;
-  }
-  
-  public void tick() {}
-  
-  protected void defineSynchedData(SynchedEntityData.Builder entityData) {}
-  
-  protected void readAdditionalSaveData(ValueInput input) {}
-  
-  protected void addAdditionalSaveData(ValueOutput output) {}
-  
-  public Packet<ClientGamePacketListener> getAddEntityPacket(ServerEntity serverEntity) {
-    throw new IllegalStateException("Markers should never be sent");
-  }
-  
-  protected boolean canAddPassenger(Entity passenger) {
-    return false;
-  }
-  
-  protected boolean couldAcceptPassenger() {
-    return false;
-  }
-  
-  protected void addPassenger(Entity passenger) {
-    throw new IllegalStateException("Should never addPassenger without checking couldAcceptPassenger()");
-  }
-  
-  public PushReaction getPistonPushReaction() {
-    return PushReaction.IGNORE;
-  }
-  
-  public boolean isIgnoringBlockTriggers() {
-    return true;
-  }
-  
-  public final boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
-    return false;
-  }
+   public Marker(final EntityType<?> type, final Level level) {
+      super(type, level);
+      this.noPhysics = true;
+   }
+
+   @Override
+   public void tick() {
+   }
+
+   @Override
+   protected void defineSynchedData(final SynchedEntityData.Builder entityData) {
+   }
+
+   @Override
+   protected void readAdditionalSaveData(final ValueInput input) {
+   }
+
+   @Override
+   protected void addAdditionalSaveData(final ValueOutput output) {
+   }
+
+   @Override
+   public Packet<ClientGamePacketListener> getAddEntityPacket(final ServerEntity serverEntity) {
+      throw new IllegalStateException("Markers should never be sent");
+   }
+
+   @Override
+   protected boolean canAddPassenger(final Entity passenger) {
+      return false;
+   }
+
+   @Override
+   protected boolean couldAcceptPassenger() {
+      return false;
+   }
+
+   @Override
+   protected void addPassenger(final Entity passenger) {
+      throw new IllegalStateException("Should never addPassenger without checking couldAcceptPassenger()");
+   }
+
+   @Override
+   public PushReaction getPistonPushReaction() {
+      return PushReaction.IGNORE;
+   }
+
+   @Override
+   public boolean isIgnoringBlockTriggers() {
+      return true;
+   }
+
+   @Override
+   public final boolean hurtServer(final ServerLevel level, final DamageSource source, final float damage) {
+      return false;
+   }
 }

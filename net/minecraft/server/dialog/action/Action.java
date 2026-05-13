@@ -12,43 +12,47 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.ClickEvent;
 
 public interface Action {
-  public static final Codec<Action> CODEC = BuiltInRegistries.DIALOG_ACTION_TYPE.byNameCodec().dispatch(Action::codec, c -> c);
-  
-  MapCodec<? extends Action> codec();
-  
-  Optional<ClickEvent> createAction(Map<String, ValueGetter> paramMap);
-  
-  public static interface ValueGetter {
-    String asTemplateSubstitution();
-    
-    Tag asTag();
-    
-    static Map<String, String> getAsTemplateSubstitutions(Map<String, ValueGetter> parameters) {
-      return Maps.transformValues(parameters, ValueGetter::asTemplateSubstitution);
-    }
-    
-    static ValueGetter of(final String value) {
-      return new ValueGetter() {
-          public String asTemplateSubstitution() {
-            return value;
-          }
-          
-          public Tag asTag() {
-            return StringTag.valueOf(value);
-          }
-        };
-    }
-    
-    static ValueGetter of(final Supplier<String> value) {
-      return new ValueGetter() {
-          public String asTemplateSubstitution() {
-            return (String)value.get();
-          }
-          
-          public Tag asTag() {
-            return StringTag.valueOf((String)value.get());
-          }
-        };
-    }
-  }
+   Codec<Action> CODEC = BuiltInRegistries.DIALOG_ACTION_TYPE.byNameCodec().dispatch(Action::codec, c -> c);
+
+   MapCodec<? extends Action> codec();
+
+   Optional<ClickEvent> createAction(Map<String, Action.ValueGetter> parameters);
+
+   interface ValueGetter {
+      String asTemplateSubstitution();
+
+      Tag asTag();
+
+      static Map<String, String> getAsTemplateSubstitutions(final Map<String, Action.ValueGetter> parameters) {
+         return Maps.transformValues(parameters, Action.ValueGetter::asTemplateSubstitution);
+      }
+
+      static Action.ValueGetter of(final String value) {
+         return new Action.ValueGetter() {
+            @Override
+            public String asTemplateSubstitution() {
+               return value;
+            }
+
+            @Override
+            public Tag asTag() {
+               return StringTag.valueOf(value);
+            }
+         };
+      }
+
+      static Action.ValueGetter of(final Supplier<String> value) {
+         return new Action.ValueGetter() {
+            @Override
+            public String asTemplateSubstitution() {
+               return value.get();
+            }
+
+            @Override
+            public Tag asTag() {
+               return StringTag.valueOf(value.get());
+            }
+         };
+      }
+   }
 }

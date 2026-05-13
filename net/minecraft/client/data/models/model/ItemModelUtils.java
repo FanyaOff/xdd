@@ -5,8 +5,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
+import java.util.Map.Entry;
 import net.minecraft.client.color.item.Constant;
 import net.minecraft.client.color.item.ItemTintSource;
 import net.minecraft.client.renderer.item.CompositeModel;
@@ -32,158 +32,164 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.properties.Property;
 
 public class ItemModelUtils {
-  public static ItemModel.Unbaked plainModel(Identifier id) {
-    return new CuboidItemModelWrapper.Unbaked(id, Optional.empty(), List.of());
-  }
-  
-  public static ItemModel.Unbaked plainModel(Identifier id, Transformation transformation) {
-    return new CuboidItemModelWrapper.Unbaked(id, Optional.of(transformation), List.of());
-  }
-  
-  public static ItemModel.Unbaked tintedModel(Identifier id, ItemTintSource... tints) {
-    return new CuboidItemModelWrapper.Unbaked(id, Optional.empty(), List.of(tints));
-  }
-  
-  public static ItemTintSource constantTint(int color) {
-    return new Constant(color);
-  }
-  
-  public static ItemModel.Unbaked composite(ItemModel.Unbaked... models) {
-    return new CompositeModel.Unbaked(List.of(models), Optional.empty());
-  }
-  
-  public static ItemModel.Unbaked specialModel(Identifier base, SpecialModelRenderer.Unbaked<?> model) {
-    return specialModel(base, Optional.empty(), model);
-  }
-  
-  public static ItemModel.Unbaked specialModel(Identifier base, Transformation transformation, SpecialModelRenderer.Unbaked<?> model) {
-    return specialModel(base, Optional.of(transformation), model);
-  }
-  
-  public static ItemModel.Unbaked specialModel(Identifier base, Optional<Transformation> transformation, SpecialModelRenderer.Unbaked<?> model) {
-    return new SpecialModelWrapper.Unbaked(base, transformation, model);
-  }
-  
-  public static RangeSelectItemModel.Entry override(ItemModel.Unbaked model, float value) {
-    return new RangeSelectItemModel.Entry(value, model);
-  }
-  
-  public static ItemModel.Unbaked rangeSelect(RangeSelectItemModelProperty property, ItemModel.Unbaked fallback, RangeSelectItemModel.Entry... entries) {
-    return new RangeSelectItemModel.Unbaked(Optional.empty(), property, 1.0F, List.of(entries), Optional.of(fallback));
-  }
-  
-  public static ItemModel.Unbaked rangeSelect(RangeSelectItemModelProperty property, float scale, ItemModel.Unbaked fallback, RangeSelectItemModel.Entry... entries) {
-    return new RangeSelectItemModel.Unbaked(Optional.empty(), property, scale, List.of(entries), Optional.of(fallback));
-  }
-  
-  public static ItemModel.Unbaked rangeSelect(RangeSelectItemModelProperty property, ItemModel.Unbaked fallback, List<RangeSelectItemModel.Entry> entries) {
-    return new RangeSelectItemModel.Unbaked(Optional.empty(), property, 1.0F, entries, Optional.of(fallback));
-  }
-  
-  public static ItemModel.Unbaked rangeSelect(RangeSelectItemModelProperty property, List<RangeSelectItemModel.Entry> entries) {
-    return new RangeSelectItemModel.Unbaked(Optional.empty(), property, 1.0F, entries, Optional.empty());
-  }
-  
-  public static ItemModel.Unbaked rangeSelect(RangeSelectItemModelProperty property, float scale, List<RangeSelectItemModel.Entry> entries) {
-    return new RangeSelectItemModel.Unbaked(Optional.empty(), property, scale, entries, Optional.empty());
-  }
-  
-  public static ItemModel.Unbaked conditional(ConditionalItemModelProperty property, ItemModel.Unbaked onTrue, ItemModel.Unbaked onFalse) {
-    return conditional(Optional.empty(), property, onTrue, onFalse);
-  }
-  
-  public static ItemModel.Unbaked conditional(Transformation transformation, ConditionalItemModelProperty property, ItemModel.Unbaked onTrue, ItemModel.Unbaked onFalse) {
-    return conditional(Optional.of(transformation), property, onTrue, onFalse);
-  }
-  
-  public static ItemModel.Unbaked conditional(Optional<Transformation> transformation, ConditionalItemModelProperty property, ItemModel.Unbaked onTrue, ItemModel.Unbaked onFalse) {
-    return new ConditionalItemModel.Unbaked(transformation, property, onTrue, onFalse);
-  }
-  
-  public static <T> SelectItemModel.SwitchCase<T> when(T value, ItemModel.Unbaked model) {
-    return new SelectItemModel.SwitchCase<>(List.of(value), model);
-  }
-  
-  public static <T> SelectItemModel.SwitchCase<T> when(List<T> values, ItemModel.Unbaked model) {
-    return new SelectItemModel.SwitchCase<>(values, model);
-  }
-  
-  @SafeVarargs
-  public static <T> ItemModel.Unbaked select(SelectItemModelProperty<T> property, ItemModel.Unbaked fallback, SelectItemModel.SwitchCase<T>... cases) {
-    return select(property, fallback, List.of(cases));
-  }
-  
-  public static <T> ItemModel.Unbaked select(SelectItemModelProperty<T> property, ItemModel.Unbaked fallback, List<SelectItemModel.SwitchCase<T>> cases) {
-    return new SelectItemModel.Unbaked(
-        Optional.empty(), new SelectItemModel.UnbakedSwitch<>(property, cases), 
-        
-        Optional.of(fallback));
-  }
-  
-  public static <T> ItemModel.Unbaked select(Transformation transformation, SelectItemModelProperty<T> property, ItemModel.Unbaked fallback, List<SelectItemModel.SwitchCase<T>> cases) {
-    return new SelectItemModel.Unbaked(
-        Optional.of(transformation), new SelectItemModel.UnbakedSwitch<>(property, cases), 
-        
-        Optional.of(fallback));
-  }
-  
-  @SafeVarargs
-  public static <T> ItemModel.Unbaked select(SelectItemModelProperty<T> property, SelectItemModel.SwitchCase<T>... cases) {
-    return select(property, List.of(cases));
-  }
-  
-  public static <T> ItemModel.Unbaked select(SelectItemModelProperty<T> property, List<SelectItemModel.SwitchCase<T>> cases) {
-    return new SelectItemModel.Unbaked(
-        Optional.empty(), new SelectItemModel.UnbakedSwitch<>(property, cases), 
-        
-        Optional.empty());
-  }
-  
-  public static ConditionalItemModelProperty isUsingItem() {
-    return new IsUsingItem();
-  }
-  
-  public static ConditionalItemModelProperty hasComponent(DataComponentType<?> component) {
-    return new HasComponent(component, false);
-  }
-  
-  public static ItemModel.Unbaked inOverworld(ItemModel.Unbaked ifTrue, ItemModel.Unbaked ifFalse) {
-    return select(new ContextDimension(), ifFalse, 
+   public static ItemModel.Unbaked plainModel(final Identifier id) {
+      return new CuboidItemModelWrapper.Unbaked(id, Optional.empty(), List.of());
+   }
 
-        
-        when(Level.OVERWORLD, ifTrue));
-  }
-  
-  private static <T extends Comparable<T>> List<SelectItemModel.SwitchCase<String>> createBlockPropertySwitchCases(Property<T> property, Map<T, ItemModel.Unbaked> cases) {
-    return cases.entrySet().stream().sorted(Map.Entry.comparingByKey()).map(e -> {
-          String valueName = property.getName((Comparable)e.getKey());
-          return new SelectItemModel.SwitchCase(List.of(valueName), (ItemModel.Unbaked)e.getValue());
-        }).toList();
-  }
-  
-  public static <T extends Comparable<T>> ItemModel.Unbaked selectBlockItemProperty(Property<T> property, ItemModel.Unbaked fallback, Map<T, ItemModel.Unbaked> cases) {
-    return select(new ItemBlockState(
-          property.getName()), fallback, 
-        
-        createBlockPropertySwitchCases(property, cases));
-  }
-  
-  public static <T extends Comparable<T>> ItemModel.Unbaked selectBlockItemProperty(Transformation transformation, Property<T> property, ItemModel.Unbaked fallback, Map<T, ItemModel.Unbaked> cases) {
-    return select(transformation, new ItemBlockState(
-          
-          property.getName()), fallback, 
-        
-        createBlockPropertySwitchCases(property, cases));
-  }
-  
-  public static ItemModel.Unbaked isXmas(ItemModel.Unbaked onTrue, ItemModel.Unbaked onFalse) {
-    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MM-dd", Locale.ROOT);
-    Objects.requireNonNull(formatter);
-    List<String> days = SpecialDates.CHRISTMAS_RANGE.stream().map(formatter::format).toList();
-    return select(
-        LocalTime.create("MM-dd", "", Optional.empty()), onFalse, 
-        
-        List.of(
-          when(days, onTrue)));
-  }
+   public static ItemModel.Unbaked plainModel(final Identifier id, final Transformation transformation) {
+      return new CuboidItemModelWrapper.Unbaked(id, Optional.of(transformation), List.of());
+   }
+
+   public static ItemModel.Unbaked tintedModel(final Identifier id, final ItemTintSource... tints) {
+      return new CuboidItemModelWrapper.Unbaked(id, Optional.empty(), List.of(tints));
+   }
+
+   public static ItemTintSource constantTint(final int color) {
+      return new Constant(color);
+   }
+
+   public static ItemModel.Unbaked composite(final ItemModel.Unbaked... models) {
+      return new CompositeModel.Unbaked(List.of(models), Optional.empty());
+   }
+
+   public static ItemModel.Unbaked specialModel(final Identifier base, final SpecialModelRenderer.Unbaked<?> model) {
+      return specialModel(base, Optional.empty(), model);
+   }
+
+   public static ItemModel.Unbaked specialModel(final Identifier base, final Transformation transformation, final SpecialModelRenderer.Unbaked<?> model) {
+      return specialModel(base, Optional.of(transformation), model);
+   }
+
+   public static ItemModel.Unbaked specialModel(
+      final Identifier base, final Optional<Transformation> transformation, final SpecialModelRenderer.Unbaked<?> model
+   ) {
+      return new SpecialModelWrapper.Unbaked(base, transformation, model);
+   }
+
+   public static RangeSelectItemModel.Entry override(final ItemModel.Unbaked model, final float value) {
+      return new RangeSelectItemModel.Entry(value, model);
+   }
+
+   public static ItemModel.Unbaked rangeSelect(
+      final RangeSelectItemModelProperty property, final ItemModel.Unbaked fallback, final RangeSelectItemModel.Entry... entries
+   ) {
+      return new RangeSelectItemModel.Unbaked(Optional.empty(), property, 1.0F, List.of(entries), Optional.of(fallback));
+   }
+
+   public static ItemModel.Unbaked rangeSelect(
+      final RangeSelectItemModelProperty property, final float scale, final ItemModel.Unbaked fallback, final RangeSelectItemModel.Entry... entries
+   ) {
+      return new RangeSelectItemModel.Unbaked(Optional.empty(), property, scale, List.of(entries), Optional.of(fallback));
+   }
+
+   public static ItemModel.Unbaked rangeSelect(
+      final RangeSelectItemModelProperty property, final ItemModel.Unbaked fallback, final List<RangeSelectItemModel.Entry> entries
+   ) {
+      return new RangeSelectItemModel.Unbaked(Optional.empty(), property, 1.0F, entries, Optional.of(fallback));
+   }
+
+   public static ItemModel.Unbaked rangeSelect(final RangeSelectItemModelProperty property, final List<RangeSelectItemModel.Entry> entries) {
+      return new RangeSelectItemModel.Unbaked(Optional.empty(), property, 1.0F, entries, Optional.empty());
+   }
+
+   public static ItemModel.Unbaked rangeSelect(final RangeSelectItemModelProperty property, final float scale, final List<RangeSelectItemModel.Entry> entries) {
+      return new RangeSelectItemModel.Unbaked(Optional.empty(), property, scale, entries, Optional.empty());
+   }
+
+   public static ItemModel.Unbaked conditional(final ConditionalItemModelProperty property, final ItemModel.Unbaked onTrue, final ItemModel.Unbaked onFalse) {
+      return conditional(Optional.empty(), property, onTrue, onFalse);
+   }
+
+   public static ItemModel.Unbaked conditional(
+      final Transformation transformation, final ConditionalItemModelProperty property, final ItemModel.Unbaked onTrue, final ItemModel.Unbaked onFalse
+   ) {
+      return conditional(Optional.of(transformation), property, onTrue, onFalse);
+   }
+
+   public static ItemModel.Unbaked conditional(
+      final Optional<Transformation> transformation,
+      final ConditionalItemModelProperty property,
+      final ItemModel.Unbaked onTrue,
+      final ItemModel.Unbaked onFalse
+   ) {
+      return new ConditionalItemModel.Unbaked(transformation, property, onTrue, onFalse);
+   }
+
+   public static <T> SelectItemModel.SwitchCase<T> when(final T value, final ItemModel.Unbaked model) {
+      return new SelectItemModel.SwitchCase<>(List.of(value), model);
+   }
+
+   public static <T> SelectItemModel.SwitchCase<T> when(final List<T> values, final ItemModel.Unbaked model) {
+      return new SelectItemModel.SwitchCase<>(values, model);
+   }
+
+   @SafeVarargs
+   public static <T> ItemModel.Unbaked select(
+      final SelectItemModelProperty<T> property, final ItemModel.Unbaked fallback, final SelectItemModel.SwitchCase<T>... cases
+   ) {
+      return select(property, fallback, List.of(cases));
+   }
+
+   public static <T> ItemModel.Unbaked select(
+      final SelectItemModelProperty<T> property, final ItemModel.Unbaked fallback, final List<SelectItemModel.SwitchCase<T>> cases
+   ) {
+      return new SelectItemModel.Unbaked(Optional.empty(), new SelectItemModel.UnbakedSwitch<>(property, cases), Optional.of(fallback));
+   }
+
+   public static <T> ItemModel.Unbaked select(
+      final Transformation transformation,
+      final SelectItemModelProperty<T> property,
+      final ItemModel.Unbaked fallback,
+      final List<SelectItemModel.SwitchCase<T>> cases
+   ) {
+      return new SelectItemModel.Unbaked(Optional.of(transformation), new SelectItemModel.UnbakedSwitch<>(property, cases), Optional.of(fallback));
+   }
+
+   @SafeVarargs
+   public static <T> ItemModel.Unbaked select(final SelectItemModelProperty<T> property, final SelectItemModel.SwitchCase<T>... cases) {
+      return select(property, List.of(cases));
+   }
+
+   public static <T> ItemModel.Unbaked select(final SelectItemModelProperty<T> property, final List<SelectItemModel.SwitchCase<T>> cases) {
+      return new SelectItemModel.Unbaked(Optional.empty(), new SelectItemModel.UnbakedSwitch<>(property, cases), Optional.empty());
+   }
+
+   public static ConditionalItemModelProperty isUsingItem() {
+      return new IsUsingItem();
+   }
+
+   public static ConditionalItemModelProperty hasComponent(final DataComponentType<?> component) {
+      return new HasComponent(component, false);
+   }
+
+   public static ItemModel.Unbaked inOverworld(final ItemModel.Unbaked ifTrue, final ItemModel.Unbaked ifFalse) {
+      return select(new ContextDimension(), ifFalse, when(Level.OVERWORLD, ifTrue));
+   }
+
+   private static <T extends Comparable<T>> List<SelectItemModel.SwitchCase<String>> createBlockPropertySwitchCases(
+      final Property<T> property, final Map<T, ItemModel.Unbaked> cases
+   ) {
+      return cases.entrySet().stream().sorted(Entry.comparingByKey()).map(e -> {
+         String valueName = property.getName(e.getKey());
+         return new SelectItemModel.SwitchCase<>(List.of(valueName), e.getValue());
+      }).toList();
+   }
+
+   public static <T extends Comparable<T>> ItemModel.Unbaked selectBlockItemProperty(
+      final Property<T> property, final ItemModel.Unbaked fallback, final Map<T, ItemModel.Unbaked> cases
+   ) {
+      return select(new ItemBlockState(property.getName()), fallback, createBlockPropertySwitchCases(property, cases));
+   }
+
+   public static <T extends Comparable<T>> ItemModel.Unbaked selectBlockItemProperty(
+      final Transformation transformation, final Property<T> property, final ItemModel.Unbaked fallback, final Map<T, ItemModel.Unbaked> cases
+   ) {
+      return select(transformation, new ItemBlockState(property.getName()), fallback, createBlockPropertySwitchCases(property, cases));
+   }
+
+   public static ItemModel.Unbaked isXmas(final ItemModel.Unbaked onTrue, final ItemModel.Unbaked onFalse) {
+      DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MM-dd", Locale.ROOT);
+      List<String> days = SpecialDates.CHRISTMAS_RANGE.stream().map(formatter::format).toList();
+      return select(LocalTime.create("MM-dd", "", Optional.empty()), onFalse, List.of(when(days, onTrue)));
+   }
 }

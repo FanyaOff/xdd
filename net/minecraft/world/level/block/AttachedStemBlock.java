@@ -1,9 +1,6 @@
 package net.minecraft.world.level.block;
 
 import com.mojang.datafixers.DataFixUtils;
-import com.mojang.datafixers.kinds.App;
-import com.mojang.datafixers.kinds.Applicative;
-import com.mojang.datafixers.util.Function5;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Map;
@@ -24,75 +21,96 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
-import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class AttachedStemBlock extends VegetationBlock {
-  public static final MapCodec<AttachedStemBlock> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-        (App)ResourceKey.codec((ResourceKey)Registries.BLOCK).fieldOf("fruit").forGetter(b -> b.fruit), 
-        (App)ResourceKey.codec((ResourceKey)Registries.BLOCK).fieldOf("stem").forGetter(b -> b.stem), 
-        (App)ResourceKey.codec((ResourceKey)Registries.ITEM).fieldOf("seed").forGetter(b -> b.seed), 
-        (App)TagKey.codec((ResourceKey)Registries.BLOCK).fieldOf("support_blocks").forGetter(b -> b.supportBlocks), 
-        (App)propertiesCodec())
-      .apply((Applicative)i, AttachedStemBlock::new));
-  
-  public MapCodec<AttachedStemBlock> codec() {
-    return CODEC;
-  }
-  
-  public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
-  
-  private static final Map<Direction, VoxelShape> SHAPES = Shapes.rotateHorizontal(Block.boxZ(4.0D, 0.0D, 10.0D, 0.0D, 10.0D));
-  
-  private final ResourceKey<Block> fruit;
-  
-  private final ResourceKey<Block> stem;
-  
-  private final ResourceKey<Item> seed;
-  
-  private final TagKey<Block> supportBlocks;
-  
-  protected AttachedStemBlock(ResourceKey<Block> stem, ResourceKey<Block> fruit, ResourceKey<Item> seed, TagKey<Block> supportBlocks, BlockBehaviour.Properties properties) {
-    super(properties);
-    registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
-    this.stem = stem;
-    this.fruit = fruit;
-    this.seed = seed;
-    this.supportBlocks = supportBlocks;
-  }
-  
-  protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-    return SHAPES.get(state.getValue(FACING));
-  }
-  
-  protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction directionToNeighbour, BlockPos neighbourPos, BlockState neighbourState, RandomSource random) {
-    if (!neighbourState.is(this.fruit) && directionToNeighbour == state.getValue(FACING)) {
-      Optional<Block> stem = level.registryAccess().<Block>lookupOrThrow(Registries.BLOCK).getOptional(this.stem);
-      if (stem.isPresent())
-        return stem.get().defaultBlockState().trySetValue(StemBlock.AGE, Integer.valueOf(7)); 
-    } 
-    return super.updateShape(state, level, ticks, pos, directionToNeighbour, neighbourPos, neighbourState, random);
-  }
-  
-  protected boolean mayPlaceOn(BlockState state, BlockGetter level, BlockPos pos) {
-    return state.is(this.supportBlocks);
-  }
-  
-  protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
-    return new ItemStack((ItemLike)DataFixUtils.orElse(level.registryAccess().<Item>lookupOrThrow(Registries.ITEM).getOptional(this.seed), this));
-  }
-  
-  protected BlockState rotate(BlockState state, Rotation rotation) {
-    return state.setValue(FACING, rotation.rotate((Direction)state.getValue(FACING)));
-  }
-  
-  protected BlockState mirror(BlockState state, Mirror mirror) {
-    return state.rotate(mirror.getRotation((Direction)state.getValue(FACING)));
-  }
-  
-  protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-    builder.add(FACING);
-  }
+   public static final MapCodec<AttachedStemBlock> CODEC = RecordCodecBuilder.mapCodec(
+      i -> i.group(
+            ResourceKey.codec(Registries.BLOCK).fieldOf("fruit").forGetter(b -> b.fruit),
+            ResourceKey.codec(Registries.BLOCK).fieldOf("stem").forGetter(b -> b.stem),
+            ResourceKey.codec(Registries.ITEM).fieldOf("seed").forGetter(b -> b.seed),
+            TagKey.codec(Registries.BLOCK).fieldOf("support_blocks").forGetter(b -> b.supportBlocks),
+            propertiesCodec()
+         )
+         .apply(i, AttachedStemBlock::new)
+   );
+   public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
+   private static final Map<Direction, VoxelShape> SHAPES = Shapes.rotateHorizontal(Block.boxZ(4.0, 0.0, 10.0, 0.0, 10.0));
+   private final ResourceKey<Block> fruit;
+   private final ResourceKey<Block> stem;
+   private final ResourceKey<Item> seed;
+   private final TagKey<Block> supportBlocks;
+
+   @Override
+   public MapCodec<AttachedStemBlock> codec() {
+      return CODEC;
+   }
+
+   protected AttachedStemBlock(
+      final ResourceKey<Block> stem,
+      final ResourceKey<Block> fruit,
+      final ResourceKey<Item> seed,
+      final TagKey<Block> supportBlocks,
+      final BlockBehaviour.Properties properties
+   ) {
+      super(properties);
+      this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
+      this.stem = stem;
+      this.fruit = fruit;
+      this.seed = seed;
+      this.supportBlocks = supportBlocks;
+   }
+
+   @Override
+   protected VoxelShape getShape(final BlockState state, final BlockGetter level, final BlockPos pos, final CollisionContext context) {
+      return SHAPES.get(state.getValue(FACING));
+   }
+
+   @Override
+   protected BlockState updateShape(
+      final BlockState state,
+      final LevelReader level,
+      final ScheduledTickAccess ticks,
+      final BlockPos pos,
+      final Direction directionToNeighbour,
+      final BlockPos neighbourPos,
+      final BlockState neighbourState,
+      final RandomSource random
+   ) {
+      if (!neighbourState.is(this.fruit) && directionToNeighbour == state.getValue(FACING)) {
+         Optional<Block> stem = level.registryAccess().lookupOrThrow(Registries.BLOCK).getOptional(this.stem);
+         if (stem.isPresent()) {
+            return stem.get().defaultBlockState().trySetValue(StemBlock.AGE, 7);
+         }
+      }
+
+      return super.updateShape(state, level, ticks, pos, directionToNeighbour, neighbourPos, neighbourState, random);
+   }
+
+   @Override
+   protected boolean mayPlaceOn(final BlockState state, final BlockGetter level, final BlockPos pos) {
+      return state.is(this.supportBlocks);
+   }
+
+   @Override
+   protected ItemStack getCloneItemStack(final LevelReader level, final BlockPos pos, final BlockState state, final boolean includeData) {
+      return new ItemStack((ItemLike)DataFixUtils.orElse(level.registryAccess().lookupOrThrow(Registries.ITEM).getOptional(this.seed), this));
+   }
+
+   @Override
+   protected BlockState rotate(final BlockState state, final Rotation rotation) {
+      return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+   }
+
+   @Override
+   protected BlockState mirror(final BlockState state, final Mirror mirror) {
+      return state.rotate(mirror.getRotation(state.getValue(FACING)));
+   }
+
+   @Override
+   protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
+      builder.add(FACING);
+   }
 }

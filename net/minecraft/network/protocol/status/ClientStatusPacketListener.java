@@ -5,9 +5,10 @@ import net.minecraft.network.ConnectionProtocol;
 import net.minecraft.network.protocol.ping.ClientPongPacketListener;
 
 public interface ClientStatusPacketListener extends ClientboundPacketListener, ClientPongPacketListener {
-  default ConnectionProtocol protocol() {
-    return ConnectionProtocol.STATUS;
-  }
-  
-  void handleStatusResponse(ClientboundStatusResponsePacket paramClientboundStatusResponsePacket);
+   @Override
+   default ConnectionProtocol protocol() {
+      return ConnectionProtocol.STATUS;
+   }
+
+   void handleStatusResponse(ClientboundStatusResponsePacket packet);
 }

@@ -1,3 +1,4 @@
 package net.minecraft.world.waypoints;
 
-public interface TrackedWaypointManager extends WaypointManager<TrackedWaypoint> {}
+public interface TrackedWaypointManager extends WaypointManager<TrackedWaypoint> {
+}

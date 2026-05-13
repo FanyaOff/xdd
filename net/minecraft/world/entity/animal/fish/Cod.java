@@ -9,27 +9,32 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 
 public class Cod extends AbstractSchoolingFish {
-  public Cod(EntityType<? extends Cod> type, Level level) {
-    super((EntityType)type, level);
-  }
-  
-  public ItemStack getBucketItemStack() {
-    return new ItemStack(Items.COD_BUCKET);
-  }
-  
-  protected SoundEvent getAmbientSound() {
-    return SoundEvents.COD_AMBIENT;
-  }
-  
-  protected SoundEvent getDeathSound() {
-    return SoundEvents.COD_DEATH;
-  }
-  
-  protected SoundEvent getHurtSound(DamageSource source) {
-    return SoundEvents.COD_HURT;
-  }
-  
-  protected SoundEvent getFlopSound() {
-    return SoundEvents.COD_FLOP;
-  }
+   public Cod(final EntityType<? extends Cod> type, final Level level) {
+      super(type, level);
+   }
+
+   @Override
+   public ItemStack getBucketItemStack() {
+      return new ItemStack(Items.COD_BUCKET);
+   }
+
+   @Override
+   protected SoundEvent getAmbientSound() {
+      return SoundEvents.COD_AMBIENT;
+   }
+
+   @Override
+   protected SoundEvent getDeathSound() {
+      return SoundEvents.COD_DEATH;
+   }
+
+   @Override
+   protected SoundEvent getHurtSound(final DamageSource source) {
+      return SoundEvents.COD_HURT;
+   }
+
+   @Override
+   protected SoundEvent getFlopSound() {
+      return SoundEvents.COD_FLOP;
+   }
 }

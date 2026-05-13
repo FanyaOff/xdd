@@ -7,14 +7,15 @@ import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.world.level.block.Block;
 
 public class PlayerHeadItem extends StandingAndWallBlockItem {
-  public PlayerHeadItem(Block block, Block wallBlock, Item.Properties properties) {
-    super(block, wallBlock, Direction.DOWN, properties);
-  }
-  
-  public Component getName(ItemStack itemStack) {
-    ResolvableProfile profile = itemStack.<ResolvableProfile>get(DataComponents.PROFILE);
-    if (profile != null && profile.name().isPresent())
-      return Component.translatable(this.descriptionId + ".named", new Object[] { profile.name().get() }); 
-    return super.getName(itemStack);
-  }
+   public PlayerHeadItem(final Block block, final Block wallBlock, final Item.Properties properties) {
+      super(block, wallBlock, Direction.DOWN, properties);
+   }
+
+   @Override
+   public Component getName(final ItemStack itemStack) {
+      ResolvableProfile profile = itemStack.get(DataComponents.PROFILE);
+      return profile != null && profile.name().isPresent()
+         ? Component.translatable(this.descriptionId + ".named", profile.name().get())
+         : super.getName(itemStack);
+   }
 }

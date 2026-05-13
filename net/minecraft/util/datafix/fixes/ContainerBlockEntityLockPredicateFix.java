@@ -5,20 +5,21 @@ import com.mojang.datafixers.DataFix;
 import com.mojang.datafixers.TypeRewriteRule;
 import com.mojang.datafixers.Typed;
 import com.mojang.datafixers.schemas.Schema;
-import com.mojang.datafixers.types.Type;
-import com.mojang.serialization.Dynamic;
 
 public class ContainerBlockEntityLockPredicateFix extends DataFix {
-  public ContainerBlockEntityLockPredicateFix(Schema outputSchema) {
-    super(outputSchema, false);
-  }
-  
-  protected TypeRewriteRule makeRule() {
-    return fixTypeEverywhereTyped("ContainerBlockEntityLockPredicateFix", (Type)getInputSchema().findChoiceType(References.BLOCK_ENTITY), ContainerBlockEntityLockPredicateFix::fixBlockEntity);
-  }
-  
-  private static Typed<?> fixBlockEntity(Typed<?> entity) {
-    return entity.update(DSL.remainderFinder(), tag -> 
-        tag.renameAndFixField("Lock", "lock", LockComponentPredicateFix::fixLock));
-  }
+   public ContainerBlockEntityLockPredicateFix(final Schema outputSchema) {
+      super(outputSchema, false);
+   }
+
+   protected TypeRewriteRule makeRule() {
+      return this.fixTypeEverywhereTyped(
+         "ContainerBlockEntityLockPredicateFix",
+         this.getInputSchema().findChoiceType(References.BLOCK_ENTITY),
+         ContainerBlockEntityLockPredicateFix::fixBlockEntity
+      );
+   }
+
+   private static Typed<?> fixBlockEntity(final Typed<?> entity) {
+      return entity.update(DSL.remainderFinder(), tag -> tag.renameAndFixField("Lock", "lock", LockComponentPredicateFix::fixLock));
+   }
 }

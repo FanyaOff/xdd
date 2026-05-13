@@ -9,35 +9,41 @@ import java.nio.ByteBuffer;
 import org.joml.Vector4fc;
 
 public interface CommandEncoderBackend {
-  void submit();
-  
-  RenderPassBackend createRenderPass(RenderPassDescriptor paramRenderPassDescriptor);
-  
-  void submitRenderPass();
-  
-  void clearColorTexture(GpuTexture paramGpuTexture, Vector4fc paramVector4fc);
-  
-  void clearColorAndDepthTextures(GpuTexture paramGpuTexture1, Vector4fc paramVector4fc, GpuTexture paramGpuTexture2, double paramDouble);
-  
-  void clearColorAndDepthTextures(GpuTexture paramGpuTexture1, Vector4fc paramVector4fc, GpuTexture paramGpuTexture2, double paramDouble, int paramInt1, int paramInt2, int paramInt3, int paramInt4);
-  
-  void clearDepthTexture(GpuTexture paramGpuTexture, double paramDouble);
-  
-  void writeToBuffer(GpuBufferSlice paramGpuBufferSlice, ByteBuffer paramByteBuffer);
-  
-  void copyToBuffer(GpuBufferSlice paramGpuBufferSlice1, GpuBufferSlice paramGpuBufferSlice2);
-  
-  void writeToTexture(GpuTexture paramGpuTexture, NativeImage paramNativeImage, int paramInt1, int paramInt2, int paramInt3, int paramInt4, int paramInt5, int paramInt6, int paramInt7, int paramInt8);
-  
-  void writeToTexture(GpuTexture paramGpuTexture, ByteBuffer paramByteBuffer, NativeImage.Format paramFormat, int paramInt1, int paramInt2, int paramInt3, int paramInt4, int paramInt5, int paramInt6);
-  
-  void copyTextureToBuffer(GpuTexture paramGpuTexture, GpuBuffer paramGpuBuffer, long paramLong, Runnable paramRunnable, int paramInt);
-  
-  void copyTextureToBuffer(GpuTexture paramGpuTexture, GpuBuffer paramGpuBuffer, long paramLong, Runnable paramRunnable, int paramInt1, int paramInt2, int paramInt3, int paramInt4, int paramInt5);
-  
-  void copyTextureToTexture(GpuTexture paramGpuTexture1, GpuTexture paramGpuTexture2, int paramInt1, int paramInt2, int paramInt3, int paramInt4, int paramInt5, int paramInt6, int paramInt7);
-  
-  GpuFence createFence();
-  
-  void writeTimestamp(GpuQueryPool paramGpuQueryPool, int paramInt);
+   void submit();
+
+   RenderPassBackend createRenderPass(RenderPassDescriptor descriptor);
+
+   void submitRenderPass();
+
+   void clearColorTexture(GpuTexture colorTexture, Vector4fc clearColor);
+
+   void clearColorAndDepthTextures(GpuTexture colorTexture, Vector4fc clearColor, GpuTexture depthTexture, double clearDepth);
+
+   void clearColorAndDepthTextures(
+      GpuTexture colorTexture, Vector4fc clearColor, GpuTexture depthTexture, double clearDepth, int regionX, int regionY, int regionWidth, int regionHeight
+   );
+
+   void clearDepthTexture(GpuTexture depthTexture, double clearDepth);
+
+   void writeToBuffer(GpuBufferSlice destination, ByteBuffer data);
+
+   void copyToBuffer(GpuBufferSlice source, GpuBufferSlice target);
+
+   void writeToTexture(
+      GpuTexture destination, NativeImage source, int mipLevel, int depthOrLayer, int destX, int destY, int width, int height, int sourceX, int sourceY
+   );
+
+   void writeToTexture(
+      GpuTexture destination, ByteBuffer source, NativeImage.Format format, int mipLevel, int depthOrLayer, int destX, int destY, int width, int height
+   );
+
+   void copyTextureToBuffer(GpuTexture source, GpuBuffer destination, long offset, Runnable callback, int mipLevel);
+
+   void copyTextureToBuffer(GpuTexture source, GpuBuffer destination, long offset, Runnable callback, int mipLevel, int x, int y, int width, int height);
+
+   void copyTextureToTexture(GpuTexture source, GpuTexture destination, int mipLevel, int destX, int destY, int sourceX, int sourceY, int width, int height);
+
+   GpuFence createFence();
+
+   void writeTimestamp(GpuQueryPool pool, int index);
 }

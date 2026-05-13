@@ -14,39 +14,44 @@ import java.nio.ByteBuffer;
 import java.util.List;
 import java.util.OptionalDouble;
 import java.util.function.Supplier;
+import org.jspecify.annotations.Nullable;
 
 public interface GpuDeviceBackend {
-  GpuSurfaceBackend createSurface(long paramLong);
-  
-  CommandEncoderBackend createCommandEncoder();
-  
-  GpuSampler createSampler(AddressMode paramAddressMode1, AddressMode paramAddressMode2, FilterMode paramFilterMode1, FilterMode paramFilterMode2, int paramInt, OptionalDouble paramOptionalDouble);
-  
-  GpuTexture createTexture(Supplier<String> paramSupplier, int paramInt1, GpuFormat paramGpuFormat, int paramInt2, int paramInt3, int paramInt4, int paramInt5);
-  
-  GpuTexture createTexture(String paramString, int paramInt1, GpuFormat paramGpuFormat, int paramInt2, int paramInt3, int paramInt4, int paramInt5);
-  
-  GpuTextureView createTextureView(GpuTexture paramGpuTexture);
-  
-  GpuTextureView createTextureView(GpuTexture paramGpuTexture, int paramInt1, int paramInt2);
-  
-  GpuBuffer createBuffer(Supplier<String> paramSupplier, int paramInt, long paramLong);
-  
-  GpuBuffer createBuffer(Supplier<String> paramSupplier, int paramInt, ByteBuffer paramByteBuffer);
-  
-  List<String> getLastDebugMessages();
-  
-  boolean isDebuggingEnabled();
-  
-  CompiledRenderPipeline precompilePipeline(RenderPipeline paramRenderPipeline, ShaderSource paramShaderSource);
-  
-  void clearPipelineCache();
-  
-  void close();
-  
-  GpuQueryPool createTimestampQueryPool(int paramInt);
-  
-  long getTimestampNow();
-  
-  DeviceInfo getDeviceInfo();
+   GpuSurfaceBackend createSurface(long windowHandle);
+
+   CommandEncoderBackend createCommandEncoder();
+
+   GpuSampler createSampler(
+      AddressMode addressModeU, AddressMode addressModeV, FilterMode minFilter, FilterMode magFilter, int maxAnisotropy, OptionalDouble maxLod
+   );
+
+   GpuTexture createTexture(
+      @Nullable Supplier<String> label, @GpuTexture.Usage int usage, GpuFormat format, int width, int height, int depthOrLayers, int mipLevels
+   );
+
+   GpuTexture createTexture(@Nullable String label, @GpuTexture.Usage int usage, GpuFormat format, int width, int height, int depthOrLayers, int mipLevels);
+
+   GpuTextureView createTextureView(GpuTexture texture);
+
+   GpuTextureView createTextureView(GpuTexture texture, int baseMipLevel, int mipLevels);
+
+   GpuBuffer createBuffer(@Nullable Supplier<String> label, @GpuBuffer.Usage int usage, long size);
+
+   GpuBuffer createBuffer(@Nullable Supplier<String> label, @GpuBuffer.Usage int usage, ByteBuffer data);
+
+   List<String> getLastDebugMessages();
+
+   boolean isDebuggingEnabled();
+
+   CompiledRenderPipeline precompilePipeline(RenderPipeline pipeline, @Nullable ShaderSource shaderSource);
+
+   void clearPipelineCache();
+
+   void close();
+
+   GpuQueryPool createTimestampQueryPool(int size);
+
+   long getTimestampNow();
+
+   DeviceInfo getDeviceInfo();
 }

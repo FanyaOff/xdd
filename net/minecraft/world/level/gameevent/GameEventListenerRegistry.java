@@ -4,30 +4,38 @@ import net.minecraft.core.Holder;
 import net.minecraft.world.phys.Vec3;
 
 public interface GameEventListenerRegistry {
-  public static final GameEventListenerRegistry NOOP = new GameEventListenerRegistry() {
+   GameEventListenerRegistry NOOP = new GameEventListenerRegistry() {
+      @Override
       public boolean isEmpty() {
-        return true;
+         return true;
       }
-      
-      public void register(GameEventListener listener) {}
-      
-      public void unregister(GameEventListener listener) {}
-      
-      public boolean visitInRangeListeners(Holder<GameEvent> event, Vec3 sourcePosition, GameEvent.Context context, GameEventListenerRegistry.ListenerVisitor action) {
-        return false;
+
+      @Override
+      public void register(final GameEventListener listener) {
       }
-    };
-  
-  boolean isEmpty();
-  
-  void register(GameEventListener paramGameEventListener);
-  
-  void unregister(GameEventListener paramGameEventListener);
-  
-  boolean visitInRangeListeners(Holder<GameEvent> paramHolder, Vec3 paramVec3, GameEvent.Context paramContext, ListenerVisitor paramListenerVisitor);
-  
-  @FunctionalInterface
-  public static interface ListenerVisitor {
-    void visit(GameEventListener param1GameEventListener, Vec3 param1Vec3);
-  }
+
+      @Override
+      public void unregister(final GameEventListener listener) {
+      }
+
+      @Override
+      public boolean visitInRangeListeners(
+         final Holder<GameEvent> event, final Vec3 sourcePosition, final GameEvent.Context context, final GameEventListenerRegistry.ListenerVisitor action
+      ) {
+         return false;
+      }
+   };
+
+   boolean isEmpty();
+
+   void register(GameEventListener listener);
+
+   void unregister(GameEventListener listener);
+
+   boolean visitInRangeListeners(Holder<GameEvent> event, Vec3 sourcePosition, GameEvent.Context context, GameEventListenerRegistry.ListenerVisitor action);
+
+   @FunctionalInterface
+   interface ListenerVisitor {
+      void visit(GameEventListener listener, Vec3 position);
+   }
 }

@@ -1,5 +1,5 @@
 package net.minecraft.world.level.block.entity;
 
 public interface LidBlockEntity {
-  float getOpenNess(float paramFloat);
+   float getOpenNess(float a);
 }

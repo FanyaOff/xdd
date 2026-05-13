@@ -8,52 +8,52 @@ import net.minecraft.world.level.block.ColorCollection;
 import net.minecraft.world.level.block.WeatheringCopperCollection;
 
 public abstract class BlockItemTagAppender<Element> implements TagAppender<Element> {
-  private final TagAppender<Element> original;
-  
-  public BlockItemTagAppender(TagAppender<Element> original) {
-    this.original = original;
-  }
-  
-  public BlockItemTagAppender<Element> add(ResourceKey<Element> element) {
-    this.original.add(element);
-    return this;
-  }
-  
-  public BlockItemTagAppender<Element> add(BlockItemId... ids) {
-    this.original.addAll(Arrays.<BlockItemId>stream(ids).map(this::convertElement));
-    return this;
-  }
-  
-  public BlockItemTagAppender<Element> addAll(ColorCollection<ResourceKey<Element>> collection) {
-    collection.forEach(this::add);
-    return this;
-  }
-  
-  public BlockItemTagAppender<Element> addAll(WeatheringCopperCollection<ResourceKey<Element>> collection) {
-    collection.forEach(this::add);
-    return this;
-  }
-  
-  @SafeVarargs
-  public final BlockItemTagAppender<Element> add(ResourceKey<Element>... elements) {
-    this.original.add(elements);
-    return this;
-  }
-  
-  public BlockItemTagAppender<Element> addOptional(ResourceKey<Element> element) {
-    this.original.addOptional(element);
-    return this;
-  }
-  
-  public BlockItemTagAppender<Element> addTag(TagKey<Element> tag) {
-    this.original.addTag(tag);
-    return this;
-  }
-  
-  public BlockItemTagAppender<Element> addOptionalTag(TagKey<Element> tag) {
-    this.original.addOptionalTag(tag);
-    return this;
-  }
-  
-  protected abstract ResourceKey<Element> convertElement(BlockItemId paramBlockItemId);
+   private final TagAppender<Element> original;
+
+   public BlockItemTagAppender(final TagAppender<Element> original) {
+      this.original = original;
+   }
+
+   protected abstract ResourceKey<Element> convertElement(BlockItemId element);
+
+   public BlockItemTagAppender<Element> add(final ResourceKey<Element> element) {
+      this.original.add(element);
+      return this;
+   }
+
+   public BlockItemTagAppender<Element> add(final BlockItemId... ids) {
+      this.original.addAll(Arrays.stream(ids).map(this::convertElement));
+      return this;
+   }
+
+   public BlockItemTagAppender<Element> addAll(final ColorCollection<ResourceKey<Element>> collection) {
+      collection.forEach(this::add);
+      return this;
+   }
+
+   public BlockItemTagAppender<Element> addAll(final WeatheringCopperCollection<ResourceKey<Element>> collection) {
+      collection.forEach(this::add);
+      return this;
+   }
+
+   @SafeVarargs
+   public final BlockItemTagAppender<Element> add(final ResourceKey<Element>... elements) {
+      this.original.add(elements);
+      return this;
+   }
+
+   public BlockItemTagAppender<Element> addOptional(final ResourceKey<Element> element) {
+      this.original.addOptional(element);
+      return this;
+   }
+
+   public BlockItemTagAppender<Element> addTag(final TagKey<Element> tag) {
+      this.original.addTag(tag);
+      return this;
+   }
+
+   public BlockItemTagAppender<Element> addOptionalTag(final TagKey<Element> tag) {
+      this.original.addOptionalTag(tag);
+      return this;
+   }
 }

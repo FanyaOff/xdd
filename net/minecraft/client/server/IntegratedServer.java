@@ -9,7 +9,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
@@ -39,7 +38,6 @@ import net.minecraft.stats.Stats;
 import net.minecraft.util.ModCheck;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.util.debugchart.LocalSampleLogger;
-import net.minecraft.util.debugchart.SampleLogger;
 import net.minecraft.util.profiling.Profiler;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.util.thread.BlockableEventLoop;
@@ -50,358 +48,419 @@ import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.ValueInput;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
 public class IntegratedServer extends MinecraftServer {
-  private static final Logger LOGGER = LogUtils.getLogger();
-  
-  private static final int MIN_SIM_DISTANCE = 2;
-  
-  public static final int MAX_PLAYERS = 8;
-  
-  private final Minecraft minecraft;
-  
-  private boolean paused = true;
-  
-  private int publishedPort = -1;
-  
-  private GameType publishedGameType;
-  
-  private LanServerPinger lanPinger;
-  
-  private UUID uuid;
-  
-  private int previousSimulationDistance = 0;
-  
-  private volatile List<SimpleGizmoCollector.GizmoInstance> latestTicksGizmos = new ArrayList<>();
-  
-  private final SimpleGizmoCollector gizmoCollector = new SimpleGizmoCollector();
-  
-  private MultiplayerScope multiplayerScope = MultiplayerScope.OFF;
-  
-  public IntegratedServer(Thread serverThread, Minecraft minecraft, LevelStorageSource.LevelStorageAccess levelStorageAccess, PackRepository packRepository, WorldStem worldStem, Optional<GameRules> gameRules, Services services, LevelLoadListener levelLoadListener) {
-    super(serverThread, levelStorageAccess, packRepository, worldStem, gameRules, minecraft.getProxy(), minecraft.getFixerUpper(), services, levelLoadListener, false, new NotificationManager());
-    setSingleplayerProfile(minecraft.getGameProfile());
-    setDemo(minecraft.isDemo());
-    setPlayerList(new IntegratedPlayerList(this, registries(), this.playerDataStorage));
-    this.minecraft = minecraft;
-  }
-  
-  protected boolean initServer() {
-    LOGGER.info("Starting integrated minecraft server version {}", SharedConstants.getCurrentVersion().name());
-    setUsesAuthentication(true);
-    initializeKeyPair();
-    loadLevel();
-    GameProfile host = getSingleplayerProfile();
-    String levelName = getWorldData().getLevelName();
-    setMotd((host != null) ? (host.name() + " - " + host.name()) : levelName);
-    saveEverything(false, true, true);
-    return true;
-  }
-  
-  public boolean isPaused() {
-    return this.paused;
-  }
-  
-  protected void processPacketsAndTick(boolean sprinting) {
-    try (Gizmos.TemporaryCollection ignored = Gizmos.withCollector(this.gizmoCollector)) {
-      super.processPacketsAndTick(sprinting);
-    } 
-    if (tickRateManager().runsNormally())
-      this.latestTicksGizmos = this.gizmoCollector.drainGizmos(); 
-  }
-  
-  protected void tickServer(BooleanSupplier haveTime) {
-    boolean wasPaused = this.paused;
-    this.paused = (Minecraft.getInstance().isPaused() || getPlayerList().getPlayers().isEmpty());
-    ProfilerFiller profiler = Profiler.get();
-    if (!wasPaused && this.paused) {
-      profiler.push("autoSave");
-      LOGGER.info("Saving and pausing game...");
-      saveEverything(false, false, false);
-      profiler.pop();
-    } 
-    if (this.paused) {
-      tickPaused();
-      return;
-    } 
-    if (wasPaused)
-      forceGameTimeSynchronization(); 
-    super.tickServer(haveTime);
-    int serverViewDistance = Math.max(2, this.minecraft.options.renderDistance().get().intValue());
-    if (serverViewDistance != getPlayerList().getViewDistance()) {
-      LOGGER.info("Changing view distance to {}, from {}", Integer.valueOf(serverViewDistance), Integer.valueOf(getPlayerList().getViewDistance()));
-      getPlayerList().setViewDistance(serverViewDistance);
-    } 
-    int serverSimulationDistance = Math.max(2, this.minecraft.options.simulationDistance().get().intValue());
-    if (serverSimulationDistance != this.previousSimulationDistance) {
-      LOGGER.info("Changing simulation distance to {}, from {}", Integer.valueOf(serverSimulationDistance), Integer.valueOf(this.previousSimulationDistance));
-      getPlayerList().setSimulationDistance(serverSimulationDistance);
-      this.previousSimulationDistance = serverSimulationDistance;
-    } 
-  }
-  
-  protected LocalSampleLogger getTickTimeLogger() {
-    return this.minecraft.getDebugOverlay().getTickTimeLogger();
-  }
-  
-  public boolean isTickTimeLoggingEnabled() {
-    return true;
-  }
-  
-  private void tickPaused() {
-    tickConnection();
-    for (ServerPlayer player : getPlayerList().getPlayers())
-      player.awardStat(Stats.TOTAL_WORLD_TIME); 
-  }
-  
-  public boolean shouldRconBroadcast() {
-    return true;
-  }
-  
-  public boolean shouldInformAdmins() {
-    return true;
-  }
-  
-  public Path getServerDirectory() {
-    return this.minecraft.gameDirectory.toPath();
-  }
-  
-  public boolean isDedicatedServer() {
-    return false;
-  }
-  
-  public int getRateLimitPacketsPerSecond() {
-    return 0;
-  }
-  
-  public boolean useNativeTransport() {
-    return this.minecraft.options.useNativeTransport();
-  }
-  
-  protected void onServerCrash(CrashReport report) {
-    BlockableEventLoop.relayDelayCrash(report);
-  }
-  
-  public SystemReport fillServerSystemReport(SystemReport systemReport) {
-    systemReport.setDetail("Type", "Integrated Server");
-    systemReport.setDetail("Is Modded", () -> getModdedStatus().fullDescription());
-    Objects.requireNonNull(this.minecraft);
-    systemReport.setDetail("Launched Version", this.minecraft::getLaunchedVersion);
-    return systemReport;
-  }
-  
-  public ModCheck getModdedStatus() {
-    return Minecraft.checkModStatus().merge(super.getModdedStatus());
-  }
-  
-  public boolean publishServer(GameType gameMode, boolean allowCommands, int port) {
-    try {
-      this.minecraft.prepareForMultiplayer();
-      this.minecraft.getConnection().prepareKeyPair();
-      getConnection().startTcpServerListener(null, port);
-      LOGGER.info("Started serving on {}", Integer.valueOf(port));
-      this.publishedPort = port;
-      this.lanPinger = new LanServerPinger(getMotd(), "" + port);
-      this.lanPinger.start();
-      this.publishedGameType = gameMode;
-      setCommandsAllowedForAllPlayers(allowCommands);
-      this.minecraft.p2pManager.onHostScopeChanged(this.multiplayerScope);
+   private static final Logger LOGGER = LogUtils.getLogger();
+   private static final int MIN_SIM_DISTANCE = 2;
+   public static final int MAX_PLAYERS = 8;
+   private final Minecraft minecraft;
+   private boolean paused = true;
+   private int publishedPort = -1;
+   private @Nullable GameType publishedGameType;
+   private @Nullable LanServerPinger lanPinger;
+   private @Nullable UUID uuid;
+   private int previousSimulationDistance = 0;
+   private volatile List<SimpleGizmoCollector.GizmoInstance> latestTicksGizmos = new ArrayList<>();
+   private final SimpleGizmoCollector gizmoCollector = new SimpleGizmoCollector();
+   private IntegratedServer.MultiplayerScope multiplayerScope = IntegratedServer.MultiplayerScope.OFF;
+
+   public IntegratedServer(
+      final Thread serverThread,
+      final Minecraft minecraft,
+      final LevelStorageSource.LevelStorageAccess levelStorageAccess,
+      final PackRepository packRepository,
+      final WorldStem worldStem,
+      final Optional<GameRules> gameRules,
+      final Services services,
+      final LevelLoadListener levelLoadListener
+   ) {
+      super(
+         serverThread,
+         levelStorageAccess,
+         packRepository,
+         worldStem,
+         gameRules,
+         minecraft.getProxy(),
+         minecraft.getFixerUpper(),
+         services,
+         levelLoadListener,
+         false,
+         new NotificationManager()
+      );
+      this.setSingleplayerProfile(minecraft.getGameProfile());
+      this.setDemo(minecraft.isDemo());
+      this.setPlayerList(new IntegratedPlayerList(this, this.registries(), this.playerDataStorage));
+      this.minecraft = minecraft;
+   }
+
+   @Override
+   protected boolean initServer() {
+      LOGGER.info("Starting integrated minecraft server version {}", SharedConstants.getCurrentVersion().name());
+      this.setUsesAuthentication(true);
+      this.initializeKeyPair();
+      this.loadLevel();
+      GameProfile host = this.getSingleplayerProfile();
+      String levelName = this.getWorldData().getLevelName();
+      this.setMotd(host != null ? host.name() + " - " + levelName : levelName);
+      this.saveEverything(false, true, true);
       return true;
-    } catch (IOException e) {
+   }
+
+   @Override
+   public boolean isPaused() {
+      return this.paused;
+   }
+
+   @Override
+   protected void processPacketsAndTick(final boolean sprinting) {
+      try (Gizmos.TemporaryCollection ignored = Gizmos.withCollector(this.gizmoCollector)) {
+         super.processPacketsAndTick(sprinting);
+      }
+
+      if (this.tickRateManager().runsNormally()) {
+         this.latestTicksGizmos = this.gizmoCollector.drainGizmos();
+      }
+   }
+
+   @Override
+   protected void tickServer(final BooleanSupplier haveTime) {
+      boolean wasPaused = this.paused;
+      this.paused = Minecraft.getInstance().isPaused() || this.getPlayerList().getPlayers().isEmpty();
+      ProfilerFiller profiler = Profiler.get();
+      if (!wasPaused && this.paused) {
+         profiler.push("autoSave");
+         LOGGER.info("Saving and pausing game...");
+         this.saveEverything(false, false, false);
+         profiler.pop();
+      }
+
+      if (this.paused) {
+         this.tickPaused();
+      } else {
+         if (wasPaused) {
+            this.forceGameTimeSynchronization();
+         }
+
+         super.tickServer(haveTime);
+         int serverViewDistance = Math.max(2, this.minecraft.options.renderDistance().get());
+         if (serverViewDistance != this.getPlayerList().getViewDistance()) {
+            LOGGER.info("Changing view distance to {}, from {}", serverViewDistance, this.getPlayerList().getViewDistance());
+            this.getPlayerList().setViewDistance(serverViewDistance);
+         }
+
+         int serverSimulationDistance = Math.max(2, this.minecraft.options.simulationDistance().get());
+         if (serverSimulationDistance != this.previousSimulationDistance) {
+            LOGGER.info("Changing simulation distance to {}, from {}", serverSimulationDistance, this.previousSimulationDistance);
+            this.getPlayerList().setSimulationDistance(serverSimulationDistance);
+            this.previousSimulationDistance = serverSimulationDistance;
+         }
+      }
+   }
+
+   protected LocalSampleLogger getTickTimeLogger() {
+      return this.minecraft.getDebugOverlay().getTickTimeLogger();
+   }
+
+   @Override
+   public boolean isTickTimeLoggingEnabled() {
+      return true;
+   }
+
+   private void tickPaused() {
+      this.tickConnection();
+
+      for (ServerPlayer player : this.getPlayerList().getPlayers()) {
+         player.awardStat(Stats.TOTAL_WORLD_TIME);
+      }
+   }
+
+   @Override
+   public boolean shouldRconBroadcast() {
+      return true;
+   }
+
+   @Override
+   public boolean shouldInformAdmins() {
+      return true;
+   }
+
+   @Override
+   public Path getServerDirectory() {
+      return this.minecraft.gameDirectory.toPath();
+   }
+
+   @Override
+   public boolean isDedicatedServer() {
       return false;
-    } 
-  }
-  
-  public void applyDefaultGameMode(GameType gameMode) {
-    setDefaultGameType(gameMode);
-    enforceGameTypeForPlayers(getForcedGameType());
-  }
-  
-  public void setCommandsAllowedForAllPlayers(boolean allowCommands) {
-    getPlayerList().setAllowCommandsForAllPlayers(allowCommands);
-    PermissionSet newProfilePermissions = getProfilePermissions(this.minecraft.player.nameAndId());
-    this.minecraft.player.setPermissions(newProfilePermissions);
-    this.minecraft.player.refreshChatAbilities();
-    for (ServerPlayer player : getPlayerList().getPlayers())
-      getPlayerList().sendPlayerPermissionLevel(player); 
-  }
-  
-  public boolean unpublishServer() {
-    if (!isPublished())
-      return false; 
-    LOGGER.info("Unpublishing integrated server (was on port {})", Integer.valueOf(this.publishedPort));
-    getConnection().stopTcpServerListener();
-    if (this.lanPinger != null) {
-      this.lanPinger.interrupt();
-      this.lanPinger = null;
-    } 
-    Component reason = Component.translatable("multiplayer.disconnect.server_shutdown");
-    for (ServerPlayer player : (Iterable<ServerPlayer>)Lists.newArrayList(getPlayerList().getPlayers())) {
-      if (!player.getUUID().equals(this.uuid))
-        player.connection.disconnect(reason); 
-    } 
-    getPlayerList().setAllowCommandsForAllPlayers(false);
-    this.publishedPort = -1;
-    this.publishedGameType = null;
-    MultiplayerScope previousScope = this.multiplayerScope;
-    this.multiplayerScope = MultiplayerScope.OFF;
-    this.minecraft.p2pManager.onHostServerStopping();
-    if (previousScope != MultiplayerScope.OFF)
-      this.minecraft.p2pManager.onHostScopeChanged(MultiplayerScope.OFF); 
-    return true;
-  }
-  
-  public void stopServer() {
-    this.minecraft.p2pManager.onHostServerStopping();
-    super.stopServer();
-    if (this.lanPinger != null) {
-      this.lanPinger.interrupt();
-      this.lanPinger = null;
-    } 
-  }
-  
-  public void onPlayerListChanged() {
-    this.minecraft.p2pManager.notifyJoinStateChanged();
-  }
-  
-  public void halt(boolean wait) {
-    executeBlocking(() -> {
-          List<ServerPlayer> players = Lists.newArrayList(getPlayerList().getPlayers());
-          for (ServerPlayer player : players) {
-            if (!player.getUUID().equals(this.uuid))
-              getPlayerList().remove(player); 
-          } 
-        });
-    super.halt(wait);
-    if (this.lanPinger != null) {
-      this.lanPinger.interrupt();
-      this.lanPinger = null;
-    } 
-  }
-  
-  public boolean isPublished() {
-    return (this.publishedPort > -1);
-  }
-  
-  public int getPort() {
-    return this.publishedPort;
-  }
-  
-  public void setDefaultGameType(GameType gameType) {
-    super.setDefaultGameType(gameType);
-    this.publishedGameType = null;
-  }
-  
-  public LevelBasedPermissionSet operatorUserPermissions() {
-    return LevelBasedPermissionSet.GAMEMASTER;
-  }
-  
-  public LevelBasedPermissionSet getFunctionCompilationPermissions() {
-    return LevelBasedPermissionSet.GAMEMASTER;
-  }
-  
-  public void setUUID(UUID uuid) {
-    this.uuid = uuid;
-  }
-  
-  public boolean isSingleplayerOwner(NameAndId nameAndId) {
-    return (getSingleplayerProfile() != null && nameAndId.name().equalsIgnoreCase(getSingleplayerProfile().name()));
-  }
-  
-  public int getScaledTrackingDistance(int baseRange) {
-    return (int)(this.minecraft.options.entityDistanceScaling().get() * (double)baseRange);
-  }
-  
-  public boolean forceSynchronousWrites() {
-    return this.minecraft.options.syncWrites;
-  }
-  
-  public GameType getForcedGameType() {
-    if (isPublished() && !isHardcore())
-      return (GameType)MoreObjects.firstNonNull(this.publishedGameType, this.worldData.getGameType()); 
-    return null;
-  }
-  
-  protected GlobalPos selectLevelLoadFocusPos() {
-    UUID lastSinglePlayerOwnerUUID = this.worldData.getSinglePlayerUUID();
-    if (lastSinglePlayerOwnerUUID == null)
-      return super.selectLevelLoadFocusPos(); 
-    Optional<CompoundTag> playerData = this.playerDataStorage.load(new NameAndId(lastSinglePlayerOwnerUUID, "<single player owner>"));
-    if (playerData.isEmpty())
-      return super.selectLevelLoadFocusPos(); 
-    try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(LOGGER)) {
-      ValueInput input = TagValueInput.create(reporter, registryAccess(), playerData.get());
-      ServerPlayer.SavedPosition loadedPosition = input.<ServerPlayer.SavedPosition>read(ServerPlayer.SavedPosition.MAP_CODEC).orElse(ServerPlayer.SavedPosition.EMPTY);
-      if (loadedPosition.dimension().isPresent() && loadedPosition.position().isPresent())
-        return new GlobalPos(loadedPosition.dimension().get(), BlockPos.containing(loadedPosition.position().get())); 
-    } 
-    return super.selectLevelLoadFocusPos();
-  }
-  
-  public void sendLowDiskSpaceWarning() {
-    super.sendLowDiskSpaceWarning();
-    this.minecraft.sendLowDiskSpaceWarning();
-  }
-  
-  public void reportChunkLoadFailure(Throwable throwable, RegionStorageInfo storageInfo, ChunkPos pos) {
-    super.reportChunkLoadFailure(throwable, storageInfo, pos);
-    warnOnLowDiskSpace();
-    this.minecraft.execute(() -> SystemToast.onChunkLoadFailure(this.minecraft, pos));
-  }
-  
-  public void reportChunkSaveFailure(Throwable throwable, RegionStorageInfo storageInfo, ChunkPos pos) {
-    super.reportChunkSaveFailure(throwable, storageInfo, pos);
-    warnOnLowDiskSpace();
-    this.minecraft.execute(() -> SystemToast.onChunkSaveFailure(this.minecraft, pos));
-  }
-  
-  public int getMaxPlayers() {
-    return 8;
-  }
-  
-  public Collection<SimpleGizmoCollector.GizmoInstance> getPerTickGizmos() {
-    return this.latestTicksGizmos;
-  }
-  
-  public void setMultiplayerScope(MultiplayerScope multiplayerScope) {
-    this.multiplayerScope = multiplayerScope;
-    this.minecraft.p2pManager.onHostScopeChanged(multiplayerScope);
-  }
-  
-  public MultiplayerScope getMultiplayerScope() {
-    return this.multiplayerScope;
-  }
-  
-  public boolean enforceSecureProfile() {
-    return isPublishedOnline();
-  }
-  
-  public boolean isPublishedOnline() {
-    return (isRunning() && 
-      isPublished() && this.multiplayerScope == MultiplayerScope.ONLINE);
-  }
-  
-  public enum MultiplayerScope {
-    OFF("off"),
-    LAN("lan"),
-    ONLINE("online");
-    
-    private final Component translatable;
-    
-    private final Tooltip tooltip;
-    
-    MultiplayerScope(String key) {
-      this.translatable = Component.translatable("menu.multiplayerOptions.network." + key);
-      this.tooltip = Tooltip.create(Component.translatable("menu.multiplayerOptions.network." + key + ".tooltip"));
-    }
-    
-    public Component getDisplayName() {
-      return this.translatable;
-    }
-    
-    public Tooltip getTooltip() {
-      return this.tooltip;
-    }
-  }
+   }
+
+   @Override
+   public int getRateLimitPacketsPerSecond() {
+      return 0;
+   }
+
+   @Override
+   public boolean useNativeTransport() {
+      return this.minecraft.options.useNativeTransport();
+   }
+
+   @Override
+   protected void onServerCrash(final CrashReport report) {
+      BlockableEventLoop.relayDelayCrash(report);
+   }
+
+   @Override
+   public SystemReport fillServerSystemReport(final SystemReport systemReport) {
+      systemReport.setDetail("Type", "Integrated Server");
+      systemReport.setDetail("Is Modded", () -> this.getModdedStatus().fullDescription());
+      systemReport.setDetail("Launched Version", this.minecraft::getLaunchedVersion);
+      return systemReport;
+   }
+
+   @Override
+   public ModCheck getModdedStatus() {
+      return Minecraft.checkModStatus().merge(super.getModdedStatus());
+   }
+
+   @Override
+   public boolean publishServer(final @Nullable GameType gameMode, final boolean allowCommands, final int port) {
+      try {
+         this.minecraft.prepareForMultiplayer();
+         this.minecraft.getConnection().prepareKeyPair();
+         this.getConnection().startTcpServerListener(null, port);
+         LOGGER.info("Started serving on {}", port);
+         this.publishedPort = port;
+         this.lanPinger = new LanServerPinger(this.getMotd(), port + "");
+         this.lanPinger.start();
+         this.publishedGameType = gameMode;
+         this.setCommandsAllowedForAllPlayers(allowCommands);
+         this.minecraft.p2pManager.onHostScopeChanged(this.multiplayerScope);
+         return true;
+      } catch (IOException var5) {
+         return false;
+      }
+   }
+
+   public void applyDefaultGameMode(final GameType gameMode) {
+      this.setDefaultGameType(gameMode);
+      this.enforceGameTypeForPlayers(this.getForcedGameType());
+   }
+
+   public void setCommandsAllowedForAllPlayers(final boolean allowCommands) {
+      this.getPlayerList().setAllowCommandsForAllPlayers(allowCommands);
+      PermissionSet newProfilePermissions = this.getProfilePermissions(this.minecraft.player.nameAndId());
+      this.minecraft.player.setPermissions(newProfilePermissions);
+      this.minecraft.player.refreshChatAbilities();
+
+      for (ServerPlayer player : this.getPlayerList().getPlayers()) {
+         this.getPlayerList().sendPlayerPermissionLevel(player);
+      }
+   }
+
+   public boolean unpublishServer() {
+      if (!this.isPublished()) {
+         return false;
+      }
+
+      LOGGER.info("Unpublishing integrated server (was on port {})", this.publishedPort);
+      this.getConnection().stopTcpServerListener();
+      if (this.lanPinger != null) {
+         this.lanPinger.interrupt();
+         this.lanPinger = null;
+      }
+
+      Component reason = Component.translatable("multiplayer.disconnect.server_shutdown");
+
+      for (ServerPlayer player : Lists.newArrayList(this.getPlayerList().getPlayers())) {
+         if (!player.getUUID().equals(this.uuid)) {
+            player.connection.disconnect(reason);
+         }
+      }
+
+      this.getPlayerList().setAllowCommandsForAllPlayers(false);
+      this.publishedPort = -1;
+      this.publishedGameType = null;
+      IntegratedServer.MultiplayerScope previousScope = this.multiplayerScope;
+      this.multiplayerScope = IntegratedServer.MultiplayerScope.OFF;
+      this.minecraft.p2pManager.onHostServerStopping();
+      if (previousScope != IntegratedServer.MultiplayerScope.OFF) {
+         this.minecraft.p2pManager.onHostScopeChanged(IntegratedServer.MultiplayerScope.OFF);
+      }
+
+      return true;
+   }
+
+   @Override
+   public void stopServer() {
+      this.minecraft.p2pManager.onHostServerStopping();
+      super.stopServer();
+      if (this.lanPinger != null) {
+         this.lanPinger.interrupt();
+         this.lanPinger = null;
+      }
+   }
+
+   public void onPlayerListChanged() {
+      this.minecraft.p2pManager.notifyJoinStateChanged();
+   }
+
+   @Override
+   public void halt(final boolean wait) {
+      this.executeBlocking(() -> {
+         for (ServerPlayer player : Lists.newArrayList(this.getPlayerList().getPlayers())) {
+            if (!player.getUUID().equals(this.uuid)) {
+               this.getPlayerList().remove(player);
+            }
+         }
+      });
+      super.halt(wait);
+      if (this.lanPinger != null) {
+         this.lanPinger.interrupt();
+         this.lanPinger = null;
+      }
+   }
+
+   @Override
+   public boolean isPublished() {
+      return this.publishedPort > -1;
+   }
+
+   @Override
+   public int getPort() {
+      return this.publishedPort;
+   }
+
+   @Override
+   public void setDefaultGameType(final GameType gameType) {
+      super.setDefaultGameType(gameType);
+      this.publishedGameType = null;
+   }
+
+   @Override
+   public LevelBasedPermissionSet operatorUserPermissions() {
+      return LevelBasedPermissionSet.GAMEMASTER;
+   }
+
+   public LevelBasedPermissionSet getFunctionCompilationPermissions() {
+      return LevelBasedPermissionSet.GAMEMASTER;
+   }
+
+   public void setUUID(final UUID uuid) {
+      this.uuid = uuid;
+   }
+
+   @Override
+   public boolean isSingleplayerOwner(final NameAndId nameAndId) {
+      return this.getSingleplayerProfile() != null && nameAndId.name().equalsIgnoreCase(this.getSingleplayerProfile().name());
+   }
+
+   @Override
+   public int getScaledTrackingDistance(final int baseRange) {
+      return (int)(this.minecraft.options.entityDistanceScaling().get() * baseRange);
+   }
+
+   @Override
+   public boolean forceSynchronousWrites() {
+      return this.minecraft.options.syncWrites;
+   }
+
+   @Override
+   public @Nullable GameType getForcedGameType() {
+      return this.isPublished() && !this.isHardcore() ? (GameType)MoreObjects.firstNonNull(this.publishedGameType, this.worldData.getGameType()) : null;
+   }
+
+   @Override
+   protected GlobalPos selectLevelLoadFocusPos() {
+      UUID lastSinglePlayerOwnerUUID = this.worldData.getSinglePlayerUUID();
+      if (lastSinglePlayerOwnerUUID == null) {
+         return super.selectLevelLoadFocusPos();
+      }
+
+      Optional<CompoundTag> playerData = this.playerDataStorage.load(new NameAndId(lastSinglePlayerOwnerUUID, "<single player owner>"));
+      if (playerData.isEmpty()) {
+         return super.selectLevelLoadFocusPos();
+      }
+
+      try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(LOGGER)) {
+         ValueInput input = TagValueInput.create(reporter, this.registryAccess(), playerData.get());
+         ServerPlayer.SavedPosition loadedPosition = input.<ServerPlayer.SavedPosition>read(ServerPlayer.SavedPosition.MAP_CODEC)
+            .orElse(ServerPlayer.SavedPosition.EMPTY);
+         if (loadedPosition.dimension().isPresent() && loadedPosition.position().isPresent()) {
+            return new GlobalPos(loadedPosition.dimension().get(), BlockPos.containing(loadedPosition.position().get()));
+         }
+      }
+
+      return super.selectLevelLoadFocusPos();
+   }
+
+   @Override
+   public void sendLowDiskSpaceWarning() {
+      super.sendLowDiskSpaceWarning();
+      this.minecraft.sendLowDiskSpaceWarning();
+   }
+
+   @Override
+   public void reportChunkLoadFailure(final Throwable throwable, final RegionStorageInfo storageInfo, final ChunkPos pos) {
+      super.reportChunkLoadFailure(throwable, storageInfo, pos);
+      this.warnOnLowDiskSpace();
+      this.minecraft.execute(() -> SystemToast.onChunkLoadFailure(this.minecraft, pos));
+   }
+
+   @Override
+   public void reportChunkSaveFailure(final Throwable throwable, final RegionStorageInfo storageInfo, final ChunkPos pos) {
+      super.reportChunkSaveFailure(throwable, storageInfo, pos);
+      this.warnOnLowDiskSpace();
+      this.minecraft.execute(() -> SystemToast.onChunkSaveFailure(this.minecraft, pos));
+   }
+
+   @Override
+   public int getMaxPlayers() {
+      return 8;
+   }
+
+   public Collection<SimpleGizmoCollector.GizmoInstance> getPerTickGizmos() {
+      return this.latestTicksGizmos;
+   }
+
+   public void setMultiplayerScope(final IntegratedServer.MultiplayerScope multiplayerScope) {
+      this.multiplayerScope = multiplayerScope;
+      this.minecraft.p2pManager.onHostScopeChanged(multiplayerScope);
+   }
+
+   public IntegratedServer.MultiplayerScope getMultiplayerScope() {
+      return this.multiplayerScope;
+   }
+
+   @Override
+   public boolean enforceSecureProfile() {
+      return this.isPublishedOnline();
+   }
+
+   public boolean isPublishedOnline() {
+      return this.isRunning() && this.isPublished() && this.multiplayerScope == IntegratedServer.MultiplayerScope.ONLINE;
+   }
+
+   public enum MultiplayerScope {
+      OFF("off"),
+      LAN("lan"),
+      ONLINE("online");
+
+      private final Component translatable;
+      private final Tooltip tooltip;
+
+      MultiplayerScope(final String key) {
+         this.translatable = Component.translatable("menu.multiplayerOptions.network." + key);
+         this.tooltip = Tooltip.create(Component.translatable("menu.multiplayerOptions.network." + key + ".tooltip"));
+      }
+
+      public Component getDisplayName() {
+         return this.translatable;
+      }
+
+      public Tooltip getTooltip() {
+         return this.tooltip;
+      }
+   }
 }

@@ -12,62 +12,65 @@ import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
 
 public class OpenServerTask extends LongRunningTask {
-  private static final Logger LOGGER = LogUtils.getLogger();
-  
-  private static final Component TITLE = Component.translatable("mco.configure.world.opening");
-  
-  private final RealmsServer serverData;
-  
-  private final Screen returnScreen;
-  
-  private final boolean join;
-  
-  private final Minecraft minecraft;
-  
-  public OpenServerTask(RealmsServer realmsServer, Screen returnScreen, boolean join, Minecraft minecraft) {
-    this.serverData = realmsServer;
-    this.returnScreen = returnScreen;
-    this.join = join;
-    this.minecraft = minecraft;
-  }
-  
-  public void run() {
-    RealmsClient client = RealmsClient.getOrCreate();
-    for (int i = 0; i < 25; i++) {
-      if (aborted())
-        return; 
-      try {
-        boolean openResult = client.open(this.serverData.id);
-        if (openResult) {
-          this.minecraft.execute(() -> {
-                Screen patt0$temp = this.returnScreen;
-                if (patt0$temp instanceof RealmsConfigureWorldScreen) {
-                  RealmsConfigureWorldScreen screen = (RealmsConfigureWorldScreen)patt0$temp;
-                  screen.stateChanged();
-                } 
-                this.serverData.state = RealmsServer.State.OPEN;
-                if (this.join) {
-                  RealmsMainScreen.play(this.serverData, this.returnScreen);
-                } else {
-                  this.minecraft.gui.setScreen(this.returnScreen);
-                } 
-              });
-          break;
-        } 
-      } catch (RetryCallException e) {
-        if (aborted())
-          return; 
-        pause((long)e.delaySeconds);
-      } catch (Exception e) {
-        if (aborted())
-          return; 
-        LOGGER.error("Failed to open server", (Throwable)e);
-        error(e);
-      } 
-    } 
-  }
-  
-  public Component getTitle() {
-    return TITLE;
-  }
+   private static final Logger LOGGER = LogUtils.getLogger();
+   private static final Component TITLE = Component.translatable("mco.configure.world.opening");
+   private final RealmsServer serverData;
+   private final Screen returnScreen;
+   private final boolean join;
+   private final Minecraft minecraft;
+
+   public OpenServerTask(final RealmsServer realmsServer, final Screen returnScreen, final boolean join, final Minecraft minecraft) {
+      this.serverData = realmsServer;
+      this.returnScreen = returnScreen;
+      this.join = join;
+      this.minecraft = minecraft;
+   }
+
+   @Override
+   public void run() {
+      RealmsClient client = RealmsClient.getOrCreate();
+
+      for (int i = 0; i < 25; i++) {
+         if (this.aborted()) {
+            return;
+         }
+
+         try {
+            boolean openResult = client.open(this.serverData.id);
+            if (openResult) {
+               this.minecraft.execute(() -> {
+                  if (this.returnScreen instanceof RealmsConfigureWorldScreen screen) {
+                     screen.stateChanged();
+                  }
+
+                  this.serverData.state = RealmsServer.State.OPEN;
+                  if (this.join) {
+                     RealmsMainScreen.play(this.serverData, this.returnScreen);
+                  } else {
+                     this.minecraft.gui.setScreen(this.returnScreen);
+                  }
+               });
+               break;
+            }
+         } catch (RetryCallException e) {
+            if (this.aborted()) {
+               return;
+            }
+
+            pause(e.delaySeconds);
+         } catch (Exception e) {
+            if (this.aborted()) {
+               return;
+            }
+
+            LOGGER.error("Failed to open server", e);
+            this.error(e);
+         }
+      }
+   }
+
+   @Override
+   public Component getTitle() {
+      return TITLE;
+   }
 }

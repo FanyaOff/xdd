@@ -2,5 +2,5 @@ package net.minecraft.network.codec;
 
 @FunctionalInterface
 public interface StreamMemberEncoder<O, T> {
-  void encode(T paramT, O paramO);
+   void encode(T value, O output);
 }

@@ -6,17 +6,20 @@ import net.minecraft.world.entity.player.StackedItemContents;
 import net.minecraft.world.item.crafting.RecipeHolder;
 
 public abstract class RecipeBookMenu extends AbstractContainerMenu {
-  public RecipeBookMenu(MenuType<?> menuType, int containerId) {
-    super(menuType, containerId);
-  }
-  
-  public abstract PostPlaceAction handlePlacement(boolean paramBoolean1, boolean paramBoolean2, RecipeHolder<?> paramRecipeHolder, ServerLevel paramServerLevel, Inventory paramInventory);
-  
-  public abstract void fillCraftSlotsStackedContents(StackedItemContents paramStackedItemContents);
-  
-  public abstract RecipeBookType getRecipeBookType();
-  
-  public enum PostPlaceAction {
-    NOTHING, PLACE_GHOST_RECIPE;
-  }
+   public RecipeBookMenu(final MenuType<?> menuType, final int containerId) {
+      super(menuType, containerId);
+   }
+
+   public abstract RecipeBookMenu.PostPlaceAction handlePlacement(
+      boolean useMaxItems, boolean allowDroppingItemsToClear, RecipeHolder<?> recipe, ServerLevel level, Inventory inventory
+   );
+
+   public abstract void fillCraftSlotsStackedContents(StackedItemContents stackedContents);
+
+   public abstract RecipeBookType getRecipeBookType();
+
+   public enum PostPlaceAction {
+      NOTHING,
+      PLACE_GHOST_RECIPE;
+   }
 }

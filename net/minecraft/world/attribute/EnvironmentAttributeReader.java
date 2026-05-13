@@ -4,33 +4,34 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 public interface EnvironmentAttributeReader {
-  public static final EnvironmentAttributeReader EMPTY = new EnvironmentAttributeReader() {
-      public <Value> Value getDimensionValue(EnvironmentAttribute<Value> attribute) {
-        return attribute.defaultValue();
+   EnvironmentAttributeReader EMPTY = new EnvironmentAttributeReader() {
+      @Override
+      public <Value> Value getDimensionValue(final EnvironmentAttribute<Value> attribute) {
+         return attribute.defaultValue();
       }
-      
-      public <Value> Value getValue(EnvironmentAttribute<Value> attribute, Vec3 pos, SpatialAttributeInterpolator biomeInterpolator) {
-        return attribute.defaultValue();
+
+      @Override
+      public <Value> Value getValue(final EnvironmentAttribute<Value> attribute, final Vec3 pos, final @Nullable SpatialAttributeInterpolator biomeInterpolator) {
+         return attribute.defaultValue();
       }
-    };
-  
-  <Value> Value getDimensionValue(EnvironmentAttribute<Value> paramEnvironmentAttribute);
-  
-  default <Value> Value getValue(EnvironmentAttribute<Value> attribute, BlockPos pos) {
-    return getValue(attribute, Vec3.atCenterOf(pos));
-  }
-  
-  default <Value> Value getValue(EnvironmentAttribute<Value> attribute, Vec3 pos) {
-    return getValue(attribute, pos, null);
-  }
-  
-  <Value> Value getValue(EnvironmentAttribute<Value> paramEnvironmentAttribute, Vec3 paramVec3, SpatialAttributeInterpolator paramSpatialAttributeInterpolator);
-  
-  default <Value> Value getValue(LootContext context, EnvironmentAttribute<Value> attribute) {
-    if (attribute.isPositional())
-      return getValue(attribute, context.<Vec3>getParameter(LootContextParams.ORIGIN)); 
-    return getDimensionValue(attribute);
-  }
+   };
+
+   <Value> Value getDimensionValue(EnvironmentAttribute<Value> attribute);
+
+   default <Value> Value getValue(final EnvironmentAttribute<Value> attribute, final BlockPos pos) {
+      return this.getValue(attribute, Vec3.atCenterOf(pos));
+   }
+
+   default <Value> Value getValue(final EnvironmentAttribute<Value> attribute, final Vec3 pos) {
+      return this.getValue(attribute, pos, null);
+   }
+
+   <Value> Value getValue(EnvironmentAttribute<Value> attribute, Vec3 pos, @Nullable SpatialAttributeInterpolator biomeInterpolator);
+
+   default <Value> Value getValue(final LootContext context, final EnvironmentAttribute<Value> attribute) {
+      return attribute.isPositional() ? this.getValue(attribute, context.getParameter(LootContextParams.ORIGIN)) : this.getDimensionValue(attribute);
+   }
 }

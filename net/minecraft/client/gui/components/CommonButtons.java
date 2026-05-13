@@ -1,33 +1,31 @@
 package net.minecraft.client.gui.components;
 
-import java.util.function.Supplier;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 
 public class CommonButtons {
-  public static SpriteIconButton language(int width, Button.OnPress onPress, boolean iconOnly) {
-    SpriteIconButton button = SpriteIconButton.builder(Component.translatable("options.language"), onPress, iconOnly)
-      .width(width)
-      .sprite(Identifier.withDefaultNamespace("icon/language"), 15, 15)
-      .narration(paramSupplier -> Component.translatable("options.language.narration"))
-      .build();
-    button.setTooltip(Tooltip.create(Component.translatable("options.language.tooltip")));
-    return button;
-  }
-  
-  public static SpriteIconButton accessibility(int width, Button.OnPress onPress, boolean iconOnly) {
-    Component text = iconOnly ? Component.translatable("options.accessibility") : Component.translatable("accessibility.onboarding.accessibility.button");
-    SpriteIconButton button = SpriteIconButton.builder(text, onPress, iconOnly)
-      .width(width)
-      .sprite(Identifier.withDefaultNamespace("icon/accessibility"), 15, 15)
-      .narration(paramSupplier -> Component.translatable("accessibility.onboarding.accessibility.button.narration"))
-      .build();
-    button.setTooltip(Tooltip.create(Component.translatable("options.accessibility.tooltip")));
-    return button;
-  }
-  
-  public static FriendsButton friends(int width, Button.OnPress onPress) {
-    return new FriendsButton(width, onPress);
-  }
+   public static SpriteIconButton language(final int width, final Button.OnPress onPress, final boolean iconOnly) {
+      SpriteIconButton button = SpriteIconButton.builder(Component.translatable("options.language"), onPress, iconOnly)
+         .width(width)
+         .sprite(Identifier.withDefaultNamespace("icon/language"), 15, 15)
+         .narration(var0 -> Component.translatable("options.language.narration"))
+         .build();
+      button.setTooltip(Tooltip.create(Component.translatable("options.language.tooltip")));
+      return button;
+   }
+
+   public static SpriteIconButton accessibility(final int width, final Button.OnPress onPress, final boolean iconOnly) {
+      Component text = iconOnly ? Component.translatable("options.accessibility") : Component.translatable("accessibility.onboarding.accessibility.button");
+      SpriteIconButton button = SpriteIconButton.builder(text, onPress, iconOnly)
+         .width(width)
+         .sprite(Identifier.withDefaultNamespace("icon/accessibility"), 15, 15)
+         .narration(var0 -> Component.translatable("accessibility.onboarding.accessibility.button.narration"))
+         .build();
+      button.setTooltip(Tooltip.create(Component.translatable("options.accessibility.tooltip")));
+      return button;
+   }
+
+   public static FriendsButton friends(final int width, final Button.OnPress onPress) {
+      return new FriendsButton(width, onPress);
+   }
 }

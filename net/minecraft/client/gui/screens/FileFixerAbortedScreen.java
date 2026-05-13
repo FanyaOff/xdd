@@ -9,59 +9,65 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.CommonLinks;
+import org.jspecify.annotations.Nullable;
 
 public class FileFixerAbortedScreen extends Screen {
-  protected final LinearLayout layout = LinearLayout.vertical().spacing(8);
-  
-  private final Component message;
-  
-  protected Button backButton;
-  
-  protected Button reportBugButton;
-  
-  protected final Runnable callback;
-  
-  public FileFixerAbortedScreen(Runnable callback, Component message) {
-    super(Component.translatable("upgradeWorld.aborted.title"));
-    this.callback = callback;
-    this.message = message;
-  }
-  
-  public Component getNarrationMessage() {
-    return CommonComponents.joinForNarration(super.getNarrationMessage(), this.message);
-  }
-  
-  protected void init() {
-    super.init();
-    this.layout.defaultCellSetting().alignHorizontallyCenter();
-    this.layout.addChild(new StringWidget(this.title, this.font));
-    this.layout.addChild(new MultiLineTextWidget(this.message, this.font).setMaxWidth(this.width - 50).setMaxRows(15).setCentered(true));
-    LinearLayout buttonLayout = this.layout.<LinearLayout>addChild(LinearLayout.horizontal().spacing(4));
-    buttonLayout.defaultCellSetting().paddingTop(16);
-    addButtons(buttonLayout);
-    this.layout.visitWidgets(this::addRenderableWidget);
-    repositionElements();
-  }
-  
-  protected void repositionElements() {
-    this.layout.arrangeElements();
-    FrameLayout.centerInRectangle(this.layout, getRectangle());
-  }
-  
-  protected void addButtons(LinearLayout buttonLayout) {
-    this.backButton = buttonLayout.<Button>addChild(Button.builder(CommonComponents.GUI_BACK, paramButton -> this.callback.run()).build());
-    this.reportBugButton = buttonLayout.<Button>addChild(Button.builder(Component.translatable("upgradeWorld.aborted.reportBug"), ConfirmLinkScreen.confirmLink(this, CommonLinks.SNAPSHOT_BUGS_FEEDBACK, true)).build());
-  }
-  
-  public boolean shouldCloseOnEsc() {
-    return false;
-  }
-  
-  public boolean keyPressed(KeyEvent event) {
-    if (event.isEscape()) {
-      this.callback.run();
-      return true;
-    } 
-    return super.keyPressed(event);
-  }
+   protected final LinearLayout layout = LinearLayout.vertical().spacing(8);
+   private final Component message;
+   protected @Nullable Button backButton;
+   protected @Nullable Button reportBugButton;
+   protected final Runnable callback;
+
+   public FileFixerAbortedScreen(final Runnable callback, final Component message) {
+      super(Component.translatable("upgradeWorld.aborted.title"));
+      this.callback = callback;
+      this.message = message;
+   }
+
+   @Override
+   public Component getNarrationMessage() {
+      return CommonComponents.joinForNarration(super.getNarrationMessage(), this.message);
+   }
+
+   @Override
+   protected void init() {
+      super.init();
+      this.layout.defaultCellSetting().alignHorizontallyCenter();
+      this.layout.addChild(new StringWidget(this.title, this.font));
+      this.layout.addChild(new MultiLineTextWidget(this.message, this.font).setMaxWidth(this.width - 50).setMaxRows(15).setCentered(true));
+      LinearLayout buttonLayout = this.layout.addChild(LinearLayout.horizontal().spacing(4));
+      buttonLayout.defaultCellSetting().paddingTop(16);
+      this.addButtons(buttonLayout);
+      this.layout.visitWidgets(this::addRenderableWidget);
+      this.repositionElements();
+   }
+
+   @Override
+   protected void repositionElements() {
+      this.layout.arrangeElements();
+      FrameLayout.centerInRectangle(this.layout, this.getRectangle());
+   }
+
+   protected void addButtons(final LinearLayout buttonLayout) {
+      this.backButton = buttonLayout.addChild(Button.builder(CommonComponents.GUI_BACK, var1 -> this.callback.run()).build());
+      this.reportBugButton = buttonLayout.addChild(
+         Button.builder(Component.translatable("upgradeWorld.aborted.reportBug"), ConfirmLinkScreen.confirmLink(this, CommonLinks.SNAPSHOT_BUGS_FEEDBACK, true))
+            .build()
+      );
+   }
+
+   @Override
+   public boolean shouldCloseOnEsc() {
+      return false;
+   }
+
+   @Override
+   public boolean keyPressed(final KeyEvent event) {
+      if (event.isEscape()) {
+         this.callback.run();
+         return true;
+      } else {
+         return super.keyPressed(event);
+      }
+   }
 }

@@ -7,19 +7,19 @@ import net.minecraft.server.players.NameAndId;
 import net.minecraft.server.players.UserBanListEntry;
 
 public interface MinecraftBanListService {
-  void addUserBan(UserBanListEntry paramUserBanListEntry, ClientInfo paramClientInfo);
-  
-  void removeUserBan(NameAndId paramNameAndId, ClientInfo paramClientInfo);
-  
-  Collection<UserBanListEntry> getUserBanEntries();
-  
-  Collection<IpBanListEntry> getIpBanEntries();
-  
-  void addIpBan(IpBanListEntry paramIpBanListEntry, ClientInfo paramClientInfo);
-  
-  void clearIpBans(ClientInfo paramClientInfo);
-  
-  void removeIpBan(String paramString, ClientInfo paramClientInfo);
-  
-  void clearUserBans(ClientInfo paramClientInfo);
+   void addUserBan(UserBanListEntry ban, ClientInfo clientInfo);
+
+   void removeUserBan(NameAndId nameAndId, ClientInfo clientInfo);
+
+   Collection<UserBanListEntry> getUserBanEntries();
+
+   Collection<IpBanListEntry> getIpBanEntries();
+
+   void addIpBan(IpBanListEntry ipBanEntry, ClientInfo clientInfo);
+
+   void clearIpBans(ClientInfo clientInfo);
+
+   void removeIpBan(String ip, ClientInfo clientInfo);
+
+   void clearUserBans(ClientInfo clientInfo);
 }

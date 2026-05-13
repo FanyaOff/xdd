@@ -11,24 +11,25 @@ import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.NearestVisibleLivingEntities;
 
 public class VillagerBabiesSensor extends Sensor<LivingEntity> {
-  public Set<MemoryModuleType<?>> requires() {
-    return (Set<MemoryModuleType<?>>)ImmutableSet.of(MemoryModuleType.VISIBLE_VILLAGER_BABIES);
-  }
-  
-  protected void doTick(ServerLevel level, LivingEntity body) {
-    body.getBrain().setMemory(MemoryModuleType.VISIBLE_VILLAGER_BABIES, getNearestVillagerBabies(body));
-  }
-  
-  private List<LivingEntity> getNearestVillagerBabies(LivingEntity myBody) {
-    return (List<LivingEntity>)ImmutableList.copyOf(getVisibleEntities(myBody).findAll(this::isVillagerBaby));
-  }
-  
-  private boolean isVillagerBaby(LivingEntity entity) {
-    return (entity.is(EntityTypes.VILLAGER) && entity.isBaby());
-  }
-  
-  private NearestVisibleLivingEntities getVisibleEntities(LivingEntity myBody) {
-    return myBody.getBrain().<NearestVisibleLivingEntities>getMemory(MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES)
-      .orElse(NearestVisibleLivingEntities.empty());
-  }
+   @Override
+   public Set<MemoryModuleType<?>> requires() {
+      return ImmutableSet.of(MemoryModuleType.VISIBLE_VILLAGER_BABIES);
+   }
+
+   @Override
+   protected void doTick(final ServerLevel level, final LivingEntity body) {
+      body.getBrain().setMemory(MemoryModuleType.VISIBLE_VILLAGER_BABIES, this.getNearestVillagerBabies(body));
+   }
+
+   private List<LivingEntity> getNearestVillagerBabies(final LivingEntity myBody) {
+      return ImmutableList.copyOf(this.getVisibleEntities(myBody).findAll(this::isVillagerBaby));
+   }
+
+   private boolean isVillagerBaby(final LivingEntity entity) {
+      return entity.is(EntityTypes.VILLAGER) && entity.isBaby();
+   }
+
+   private NearestVisibleLivingEntities getVisibleEntities(final LivingEntity myBody) {
+      return myBody.getBrain().getMemory(MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES).orElse(NearestVisibleLivingEntities.empty());
+   }
 }

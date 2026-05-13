@@ -1,7 +1,8 @@
 package net.minecraft.world.level.entity;
 
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 public interface UUIDLookup<IdentifiedType extends UniquelyIdentifyable> {
-  IdentifiedType lookup(UUID paramUUID);
+   @Nullable IdentifiedType lookup(UUID uuid);
 }

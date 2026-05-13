@@ -16,98 +16,100 @@ import net.minecraft.client.resources.model.sprite.SpriteGetter;
 import net.minecraft.data.AtlasIds;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.world.entity.Entity;
 
 @FunctionalInterface
-public interface EntityRendererProvider<T extends net.minecraft.world.entity.Entity> {
-  EntityRenderer<T, ?> create(Context paramContext);
-  
-  public static class Context {
-    private final EntityRenderDispatcher entityRenderDispatcher;
-    
-    private final BlockModelResolver blockModelResolver;
-    
-    private final ItemModelResolver itemModelResolver;
-    
-    private final MapRenderer mapRenderer;
-    
-    private final ResourceManager resourceManager;
-    
-    private final EntityModelSet modelSet;
-    
-    private final EquipmentAssetManager equipmentAssets;
-    
-    private final Font font;
-    
-    private final EquipmentLayerRenderer equipmentRenderer;
-    
-    private final AtlasManager atlasManager;
-    
-    private final PlayerSkinRenderCache playerSkinRenderCache;
-    
-    public Context(EntityRenderDispatcher entityRenderDispatcher, BlockModelResolver blockModelResolver, ItemModelResolver itemModelResolver, MapRenderer mapRenderer, ResourceManager resourceManager, EntityModelSet modelSet, EquipmentAssetManager equipmentAssets, AtlasManager atlasManager, Font font, PlayerSkinRenderCache playerSkinRenderCache) {
-      this.entityRenderDispatcher = entityRenderDispatcher;
-      this.blockModelResolver = blockModelResolver;
-      this.itemModelResolver = itemModelResolver;
-      this.mapRenderer = mapRenderer;
-      this.resourceManager = resourceManager;
-      this.modelSet = modelSet;
-      this.equipmentAssets = equipmentAssets;
-      this.font = font;
-      this.atlasManager = atlasManager;
-      this.playerSkinRenderCache = playerSkinRenderCache;
-      this.equipmentRenderer = new EquipmentLayerRenderer(equipmentAssets, atlasManager.getAtlasOrThrow(AtlasIds.ARMOR_TRIMS));
-    }
-    
-    public EntityRenderDispatcher getEntityRenderDispatcher() {
-      return this.entityRenderDispatcher;
-    }
-    
-    public BlockModelResolver getBlockModelResolver() {
-      return this.blockModelResolver;
-    }
-    
-    public ItemModelResolver getItemModelResolver() {
-      return this.itemModelResolver;
-    }
-    
-    public MapRenderer getMapRenderer() {
-      return this.mapRenderer;
-    }
-    
-    public ResourceManager getResourceManager() {
-      return this.resourceManager;
-    }
-    
-    public EntityModelSet getModelSet() {
-      return this.modelSet;
-    }
-    
-    public EquipmentAssetManager getEquipmentAssets() {
-      return this.equipmentAssets;
-    }
-    
-    public EquipmentLayerRenderer getEquipmentRenderer() {
-      return this.equipmentRenderer;
-    }
-    
-    public SpriteGetter getSprites() {
-      return this.atlasManager;
-    }
-    
-    public TextureAtlas getAtlas(Identifier sheet) {
-      return this.atlasManager.getAtlasOrThrow(sheet);
-    }
-    
-    public ModelPart bakeLayer(ModelLayerLocation id) {
-      return this.modelSet.bakeLayer(id);
-    }
-    
-    public Font getFont() {
-      return this.font;
-    }
-    
-    public PlayerSkinRenderCache getPlayerSkinRenderCache() {
-      return this.playerSkinRenderCache;
-    }
-  }
+public interface EntityRendererProvider<T extends Entity> {
+   EntityRenderer<T, ?> create(EntityRendererProvider.Context context);
+
+   class Context {
+      private final EntityRenderDispatcher entityRenderDispatcher;
+      private final BlockModelResolver blockModelResolver;
+      private final ItemModelResolver itemModelResolver;
+      private final MapRenderer mapRenderer;
+      private final ResourceManager resourceManager;
+      private final EntityModelSet modelSet;
+      private final EquipmentAssetManager equipmentAssets;
+      private final Font font;
+      private final EquipmentLayerRenderer equipmentRenderer;
+      private final AtlasManager atlasManager;
+      private final PlayerSkinRenderCache playerSkinRenderCache;
+
+      public Context(
+         final EntityRenderDispatcher entityRenderDispatcher,
+         final BlockModelResolver blockModelResolver,
+         final ItemModelResolver itemModelResolver,
+         final MapRenderer mapRenderer,
+         final ResourceManager resourceManager,
+         final EntityModelSet modelSet,
+         final EquipmentAssetManager equipmentAssets,
+         final AtlasManager atlasManager,
+         final Font font,
+         final PlayerSkinRenderCache playerSkinRenderCache
+      ) {
+         this.entityRenderDispatcher = entityRenderDispatcher;
+         this.blockModelResolver = blockModelResolver;
+         this.itemModelResolver = itemModelResolver;
+         this.mapRenderer = mapRenderer;
+         this.resourceManager = resourceManager;
+         this.modelSet = modelSet;
+         this.equipmentAssets = equipmentAssets;
+         this.font = font;
+         this.atlasManager = atlasManager;
+         this.playerSkinRenderCache = playerSkinRenderCache;
+         this.equipmentRenderer = new EquipmentLayerRenderer(equipmentAssets, atlasManager.getAtlasOrThrow(AtlasIds.ARMOR_TRIMS));
+      }
+
+      public EntityRenderDispatcher getEntityRenderDispatcher() {
+         return this.entityRenderDispatcher;
+      }
+
+      public BlockModelResolver getBlockModelResolver() {
+         return this.blockModelResolver;
+      }
+
+      public ItemModelResolver getItemModelResolver() {
+         return this.itemModelResolver;
+      }
+
+      public MapRenderer getMapRenderer() {
+         return this.mapRenderer;
+      }
+
+      public ResourceManager getResourceManager() {
+         return this.resourceManager;
+      }
+
+      public EntityModelSet getModelSet() {
+         return this.modelSet;
+      }
+
+      public EquipmentAssetManager getEquipmentAssets() {
+         return this.equipmentAssets;
+      }
+
+      public EquipmentLayerRenderer getEquipmentRenderer() {
+         return this.equipmentRenderer;
+      }
+
+      public SpriteGetter getSprites() {
+         return this.atlasManager;
+      }
+
+      public TextureAtlas getAtlas(final Identifier sheet) {
+         return this.atlasManager.getAtlasOrThrow(sheet);
+      }
+
+      public ModelPart bakeLayer(final ModelLayerLocation id) {
+         return this.modelSet.bakeLayer(id);
+      }
+
+      public Font getFont() {
+         return this.font;
+      }
+
+      public PlayerSkinRenderCache getPlayerSkinRenderCache() {
+         return this.playerSkinRenderCache;
+      }
+   }
 }

@@ -8,18 +8,30 @@ import java.util.function.Supplier;
 import net.minecraft.util.datafix.fixes.References;
 
 public class V1451_1 extends NamespacedSchema {
-  public V1451_1(int versionKey, Schema parent) {
-    super(versionKey, parent);
-  }
-  
-  public void registerTypes(Schema schema, Map<String, Supplier<TypeTemplate>> entityTypes, Map<String, Supplier<TypeTemplate>> blockEntityTypes) {
-    super.registerTypes(schema, entityTypes, blockEntityTypes);
-    schema.registerType(false, References.CHUNK, () -> DSL.fields("Level", 
-          DSL.optionalFields("Entities", 
-            DSL.list(References.ENTITY_TREE.in(schema)), "TileEntities", 
-            DSL.list(DSL.or(References.BLOCK_ENTITY.in(schema), DSL.remainder())), "TileTicks", 
-            DSL.list(DSL.fields("i", References.BLOCK_NAME.in(schema))), "Sections", 
-            DSL.list(DSL.optionalFields("Palette", 
-                DSL.list(References.BLOCK_STATE.in(schema)))))));
-  }
+   public V1451_1(final int versionKey, final Schema parent) {
+      super(versionKey, parent);
+   }
+
+   public void registerTypes(
+      final Schema schema, final Map<String, Supplier<TypeTemplate>> entityTypes, final Map<String, Supplier<TypeTemplate>> blockEntityTypes
+   ) {
+      super.registerTypes(schema, entityTypes, blockEntityTypes);
+      schema.registerType(
+         false,
+         References.CHUNK,
+         () -> DSL.fields(
+            "Level",
+            DSL.optionalFields(
+               "Entities",
+               DSL.list(References.ENTITY_TREE.in(schema)),
+               "TileEntities",
+               DSL.list(DSL.or(References.BLOCK_ENTITY.in(schema), DSL.remainder())),
+               "TileTicks",
+               DSL.list(DSL.fields("i", References.BLOCK_NAME.in(schema))),
+               "Sections",
+               DSL.list(DSL.optionalFields("Palette", DSL.list(References.BLOCK_STATE.in(schema))))
+            )
+         )
+      );
+   }
 }

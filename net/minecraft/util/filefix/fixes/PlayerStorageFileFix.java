@@ -5,13 +5,14 @@ import net.minecraft.util.filefix.FileFix;
 import net.minecraft.util.filefix.operations.FileFixOperations;
 
 public class PlayerStorageFileFix extends FileFix {
-  public PlayerStorageFileFix(Schema schema) {
-    super(schema);
-  }
-  
-  public void makeFixer() {
-    addFileFixOperation(FileFixOperations.move("advancements", "players/advancements"));
-    addFileFixOperation(FileFixOperations.move("playerdata", "players/data"));
-    addFileFixOperation(FileFixOperations.move("stats", "players/stats"));
-  }
+   public PlayerStorageFileFix(final Schema schema) {
+      super(schema);
+   }
+
+   @Override
+   public void makeFixer() {
+      this.addFileFixOperation(FileFixOperations.move("advancements", "players/advancements"));
+      this.addFileFixOperation(FileFixOperations.move("playerdata", "players/data"));
+      this.addFileFixOperation(FileFixOperations.move("stats", "players/stats"));
+   }
 }

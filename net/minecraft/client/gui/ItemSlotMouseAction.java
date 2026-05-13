@@ -5,11 +5,11 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 public interface ItemSlotMouseAction {
-  boolean matches(Slot paramSlot);
-  
-  boolean onMouseScrolled(double paramDouble1, double paramDouble2, int paramInt, ItemStack paramItemStack);
-  
-  void onStopHovering(Slot paramSlot);
-  
-  void onSlotClicked(Slot paramSlot, ContainerInput paramContainerInput);
+   boolean matches(final Slot slot);
+
+   boolean onMouseScrolled(final double scrollX, final double scrollY, final int slotIndex, final ItemStack itemStack);
+
+   void onStopHovering(final Slot hoveredSlot);
+
+   void onSlotClicked(final Slot slot, ContainerInput containerInput);
 }

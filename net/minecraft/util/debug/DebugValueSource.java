@@ -1,15 +1,16 @@
 package net.minecraft.util.debug;
 
 import net.minecraft.server.level.ServerLevel;
+import org.jspecify.annotations.Nullable;
 
 public interface DebugValueSource {
-  void registerDebugValues(ServerLevel paramServerLevel, Registration paramRegistration);
-  
-  public static interface ValueGetter<T> {
-    T get();
-  }
-  
-  public static interface Registration {
-    <T> void register(DebugSubscription<T> param1DebugSubscription, DebugValueSource.ValueGetter<T> param1ValueGetter);
-  }
+   void registerDebugValues(ServerLevel level, DebugValueSource.Registration registration);
+
+   interface Registration {
+      <T> void register(DebugSubscription<T> subscription, DebugValueSource.ValueGetter<T> getter);
+   }
+
+   interface ValueGetter<T> {
+      @Nullable T get();
+   }
 }

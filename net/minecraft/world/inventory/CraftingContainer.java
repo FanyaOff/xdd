@@ -6,17 +6,17 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
 
 public interface CraftingContainer extends Container, StackedContentsCompatible {
-  int getWidth();
-  
-  int getHeight();
-  
-  List<ItemStack> getItems();
-  
-  default CraftingInput asCraftInput() {
-    return asPositionedCraftInput().input();
-  }
-  
-  default CraftingInput.Positioned asPositionedCraftInput() {
-    return CraftingInput.ofPositioned(getWidth(), getHeight(), getItems());
-  }
+   int getWidth();
+
+   int getHeight();
+
+   List<ItemStack> getItems();
+
+   default CraftingInput asCraftInput() {
+      return this.asPositionedCraftInput().input();
+   }
+
+   default CraftingInput.Positioned asPositionedCraftInput() {
+      return CraftingInput.ofPositioned(this.getWidth(), this.getHeight(), this.getItems());
+   }
 }

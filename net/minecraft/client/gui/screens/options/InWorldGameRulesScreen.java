@@ -18,108 +18,108 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.gamerules.GameRule;
 import net.minecraft.world.level.gamerules.GameRuleMap;
 import net.minecraft.world.level.gamerules.GameRules;
+import org.jspecify.annotations.Nullable;
 
 public class InWorldGameRulesScreen extends AbstractGameRulesScreen implements HasGamemasterPermissionReaction {
-  private static final Component PENDING_TEXT = Component.translatable("editGamerule.inGame.downloadingGamerules");
-  
-  private final GameRuleMap initialValues = GameRuleMap.of();
-  
-  private final List<GameRule<?>> serverProvidedRules = new ArrayList<>();
-  
-  private final ClientPacketListener connection;
-  
-  private final Screen lastScreen;
-  
-  private LoadingDotsWidget loadingDotsWidget;
-  
-  private boolean receivedServerValues = false;
-  
-  public InWorldGameRulesScreen(ClientPacketListener connection, Consumer<Optional<GameRules>> exitCallback, Screen lastScreen) {
-    super(new GameRules(connection.enabledFeatures()), exitCallback);
-    this.connection = connection;
-    this.lastScreen = lastScreen;
-  }
-  
-  protected void initContent() {
-    this.loadingDotsWidget = new LoadingDotsWidget(this.font, PENDING_TEXT);
-    this.layout.addToContents(this.loadingDotsWidget);
-    this.connection.send(new ServerboundClientCommandPacket(ServerboundClientCommandPacket.Action.REQUEST_GAMERULE_VALUES));
-  }
-  
-  protected void onDone() {
-    List<ServerboundSetGameRulePacket.Entry> changedEntries = new ArrayList<>();
-    this.initialValues.keySet().forEach(rule -> collectChangedGameRule(rule, changedEntries));
-    if (!changedEntries.isEmpty())
-      this.connection.send(new ServerboundSetGameRulePacket(changedEntries)); 
-    closeAndApplyChanges();
-  }
-  
-  private <T> void collectChangedGameRule(GameRule<T> rule, List<ServerboundSetGameRulePacket.Entry> entries) {
-    if (hasGameRuleChanged(rule)) {
-      T currentValue = this.gameRules.get(rule);
-      BuiltInRegistries.GAME_RULE.getResourceKey(rule).ifPresent(key -> entries.add(new ServerboundSetGameRulePacket.Entry(key, 
-              
-              rule.serialize(currentValue))));
-    } 
-  }
-  
-  public void onClose() {
-    if (hasPendingChanges()) {
-      this.minecraft.gui.setScreen(new ConfirmScreen(confirmed -> {
-              if (confirmed) {
-                closeAndDiscardChanges();
-              } else {
-                this.minecraft.gui.setScreen(this);
-              } 
-            }, Component.translatable("editGamerule.inGame.discardChanges.title"), 
-            Component.translatable("editGamerule.inGame.discardChanges.message")));
-    } else {
-      closeAndDiscardChanges();
-    } 
-  }
-  
-  private boolean hasPendingChanges() {
-    return this.initialValues.keySet().stream().anyMatch(this::hasGameRuleChanged);
-  }
-  
-  private <T> boolean hasGameRuleChanged(GameRule<T> rule) {
-    return !this.gameRules.<boolean>get(rule).equals(this.initialValues.get(rule));
-  }
-  
-  public void onGameRuleValuesUpdated(Map<ResourceKey<GameRule<?>>, String> values) {
-    if (this.receivedServerValues)
-      return; 
-    this.receivedServerValues = true;
-    values.forEach((key, valueStr) -> {
-          GameRule<?> rule = BuiltInRegistries.GAME_RULE.getValue(key);
-          if (rule != null) {
-            this.serverProvidedRules.add(rule);
-            initializeGameRuleValue(rule, valueStr);
-          } 
-        });
-    if (this.loadingDotsWidget != null)
-      removeWidget(this.loadingDotsWidget); 
-    GameRules serverGameRules = new GameRules(this.serverProvidedRules);
-    this.ruleList = this.layout.<AbstractGameRulesScreen.RuleList>addToContents(new AbstractGameRulesScreen.RuleList(this, serverGameRules));
-    addRenderableWidget(this.ruleList);
-    repositionElements();
-  }
-  
-  private <T> void initializeGameRuleValue(GameRule<T> rule, String valueStr) {
-    rule.deserialize(valueStr).result().ifPresent(value -> {
-          this.initialValues.set(rule, value);
-          this.gameRules.set(rule, value, null);
-        });
-  }
-  
-  public void onGamemasterPermissionChanged(boolean hasGamemasterPermission) {
-    if (!hasGamemasterPermission) {
-      this.minecraft.gui.setScreen(this.lastScreen);
-      Screen screen = this.minecraft.gui.screen();
-      if (screen instanceof HasGamemasterPermissionReaction) {
-        HasGamemasterPermissionReaction hasGamemasterPermissionReaction = (HasGamemasterPermissionReaction)screen;
-        hasGamemasterPermissionReaction.onGamemasterPermissionChanged(hasGamemasterPermission);
-      } 
-    } 
-  }
+   private static final Component PENDING_TEXT = Component.translatable("editGamerule.inGame.downloadingGamerules");
+   private final GameRuleMap initialValues = GameRuleMap.of();
+   private final List<GameRule<?>> serverProvidedRules = new ArrayList<>();
+   private final ClientPacketListener connection;
+   private final Screen lastScreen;
+   private @Nullable LoadingDotsWidget loadingDotsWidget;
+   private boolean receivedServerValues = false;
+
+   public InWorldGameRulesScreen(final ClientPacketListener connection, final Consumer<Optional<GameRules>> exitCallback, final Screen lastScreen) {
+      super(new GameRules(connection.enabledFeatures()), exitCallback);
+      this.connection = connection;
+      this.lastScreen = lastScreen;
+   }
+
+   @Override
+   protected void initContent() {
+      this.loadingDotsWidget = new LoadingDotsWidget(this.font, PENDING_TEXT);
+      this.layout.addToContents(this.loadingDotsWidget);
+      this.connection.send(new ServerboundClientCommandPacket(ServerboundClientCommandPacket.Action.REQUEST_GAMERULE_VALUES));
+   }
+
+   @Override
+   protected void onDone() {
+      List<ServerboundSetGameRulePacket.Entry> changedEntries = new ArrayList<>();
+      this.initialValues.keySet().forEach(rule -> this.collectChangedGameRule((GameRule<?>)rule, changedEntries));
+      if (!changedEntries.isEmpty()) {
+         this.connection.send(new ServerboundSetGameRulePacket(changedEntries));
+      }
+
+      this.closeAndApplyChanges();
+   }
+
+   private <T> void collectChangedGameRule(final GameRule<T> rule, final List<ServerboundSetGameRulePacket.Entry> entries) {
+      if (this.hasGameRuleChanged(rule)) {
+         T currentValue = this.gameRules.get(rule);
+         BuiltInRegistries.GAME_RULE
+            .getResourceKey(rule)
+            .ifPresent(key -> entries.add(new ServerboundSetGameRulePacket.Entry((ResourceKey<GameRule<?>>)key, rule.serialize(currentValue))));
+      }
+   }
+
+   @Override
+   public void onClose() {
+      if (this.hasPendingChanges()) {
+         this.minecraft.gui.setScreen(new ConfirmScreen(confirmed -> {
+            if (confirmed) {
+               this.closeAndDiscardChanges();
+            } else {
+               this.minecraft.gui.setScreen(this);
+            }
+         }, Component.translatable("editGamerule.inGame.discardChanges.title"), Component.translatable("editGamerule.inGame.discardChanges.message")));
+      } else {
+         this.closeAndDiscardChanges();
+      }
+   }
+
+   private boolean hasPendingChanges() {
+      return this.initialValues.keySet().stream().anyMatch(this::hasGameRuleChanged);
+   }
+
+   private <T> boolean hasGameRuleChanged(final GameRule<T> rule) {
+      return !this.gameRules.get(rule).equals(this.initialValues.get(rule));
+   }
+
+   public void onGameRuleValuesUpdated(final Map<ResourceKey<GameRule<?>>, String> values) {
+      if (!this.receivedServerValues) {
+         this.receivedServerValues = true;
+         values.forEach((key, valueStr) -> {
+            GameRule<?> rule = BuiltInRegistries.GAME_RULE.getValue((ResourceKey<GameRule<?>>)key);
+            if (rule != null) {
+               this.serverProvidedRules.add(rule);
+               this.initializeGameRuleValue(rule, valueStr);
+            }
+         });
+         if (this.loadingDotsWidget != null) {
+            this.removeWidget(this.loadingDotsWidget);
+         }
+
+         GameRules serverGameRules = new GameRules(this.serverProvidedRules);
+         this.ruleList = this.layout.addToContents(new AbstractGameRulesScreen.RuleList(serverGameRules));
+         this.addRenderableWidget(this.ruleList);
+         this.repositionElements();
+      }
+   }
+
+   private <T> void initializeGameRuleValue(final GameRule<T> rule, final String valueStr) {
+      rule.deserialize(valueStr).result().ifPresent(value -> {
+         this.initialValues.set(rule, (T)value);
+         this.gameRules.set(rule, (T)value, null);
+      });
+   }
+
+   @Override
+   public void onGamemasterPermissionChanged(final boolean hasGamemasterPermission) {
+      if (!hasGamemasterPermission) {
+         this.minecraft.gui.setScreen(this.lastScreen);
+         if (this.minecraft.gui.screen() instanceof HasGamemasterPermissionReaction screen) {
+            screen.onGamemasterPermissionChanged(hasGamemasterPermission);
+         }
+      }
+   }
 }

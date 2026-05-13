@@ -3,5 +3,5 @@ package net.minecraft.client.gui.font.glyphs;
 import net.minecraft.client.gui.font.TextRenderable;
 
 public interface EffectGlyph {
-  TextRenderable createEffect(float paramFloat1, float paramFloat2, float paramFloat3, float paramFloat4, float paramFloat5, int paramInt1, int paramInt2, float paramFloat6);
+   TextRenderable createEffect(float x0, float y0, float x1, float y1, float depth, int color, int shadowColor, float shadowOffset);
 }

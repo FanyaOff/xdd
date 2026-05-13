@@ -5,37 +5,43 @@ import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
 public interface TaskScheduler<R extends Runnable> extends AutoCloseable {
-  default void close() {}
-  
-  default <Source> CompletableFuture<Source> scheduleWithResult(Consumer<CompletableFuture<Source>> futureConsumer) {
-    CompletableFuture<Source> future = new CompletableFuture<>();
-    schedule(wrapRunnable(() -> futureConsumer.accept(future)));
-    return future;
-  }
-  
-  static TaskScheduler<Runnable> wrapExecutor(final String name, final Executor executor) {
-    return new TaskScheduler<>() {
-        public String name() {
-          return name;
-        }
-        
-        public void schedule(Runnable runnable) {
-          executor.execute(runnable);
-        }
-        
-        public Runnable wrapRunnable(Runnable runnable) {
-          return runnable;
-        }
-        
-        public String toString() {
-          return name;
-        }
+   String name();
+
+   void schedule(final R r);
+
+   @Override
+   default void close() {
+   }
+
+   R wrapRunnable(final Runnable runnable);
+
+   default <Source> CompletableFuture<Source> scheduleWithResult(final Consumer<CompletableFuture<Source>> futureConsumer) {
+      CompletableFuture<Source> future = new CompletableFuture<>();
+      this.schedule(this.wrapRunnable(() -> futureConsumer.accept(future)));
+      return future;
+   }
+
+   static TaskScheduler<Runnable> wrapExecutor(final String name, final Executor executor) {
+      return new TaskScheduler<Runnable>() {
+         @Override
+         public String name() {
+            return name;
+         }
+
+         @Override
+         public void schedule(final Runnable runnable) {
+            executor.execute(runnable);
+         }
+
+         @Override
+         public Runnable wrapRunnable(final Runnable runnable) {
+            return runnable;
+         }
+
+         @Override
+         public String toString() {
+            return name;
+         }
       };
-  }
-  
-  String name();
-  
-  void schedule(R paramR);
-  
-  R wrapRunnable(Runnable paramRunnable);
+   }
 }

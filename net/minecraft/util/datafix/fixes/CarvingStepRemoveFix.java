@@ -9,24 +9,26 @@ import com.mojang.serialization.Dynamic;
 import java.util.Optional;
 
 public class CarvingStepRemoveFix extends DataFix {
-  public CarvingStepRemoveFix(Schema outputSchema) {
-    super(outputSchema, false);
-  }
-  
-  protected TypeRewriteRule makeRule() {
-    return fixTypeEverywhereTyped("CarvingStepRemoveFix", getInputSchema().getType(References.CHUNK), CarvingStepRemoveFix::fixChunk);
-  }
-  
-  private static Typed<?> fixChunk(Typed<?> input) {
-    return input.update(DSL.remainderFinder(), chunkIn -> {
-          Dynamic<?> chunk = chunkIn;
-          Optional<? extends Dynamic<?>> carvingMasks = chunk.get("CarvingMasks").result();
-          if (carvingMasks.isPresent()) {
+   public CarvingStepRemoveFix(final Schema outputSchema) {
+      super(outputSchema, false);
+   }
+
+   protected TypeRewriteRule makeRule() {
+      return this.fixTypeEverywhereTyped("CarvingStepRemoveFix", this.getInputSchema().getType(References.CHUNK), CarvingStepRemoveFix::fixChunk);
+   }
+
+   private static Typed<?> fixChunk(final Typed<?> input) {
+      return input.update(DSL.remainderFinder(), chunkIn -> {
+         Dynamic<?> chunk = chunkIn;
+         Optional<? extends Dynamic<?>> carvingMasks = chunk.get("CarvingMasks").result();
+         if (carvingMasks.isPresent()) {
             Optional<? extends Dynamic<?>> mask = carvingMasks.get().get("AIR").result();
-            if (mask.isPresent())
-              chunk = chunk.set("carving_mask", mask.get()); 
-          } 
-          return chunk.remove("CarvingMasks");
-        });
-  }
+            if (mask.isPresent()) {
+               chunk = chunk.set("carving_mask", mask.get());
+            }
+         }
+
+         return chunk.remove("CarvingMasks");
+      });
+   }
 }

@@ -1,69 +1,54 @@
 package net.minecraft.commands.synchronization.brigadier;
 
 import com.google.gson.JsonObject;
-import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType.StringType;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.synchronization.ArgumentTypeInfo;
 import net.minecraft.network.FriendlyByteBuf;
 
 public class StringArgumentSerializer implements ArgumentTypeInfo<StringArgumentType, StringArgumentSerializer.Template> {
-  public final class Template implements ArgumentTypeInfo.Template<StringArgumentType> {
-    private final StringArgumentType.StringType type;
-    
-    public Template(StringArgumentType.StringType type) {
-      this.type = type;
-    }
-    
-    public StringArgumentType instantiate(CommandBuildContext context) {
-      switch (this.type) {
-        default:
-          throw new MatchException(null, null);
-        case SINGLE_WORD:
-        
-        case QUOTABLE_PHRASE:
-        
-        case GREEDY_PHRASE:
-          break;
-      } 
-      return 
+   public void serializeToNetwork(final StringArgumentSerializer.Template template, final FriendlyByteBuf out) {
+      out.writeEnum(template.type);
+   }
 
-        
-        StringArgumentType.greedyString();
-    }
-    
-    public ArgumentTypeInfo<StringArgumentType, ?> type() {
-      return StringArgumentSerializer.this;
-    }
-  }
-  
-  public void serializeToNetwork(Template template, FriendlyByteBuf out) {
-    out.writeEnum((Enum<?>)template.type);
-  }
-  
-  public Template deserializeFromNetwork(FriendlyByteBuf in) {
-    StringArgumentType.StringType type = in.<StringArgumentType.StringType>readEnum(StringArgumentType.StringType.class);
-    return new Template(type);
-  }
-  
-  public void serializeToJson(Template template, JsonObject out) {
-    switch (template.type) {
-      default:
-        throw new MatchException(null, null);
-      case SINGLE_WORD:
-      
-      case QUOTABLE_PHRASE:
-      
-      case GREEDY_PHRASE:
-        break;
-    } 
-    out.addProperty("type", 
+   public StringArgumentSerializer.Template deserializeFromNetwork(final FriendlyByteBuf in) {
+      StringType type = in.readEnum(StringType.class);
+      return new StringArgumentSerializer.Template(type);
+   }
 
-        
-        "greedy");
-  }
-  
-  public Template unpack(StringArgumentType argument) {
-    return new Template(argument.getType());
-  }
+   public void serializeToJson(final StringArgumentSerializer.Template template, final JsonObject out) {
+      out.addProperty("type", switch (template.type) {
+         case SINGLE_WORD -> "word";
+         case QUOTABLE_PHRASE -> "phrase";
+         case GREEDY_PHRASE -> "greedy";
+         default -> throw new MatchException(null, null);
+      });
+   }
+
+   public StringArgumentSerializer.Template unpack(final StringArgumentType argument) {
+      return new StringArgumentSerializer.Template(argument.getType());
+   }
+
+   public final class Template implements ArgumentTypeInfo.Template<StringArgumentType> {
+      private final StringType type;
+
+      public Template(final StringType type) {
+         this.type = type;
+      }
+
+      public StringArgumentType instantiate(final CommandBuildContext context) {
+         return switch (this.type) {
+            case SINGLE_WORD -> StringArgumentType.word();
+            case QUOTABLE_PHRASE -> StringArgumentType.string();
+            case GREEDY_PHRASE -> StringArgumentType.greedyString();
+            default -> throw new MatchException(null, null);
+         };
+      }
+
+      @Override
+      public ArgumentTypeInfo<StringArgumentType, ?> type() {
+         return StringArgumentSerializer.this;
+      }
+   }
 }

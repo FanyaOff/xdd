@@ -9,17 +9,17 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.concurrent.CompletableFuture;
 
 public abstract class ParserBasedArgument<T> implements ArgumentType<T> {
-  private final CommandArgumentParser<T> parser;
-  
-  public ParserBasedArgument(CommandArgumentParser<T> parser) {
-    this.parser = parser;
-  }
-  
-  public T parse(StringReader reader) throws CommandSyntaxException {
-    return this.parser.parseForCommands(reader);
-  }
-  
-  public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
-    return this.parser.parseForSuggestions(builder);
-  }
+   private final CommandArgumentParser<T> parser;
+
+   public ParserBasedArgument(final CommandArgumentParser<T> parser) {
+      this.parser = parser;
+   }
+
+   public T parse(final StringReader reader) throws CommandSyntaxException {
+      return this.parser.parseForCommands(reader);
+   }
+
+   public <S> CompletableFuture<Suggestions> listSuggestions(final CommandContext<S> context, final SuggestionsBuilder builder) {
+      return this.parser.parseForSuggestions(builder);
+   }
 }

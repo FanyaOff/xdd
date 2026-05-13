@@ -5,9 +5,10 @@ import net.minecraft.network.protocol.game.ServerPacketListener;
 import net.minecraft.network.protocol.ping.ServerPingPacketListener;
 
 public interface ServerStatusPacketListener extends ServerPacketListener, ServerPingPacketListener {
-  default ConnectionProtocol protocol() {
-    return ConnectionProtocol.STATUS;
-  }
-  
-  void handleStatusRequest(ServerboundStatusRequestPacket paramServerboundStatusRequestPacket);
+   @Override
+   default ConnectionProtocol protocol() {
+      return ConnectionProtocol.STATUS;
+   }
+
+   void handleStatusRequest(ServerboundStatusRequestPacket packet);
 }

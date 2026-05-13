@@ -1,8 +1,5 @@
 package net.minecraft.world.level.block;
 
-import com.mojang.datafixers.kinds.App;
-import com.mojang.datafixers.kinds.Applicative;
-import com.mojang.datafixers.util.Function3;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
@@ -15,24 +12,28 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
 public class UntintedParticleLeavesBlock extends LeavesBlock {
-  public static final MapCodec<UntintedParticleLeavesBlock> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-        (App)ExtraCodecs.floatRange(0.0F, 1.0F).fieldOf("leaf_particle_chance").forGetter(e -> e.leafParticleChance), (App)
-        ParticleTypes.CODEC.fieldOf("leaf_particle").forGetter(e -> e.leafParticle), 
-        (App)propertiesCodec())
-      .apply((Applicative)i, UntintedParticleLeavesBlock::new));
-  
-  protected final ParticleOptions leafParticle;
-  
-  public UntintedParticleLeavesBlock(float leafParticleChance, ParticleOptions leafParticle, BlockBehaviour.Properties properties) {
-    super(leafParticleChance, properties);
-    this.leafParticle = leafParticle;
-  }
-  
-  protected void spawnFallingLeavesParticle(Level level, BlockPos pos, RandomSource random) {
-    ParticleUtils.spawnParticleBelow(level, pos, random, this.leafParticle);
-  }
-  
-  public MapCodec<UntintedParticleLeavesBlock> codec() {
-    return CODEC;
-  }
+   public static final MapCodec<UntintedParticleLeavesBlock> CODEC = RecordCodecBuilder.mapCodec(
+      i -> i.group(
+            ExtraCodecs.floatRange(0.0F, 1.0F).fieldOf("leaf_particle_chance").forGetter(e -> e.leafParticleChance),
+            ParticleTypes.CODEC.fieldOf("leaf_particle").forGetter(e -> e.leafParticle),
+            propertiesCodec()
+         )
+         .apply(i, UntintedParticleLeavesBlock::new)
+   );
+   protected final ParticleOptions leafParticle;
+
+   public UntintedParticleLeavesBlock(final float leafParticleChance, final ParticleOptions leafParticle, final BlockBehaviour.Properties properties) {
+      super(leafParticleChance, properties);
+      this.leafParticle = leafParticle;
+   }
+
+   @Override
+   protected void spawnFallingLeavesParticle(final Level level, final BlockPos pos, final RandomSource random) {
+      ParticleUtils.spawnParticleBelow(level, pos, random, this.leafParticle);
+   }
+
+   @Override
+   public MapCodec<UntintedParticleLeavesBlock> codec() {
+      return CODEC;
+   }
 }

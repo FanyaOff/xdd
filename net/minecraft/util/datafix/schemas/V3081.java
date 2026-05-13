@@ -8,16 +8,17 @@ import java.util.function.Supplier;
 import net.minecraft.util.datafix.fixes.References;
 
 public class V3081 extends NamespacedSchema {
-  public V3081(int versionKey, Schema parent) {
-    super(versionKey, parent);
-  }
-  
-  public Map<String, Supplier<TypeTemplate>> registerEntities(Schema schema) {
-    Map<String, Supplier<TypeTemplate>> map = super.registerEntities(schema);
-    schema.register(map, "minecraft:warden", () -> DSL.optionalFields("listener", 
-          DSL.optionalFields("event", 
-            DSL.optionalFields("game_event", 
-              References.GAME_EVENT_NAME.in(schema)))));
-    return map;
-  }
+   public V3081(final int versionKey, final Schema parent) {
+      super(versionKey, parent);
+   }
+
+   public Map<String, Supplier<TypeTemplate>> registerEntities(final Schema schema) {
+      Map<String, Supplier<TypeTemplate>> map = super.registerEntities(schema);
+      schema.register(
+         map,
+         "minecraft:warden",
+         () -> DSL.optionalFields("listener", DSL.optionalFields("event", DSL.optionalFields("game_event", References.GAME_EVENT_NAME.in(schema))))
+      );
+      return map;
+   }
 }

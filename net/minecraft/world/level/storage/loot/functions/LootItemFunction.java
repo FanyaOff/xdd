@@ -8,13 +8,15 @@ import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootContextUser;
 
 public interface LootItemFunction extends LootContextUser, BiFunction<ItemStack, LootContext, ItemStack> {
-  MapCodec<? extends LootItemFunction> codec();
-  
-  static Consumer<ItemStack> decorate(BiFunction<ItemStack, LootContext, ItemStack> function, Consumer<ItemStack> output, LootContext context) {
-    return drop -> output.accept(function.apply(drop, context));
-  }
-  
-  public static interface Builder {
-    LootItemFunction build();
-  }
+   MapCodec<? extends LootItemFunction> codec();
+
+   static Consumer<ItemStack> decorate(
+      final BiFunction<ItemStack, LootContext, ItemStack> function, final Consumer<ItemStack> output, final LootContext context
+   ) {
+      return drop -> output.accept(function.apply(drop, context));
+   }
+
+   interface Builder {
+      LootItemFunction build();
+   }
 }

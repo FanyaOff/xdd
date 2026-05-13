@@ -10,48 +10,54 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 
 public class MobSensor<T extends LivingEntity> extends Sensor<T> {
-  private final BiPredicate<T, LivingEntity> mobTest;
-  
-  private final Predicate<T> readyTest;
-  
-  private final MemoryModuleType<Boolean> toSet;
-  
-  private final int memoryTimeToLive;
-  
-  public MobSensor(int scanRate, BiPredicate<T, LivingEntity> mobTest, Predicate<T> readyTest, MemoryModuleType<Boolean> toSet, int memoryTimeToLive) {
-    super(scanRate);
-    this.mobTest = mobTest;
-    this.readyTest = readyTest;
-    this.toSet = toSet;
-    this.memoryTimeToLive = memoryTimeToLive;
-  }
-  
-  protected void doTick(ServerLevel level, T body) {
-    if (!this.readyTest.test(body)) {
-      clearMemory(body);
-    } else {
-      checkForMobsNearby(body);
-    } 
-  }
-  
-  public Set<MemoryModuleType<?>> requires() {
-    return Set.of(MemoryModuleType.NEAREST_LIVING_ENTITIES);
-  }
-  
-  public void checkForMobsNearby(T body) {
-    Optional<List<LivingEntity>> livingEntitiesMemory = body.getBrain().getMemory(MemoryModuleType.NEAREST_LIVING_ENTITIES);
-    if (livingEntitiesMemory.isEmpty())
-      return; 
-    boolean mobPresent = livingEntitiesMemory.get().stream().anyMatch(entity -> this.mobTest.test(body, entity));
-    if (mobPresent)
-      mobDetected(body); 
-  }
-  
-  public void mobDetected(T body) {
-    body.getBrain().setMemoryWithExpiry(this.toSet, Boolean.valueOf(true), (long)this.memoryTimeToLive);
-  }
-  
-  public void clearMemory(T body) {
-    body.getBrain().eraseMemory(this.toSet);
-  }
+   private final BiPredicate<T, LivingEntity> mobTest;
+   private final Predicate<T> readyTest;
+   private final MemoryModuleType<Boolean> toSet;
+   private final int memoryTimeToLive;
+
+   public MobSensor(
+      final int scanRate,
+      final BiPredicate<T, LivingEntity> mobTest,
+      final Predicate<T> readyTest,
+      final MemoryModuleType<Boolean> toSet,
+      final int memoryTimeToLive
+   ) {
+      super(scanRate);
+      this.mobTest = mobTest;
+      this.readyTest = readyTest;
+      this.toSet = toSet;
+      this.memoryTimeToLive = memoryTimeToLive;
+   }
+
+   @Override
+   protected void doTick(final ServerLevel level, final T body) {
+      if (!this.readyTest.test(body)) {
+         this.clearMemory(body);
+      } else {
+         this.checkForMobsNearby(body);
+      }
+   }
+
+   @Override
+   public Set<MemoryModuleType<?>> requires() {
+      return Set.of(MemoryModuleType.NEAREST_LIVING_ENTITIES);
+   }
+
+   public void checkForMobsNearby(final T body) {
+      Optional<List<LivingEntity>> livingEntitiesMemory = body.getBrain().getMemory(MemoryModuleType.NEAREST_LIVING_ENTITIES);
+      if (!livingEntitiesMemory.isEmpty()) {
+         boolean mobPresent = livingEntitiesMemory.get().stream().anyMatch(entity -> this.mobTest.test(body, entity));
+         if (mobPresent) {
+            this.mobDetected(body);
+         }
+      }
+   }
+
+   public void mobDetected(final T body) {
+      body.getBrain().setMemoryWithExpiry(this.toSet, true, this.memoryTimeToLive);
+   }
+
+   public void clearMemory(final T body) {
+      body.getBrain().eraseMemory(this.toSet);
+   }
 }

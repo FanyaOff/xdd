@@ -6,11 +6,10 @@ import net.minecraft.client.model.geom.builders.MeshTransformer;
 import net.minecraft.client.renderer.entity.state.CatRenderState;
 
 public class AdultCatModel extends AdultFelineModel<CatRenderState> {
-  public static final MeshTransformer CAT_TRANSFORMER = MeshTransformer.scaling(0.8F);
-  
-  public static final CubeDeformation COLLAR_DEFORMATION = new CubeDeformation(0.01F);
-  
-  public AdultCatModel(ModelPart root) {
-    super(root);
-  }
+   public static final MeshTransformer CAT_TRANSFORMER = MeshTransformer.scaling(0.8F);
+   public static final CubeDeformation COLLAR_DEFORMATION = new CubeDeformation(0.01F);
+
+   public AdultCatModel(final ModelPart root) {
+      super(root);
+   }
 }

@@ -9,26 +9,32 @@ import net.minecraft.client.gui.screens.options.OptionsSubScreen;
 import net.minecraft.network.chat.Component;
 
 public class ControlsScreen extends OptionsSubScreen {
-  private static final Component TITLE = Component.translatable("controls.title");
-  
-  private static OptionInstance<?>[] options(Options options) {
-    return new OptionInstance[] { options.toggleCrouch(), 
-        options.toggleSprint(), 
-        options.toggleAttack(), 
-        options.toggleUse(), 
-        options.autoJump(), 
-        options.sprintWindow(), 
-        options.operatorItemsTab() };
-  }
-  
-  public ControlsScreen(Screen lastScreen, Options options) {
-    super(lastScreen, options, TITLE);
-  }
-  
-  protected void addOptions() {
-    this.list.addSmall(
-        Button.builder(Component.translatable("options.mouse_settings"), paramButton -> this.minecraft.gui.setScreen(new MouseSettingsScreen(this, this.options))).build(), 
-        Button.builder(Component.translatable("controls.keybinds"), paramButton -> this.minecraft.gui.setScreen(new KeyBindsScreen(this, this.options))).build());
-    this.list.addSmall(options(this.options));
-  }
+   private static final Component TITLE = Component.translatable("controls.title");
+
+   private static OptionInstance<?>[] options(final Options options) {
+      return new OptionInstance[]{
+         options.toggleCrouch(),
+         options.toggleSprint(),
+         options.toggleAttack(),
+         options.toggleUse(),
+         options.autoJump(),
+         options.sprintWindow(),
+         options.operatorItemsTab()
+      };
+   }
+
+   public ControlsScreen(final Screen lastScreen, final Options options) {
+      super(lastScreen, options, TITLE);
+   }
+
+   @Override
+   protected void addOptions() {
+      this.list
+         .addSmall(
+            Button.builder(Component.translatable("options.mouse_settings"), var1 -> this.minecraft.gui.setScreen(new MouseSettingsScreen(this, this.options)))
+               .build(),
+            Button.builder(Component.translatable("controls.keybinds"), var1 -> this.minecraft.gui.setScreen(new KeyBindsScreen(this, this.options))).build()
+         );
+      this.list.addSmall(options(this.options));
+   }
 }

@@ -1,7 +1,6 @@
 package net.minecraft.world.level.block;
 
 import com.mojang.serialization.MapCodec;
-import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
@@ -13,47 +12,61 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
+import org.jspecify.annotations.Nullable;
 
 public class MangroveRootsBlock extends Block implements SimpleWaterloggedBlock {
-  public static final MapCodec<MangroveRootsBlock> CODEC = simpleCodec(MangroveRootsBlock::new);
-  
-  public MapCodec<MangroveRootsBlock> codec() {
-    return CODEC;
-  }
-  
-  public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
-  
-  protected MangroveRootsBlock(BlockBehaviour.Properties properties) {
-    super(properties);
-    registerDefaultState(this.stateDefinition.any().setValue(WATERLOGGED, Boolean.valueOf(false)));
-  }
-  
-  protected boolean skipRendering(BlockState state, BlockState neighborState, Direction direction) {
-    return (neighborState.is(Blocks.MANGROVE_ROOTS) && direction.getAxis() == Direction.Axis.Y);
-  }
-  
-  public BlockState getStateForPlacement(BlockPlaceContext context) {
-    FluidState replacedFluidState = context.getLevel().getFluidState(context.getClickedPos());
-    boolean isWaterSource = replacedFluidState.is(Fluids.WATER);
-    return super.getStateForPlacement(context).setValue(WATERLOGGED, Boolean.valueOf(isWaterSource));
-  }
-  
-  protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction directionToNeighbour, BlockPos neighbourPos, BlockState neighbourState, RandomSource random) {
-    if ((Boolean)state.getValue(WATERLOGGED))
-      ticks.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level)); 
-    return super.updateShape(state, level, ticks, pos, directionToNeighbour, neighbourPos, neighbourState, random);
-  }
-  
-  protected FluidState getFluidState(BlockState state) {
-    if ((Boolean)state.getValue(WATERLOGGED))
-      return Fluids.WATER.getSource(false); 
-    return super.getFluidState(state);
-  }
-  
-  protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-    builder.add(WATERLOGGED);
-  }
+   public static final MapCodec<MangroveRootsBlock> CODEC = simpleCodec(MangroveRootsBlock::new);
+   public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
+
+   @Override
+   public MapCodec<MangroveRootsBlock> codec() {
+      return CODEC;
+   }
+
+   protected MangroveRootsBlock(final BlockBehaviour.Properties properties) {
+      super(properties);
+      this.registerDefaultState(this.stateDefinition.any().setValue(WATERLOGGED, false));
+   }
+
+   @Override
+   protected boolean skipRendering(final BlockState state, final BlockState neighborState, final Direction direction) {
+      return neighborState.is(Blocks.MANGROVE_ROOTS) && direction.getAxis() == Direction.Axis.Y;
+   }
+
+   @Override
+   public @Nullable BlockState getStateForPlacement(final BlockPlaceContext context) {
+      FluidState replacedFluidState = context.getLevel().getFluidState(context.getClickedPos());
+      boolean isWaterSource = replacedFluidState.is(Fluids.WATER);
+      return super.getStateForPlacement(context).setValue(WATERLOGGED, isWaterSource);
+   }
+
+   @Override
+   protected BlockState updateShape(
+      final BlockState state,
+      final LevelReader level,
+      final ScheduledTickAccess ticks,
+      final BlockPos pos,
+      final Direction directionToNeighbour,
+      final BlockPos neighbourPos,
+      final BlockState neighbourState,
+      final RandomSource random
+   ) {
+      if (state.getValue(WATERLOGGED)) {
+         ticks.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+      }
+
+      return super.updateShape(state, level, ticks, pos, directionToNeighbour, neighbourPos, neighbourState, random);
+   }
+
+   @Override
+   protected FluidState getFluidState(final BlockState state) {
+      return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
+   }
+
+   @Override
+   protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
+      builder.add(WATERLOGGED);
+   }
 }

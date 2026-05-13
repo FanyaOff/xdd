@@ -1,9 +1,6 @@
 package net.minecraft.world.level.storage.loot.entries;
 
-import com.mojang.datafixers.kinds.App;
-import com.mojang.datafixers.kinds.Applicative;
 import com.mojang.datafixers.util.Either;
-import com.mojang.datafixers.util.Function5;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -21,51 +18,54 @@ import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 
 public class NestedLootTable extends LootPoolSingletonContainer {
-  public static final MapCodec<NestedLootTable> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-        (App)Codec.either(LootTable.KEY_CODEC, LootTable.DIRECT_CODEC)
-
-        
-        .fieldOf("value").forGetter(e -> e.contents))
-      .and(singletonFields(i)).apply((Applicative)i, NestedLootTable::new));
-  
-  public static final ProblemReporter.PathElement INLINE_LOOT_TABLE_PATH_ELEMENT = new ProblemReporter.PathElement() {
+   public static final MapCodec<NestedLootTable> MAP_CODEC = RecordCodecBuilder.mapCodec(
+      i -> i.group(Codec.either(LootTable.KEY_CODEC, LootTable.DIRECT_CODEC).fieldOf("value").forGetter(e -> e.contents))
+         .and(singletonFields(i))
+         .apply(i, NestedLootTable::new)
+   );
+   public static final ProblemReporter.PathElement INLINE_LOOT_TABLE_PATH_ELEMENT = new ProblemReporter.PathElement() {
+      @Override
       public String get() {
-        return "->{inline}";
+         return "->{inline}";
       }
-    };
-  
-  private final Either<ResourceKey<LootTable>, LootTable> contents;
-  
-  private NestedLootTable(Either<ResourceKey<LootTable>, LootTable> contents, int weight, int quality, List<LootItemCondition> conditions, List<LootItemFunction> functions) {
-    super(weight, quality, conditions, functions);
-    this.contents = contents;
-  }
-  
-  public MapCodec<NestedLootTable> codec() {
-    return MAP_CODEC;
-  }
-  
-  public void createItemStack(Consumer<ItemStack> output, LootContext context) {
-    ((LootTable)this.contents.map(name -> 
-        context.getResolver().get(name).map(Holder::value).orElse(LootTable.EMPTY), table -> 
-        table))
-      .getRandomItemsRaw(context, output);
-  }
-  
-  public void validate(ValidationContext context) {
-    super.validate(context);
-    this.contents.ifLeft(id -> 
-        Validatable.validateReference(context, id))
-      
-      .ifRight(lootTable -> 
-        lootTable.validate(context.forChild(INLINE_LOOT_TABLE_PATH_ELEMENT)));
-  }
-  
-  public static LootPoolSingletonContainer.Builder<?> lootTableReference(ResourceKey<LootTable> name) {
-    return simpleBuilder((weight, quality, conditions, functions) -> new NestedLootTable(Either.left(name), weight, quality, conditions, functions));
-  }
-  
-  public static LootPoolSingletonContainer.Builder<?> inlineLootTable(LootTable table) {
-    return simpleBuilder((weight, quality, conditions, functions) -> new NestedLootTable(Either.right(table), weight, quality, conditions, functions));
-  }
+   };
+   private final Either<ResourceKey<LootTable>, LootTable> contents;
+
+   private NestedLootTable(
+      final Either<ResourceKey<LootTable>, LootTable> contents,
+      final int weight,
+      final int quality,
+      final List<LootItemCondition> conditions,
+      final List<LootItemFunction> functions
+   ) {
+      super(weight, quality, conditions, functions);
+      this.contents = contents;
+   }
+
+   @Override
+   public MapCodec<NestedLootTable> codec() {
+      return MAP_CODEC;
+   }
+
+   @Override
+   public void createItemStack(final Consumer<ItemStack> output, final LootContext context) {
+      ((LootTable)this.contents.map(name -> context.getResolver().get(name).map(Holder::value).orElse(LootTable.EMPTY), table -> table))
+         .getRandomItemsRaw(context, output);
+   }
+
+   @Override
+   public void validate(final ValidationContext context) {
+      super.validate(context);
+      this.contents
+         .ifLeft(id -> Validatable.validateReference(context, id))
+         .ifRight(lootTable -> lootTable.validate(context.forChild(INLINE_LOOT_TABLE_PATH_ELEMENT)));
+   }
+
+   public static LootPoolSingletonContainer.Builder<?> lootTableReference(final ResourceKey<LootTable> name) {
+      return simpleBuilder((weight, quality, conditions, functions) -> new NestedLootTable(Either.left(name), weight, quality, conditions, functions));
+   }
+
+   public static LootPoolSingletonContainer.Builder<?> inlineLootTable(final LootTable table) {
+      return simpleBuilder((weight, quality, conditions, functions) -> new NestedLootTable(Either.right(table), weight, quality, conditions, functions));
+   }
 }

@@ -6,63 +6,79 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelHeightAccessor;
 
 public class DerivedLevelData implements ServerLevelData {
-  private final WorldData worldData;
-  
-  private final ServerLevelData wrapped;
-  
-  public DerivedLevelData(WorldData worldData, ServerLevelData wrapped) {
-    this.worldData = worldData;
-    this.wrapped = wrapped;
-  }
-  
-  public LevelData.RespawnData getRespawnData() {
-    return this.wrapped.getRespawnData();
-  }
-  
-  public long getGameTime() {
-    return this.wrapped.getGameTime();
-  }
-  
-  public String getLevelName() {
-    return this.worldData.getLevelName();
-  }
-  
-  public GameType getGameType() {
-    return this.worldData.getGameType();
-  }
-  
-  public void setGameTime(long time) {}
-  
-  public void setSpawn(LevelData.RespawnData respawnData) {
-    this.wrapped.setSpawn(respawnData);
-  }
-  
-  public void setGameType(GameType gameType) {}
-  
-  public boolean isHardcore() {
-    return this.worldData.isHardcore();
-  }
-  
-  public boolean isAllowCommands() {
-    return this.worldData.isAllowCommands();
-  }
-  
-  public boolean isInitialized() {
-    return this.wrapped.isInitialized();
-  }
-  
-  public void setInitialized(boolean initialized) {}
-  
-  public Difficulty getDifficulty() {
-    return this.worldData.getDifficulty();
-  }
-  
-  public boolean isDifficultyLocked() {
-    return this.worldData.isDifficultyLocked();
-  }
-  
-  public void fillCrashReportCategory(CrashReportCategory category, LevelHeightAccessor levelHeightAccessor) {
-    category.setDetail("Derived", Boolean.valueOf(true));
-    this.wrapped.fillCrashReportCategory(category, levelHeightAccessor);
-  }
+   private final WorldData worldData;
+   private final ServerLevelData wrapped;
+
+   public DerivedLevelData(final WorldData worldData, final ServerLevelData wrapped) {
+      this.worldData = worldData;
+      this.wrapped = wrapped;
+   }
+
+   @Override
+   public LevelData.RespawnData getRespawnData() {
+      return this.wrapped.getRespawnData();
+   }
+
+   @Override
+   public long getGameTime() {
+      return this.wrapped.getGameTime();
+   }
+
+   @Override
+   public String getLevelName() {
+      return this.worldData.getLevelName();
+   }
+
+   @Override
+   public GameType getGameType() {
+      return this.worldData.getGameType();
+   }
+
+   @Override
+   public void setGameTime(final long time) {
+   }
+
+   @Override
+   public void setSpawn(final LevelData.RespawnData respawnData) {
+      this.wrapped.setSpawn(respawnData);
+   }
+
+   @Override
+   public void setGameType(final GameType gameType) {
+   }
+
+   @Override
+   public boolean isHardcore() {
+      return this.worldData.isHardcore();
+   }
+
+   @Override
+   public boolean isAllowCommands() {
+      return this.worldData.isAllowCommands();
+   }
+
+   @Override
+   public boolean isInitialized() {
+      return this.wrapped.isInitialized();
+   }
+
+   @Override
+   public void setInitialized(final boolean initialized) {
+   }
+
+   @Override
+   public Difficulty getDifficulty() {
+      return this.worldData.getDifficulty();
+   }
+
+   @Override
+   public boolean isDifficultyLocked() {
+      return this.worldData.isDifficultyLocked();
+   }
+
+   @Override
+   public void fillCrashReportCategory(final CrashReportCategory category, final LevelHeightAccessor levelHeightAccessor) {
+      category.setDetail("Derived", true);
+      this.wrapped.fillCrashReportCategory(category, levelHeightAccessor);
+   }
 }

@@ -1,7 +1,7 @@
 package net.minecraft.nbt;
 
 public class NbtAccounterException extends NbtException {
-  public NbtAccounterException(String message) {
-    super(message);
-  }
+   public NbtAccounterException(final String message) {
+      super(message);
+   }
 }

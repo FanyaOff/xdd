@@ -19,46 +19,36 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 @StackTrace(false)
 @Enabled(false)
 public class StructureGenerationEvent extends Event {
-  public static final String EVENT_NAME = "minecraft.StructureGeneration";
-  
-  public static final EventType TYPE = EventType.getEventType(StructureGenerationEvent.class);
-  
-  @Name("chunkPosX")
-  @Label("Chunk X Position")
-  public final int chunkPosX;
-  
-  @Name("chunkPosZ")
-  @Label("Chunk Z Position")
-  public final int chunkPosZ;
-  
-  @Name("structure")
-  @Label("Structure")
-  public final String structure;
-  
-  @Name("level")
-  @Label("Level")
-  public final String level;
-  
-  @Name("success")
-  @Label("Success")
-  public boolean success;
-  
-  public StructureGenerationEvent(ChunkPos sourceChunkPos, Holder<Structure> structure, ResourceKey<Level> level) {
-    this.chunkPosX = sourceChunkPos.x();
-    this.chunkPosZ = sourceChunkPos.z();
-    this.structure = structure.getRegisteredName();
-    this.level = level.identifier().toString();
-  }
-  
-  public static interface Fields {
-    public static final String CHUNK_POS_X = "chunkPosX";
-    
-    public static final String CHUNK_POS_Z = "chunkPosZ";
-    
-    public static final String STRUCTURE = "structure";
-    
-    public static final String LEVEL = "level";
-    
-    public static final String SUCCESS = "success";
-  }
+   public static final String EVENT_NAME = "minecraft.StructureGeneration";
+   public static final EventType TYPE = EventType.getEventType(StructureGenerationEvent.class);
+   @Name("chunkPosX")
+   @Label("Chunk X Position")
+   public final int chunkPosX;
+   @Name("chunkPosZ")
+   @Label("Chunk Z Position")
+   public final int chunkPosZ;
+   @Name("structure")
+   @Label("Structure")
+   public final String structure;
+   @Name("level")
+   @Label("Level")
+   public final String level;
+   @Name("success")
+   @Label("Success")
+   public boolean success;
+
+   public StructureGenerationEvent(final ChunkPos sourceChunkPos, final Holder<Structure> structure, final ResourceKey<Level> level) {
+      this.chunkPosX = sourceChunkPos.x();
+      this.chunkPosZ = sourceChunkPos.z();
+      this.structure = structure.getRegisteredName();
+      this.level = level.identifier().toString();
+   }
+
+   public interface Fields {
+      String CHUNK_POS_X = "chunkPosX";
+      String CHUNK_POS_Z = "chunkPosZ";
+      String STRUCTURE = "structure";
+      String LEVEL = "level";
+      String SUCCESS = "success";
+   }
 }

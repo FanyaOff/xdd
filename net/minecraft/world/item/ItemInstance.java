@@ -5,15 +5,13 @@ import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponents;
 
 public interface ItemInstance extends TypedInstance<Item>, DataComponentGetter {
-  public static final String FIELD_ID = "id";
-  
-  public static final String FIELD_COUNT = "count";
-  
-  public static final String FIELD_COMPONENTS = "components";
-  
-  int count();
-  
-  default int getMaxStackSize() {
-    return getOrDefault(DataComponents.MAX_STACK_SIZE, Integer.valueOf(1));
-  }
+   String FIELD_ID = "id";
+   String FIELD_COUNT = "count";
+   String FIELD_COMPONENTS = "components";
+
+   int count();
+
+   default int getMaxStackSize() {
+      return this.getOrDefault(DataComponents.MAX_STACK_SIZE, 1);
+   }
 }

@@ -5,18 +5,18 @@ import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
 
 public class MonitoredLocalFrameDecoder extends ChannelInboundHandlerAdapter {
-  private final BandwidthDebugMonitor monitor;
-  
-  public MonitoredLocalFrameDecoder(BandwidthDebugMonitor monitor) {
-    this.monitor = monitor;
-  }
-  
-  public void channelRead(ChannelHandlerContext ctx, Object msg) {
-    msg = HiddenByteBuf.unpack(msg);
-    if (msg instanceof ByteBuf) {
-      ByteBuf in = (ByteBuf)msg;
-      this.monitor.onReceive(in.readableBytes());
-    } 
-    ctx.fireChannelRead(msg);
-  }
+   private final BandwidthDebugMonitor monitor;
+
+   public MonitoredLocalFrameDecoder(final BandwidthDebugMonitor monitor) {
+      this.monitor = monitor;
+   }
+
+   public void channelRead(final ChannelHandlerContext ctx, Object msg) {
+      msg = HiddenByteBuf.unpack(msg);
+      if (msg instanceof ByteBuf in) {
+         this.monitor.onReceive(in.readableBytes());
+      }
+
+      ctx.fireChannelRead(msg);
+   }
 }

@@ -14,83 +14,102 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.storage.RegionFileVersion;
 import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
 public interface JvmProfiler {
-  public static final JvmProfiler INSTANCE = (Runtime.class.getModule().getLayer().findModule("jdk.jfr").isPresent() && FlightRecorder.isAvailable()) ? JfrProfiler.getInstance() : new NoOpProfiler();
-  
-  boolean start(Environment paramEnvironment);
-  
-  Path stop();
-  
-  boolean isRunning();
-  
-  boolean isAvailable();
-  
-  void onServerTick(float paramFloat);
-  
-  void onClientTick(int paramInt);
-  
-  void onPacketReceived(ConnectionProtocol paramConnectionProtocol, PacketType<?> paramPacketType, SocketAddress paramSocketAddress, int paramInt);
-  
-  void onPacketSent(ConnectionProtocol paramConnectionProtocol, PacketType<?> paramPacketType, SocketAddress paramSocketAddress, int paramInt);
-  
-  void onRegionFileRead(RegionStorageInfo paramRegionStorageInfo, ChunkPos paramChunkPos, RegionFileVersion paramRegionFileVersion, int paramInt);
-  
-  void onRegionFileWrite(RegionStorageInfo paramRegionStorageInfo, ChunkPos paramChunkPos, RegionFileVersion paramRegionFileVersion, int paramInt);
-  
-  ProfiledDuration onWorldLoadedStarted();
-  
-  ProfiledDuration onChunkGenerate(ChunkPos paramChunkPos, ResourceKey<Level> paramResourceKey, String paramString);
-  
-  ProfiledDuration onStructureGenerate(ChunkPos paramChunkPos, ResourceKey<Level> paramResourceKey, Holder<Structure> paramHolder);
-  
-  public static class NoOpProfiler implements JvmProfiler {
-    private static final Logger LOGGER = LogUtils.getLogger();
-    
-    private static final ProfiledDuration NO_OP_COMMIT = ignored -> {
-      
-      };
-    
-    public boolean start(Environment environment) {
-      LOGGER.warn("Attempted to start Flight Recorder, but it's not supported on this JVM");
-      return false;
-    }
-    
-    public Path stop() {
-      throw new IllegalStateException("Attempted to stop Flight Recorder, but it's not supported on this JVM");
-    }
-    
-    public boolean isRunning() {
-      return false;
-    }
-    
-    public boolean isAvailable() {
-      return false;
-    }
-    
-    public void onPacketReceived(ConnectionProtocol protocol, PacketType<?> packetId, SocketAddress remoteAddress, int readableBytes) {}
-    
-    public void onPacketSent(ConnectionProtocol protocol, PacketType<?> packetId, SocketAddress remoteAddress, int writtenBytes) {}
-    
-    public void onRegionFileRead(RegionStorageInfo info, ChunkPos pos, RegionFileVersion version, int readBytes) {}
-    
-    public void onRegionFileWrite(RegionStorageInfo info, ChunkPos pos, RegionFileVersion version, int writtenBytes) {}
-    
-    public void onServerTick(float averageTickTime) {}
-    
-    public void onClientTick(int fps) {}
-    
-    public ProfiledDuration onWorldLoadedStarted() {
-      return NO_OP_COMMIT;
-    }
-    
-    public ProfiledDuration onChunkGenerate(ChunkPos pos, ResourceKey<Level> dimension, String name) {
-      return null;
-    }
-    
-    public ProfiledDuration onStructureGenerate(ChunkPos sourceChunkPos, ResourceKey<Level> dimension, Holder<Structure> structure) {
-      return NO_OP_COMMIT;
-    }
-  }
+   JvmProfiler INSTANCE = Runtime.class.getModule().getLayer().findModule("jdk.jfr").isPresent() && FlightRecorder.isAvailable()
+      ? JfrProfiler.getInstance()
+      : new JvmProfiler.NoOpProfiler();
+
+   boolean start(Environment environment);
+
+   Path stop();
+
+   boolean isRunning();
+
+   boolean isAvailable();
+
+   void onServerTick(float averageTickTime);
+
+   void onClientTick(int fps);
+
+   void onPacketReceived(final ConnectionProtocol protocol, final PacketType<?> packetId, final SocketAddress remoteAddress, final int readableBytes);
+
+   void onPacketSent(final ConnectionProtocol protocol, final PacketType<?> packetId, final SocketAddress remoteAddress, final int writtenBytes);
+
+   void onRegionFileRead(RegionStorageInfo info, ChunkPos pos, RegionFileVersion version, int readBytes);
+
+   void onRegionFileWrite(RegionStorageInfo info, ChunkPos pos, RegionFileVersion version, int writtenBytes);
+
+   @Nullable ProfiledDuration onWorldLoadedStarted();
+
+   @Nullable ProfiledDuration onChunkGenerate(ChunkPos pos, ResourceKey<Level> dimension, String name);
+
+   @Nullable ProfiledDuration onStructureGenerate(ChunkPos sourceChunkPos, ResourceKey<Level> dimension, Holder<Structure> structure);
+
+   class NoOpProfiler implements JvmProfiler {
+      private static final Logger LOGGER = LogUtils.getLogger();
+      private static final ProfiledDuration NO_OP_COMMIT = ignored -> {};
+
+      @Override
+      public boolean start(final Environment environment) {
+         LOGGER.warn("Attempted to start Flight Recorder, but it's not supported on this JVM");
+         return false;
+      }
+
+      @Override
+      public Path stop() {
+         throw new IllegalStateException("Attempted to stop Flight Recorder, but it's not supported on this JVM");
+      }
+
+      @Override
+      public boolean isRunning() {
+         return false;
+      }
+
+      @Override
+      public boolean isAvailable() {
+         return false;
+      }
+
+      @Override
+      public void onPacketReceived(final ConnectionProtocol protocol, final PacketType<?> packetId, final SocketAddress remoteAddress, final int readableBytes) {
+      }
+
+      @Override
+      public void onPacketSent(final ConnectionProtocol protocol, final PacketType<?> packetId, final SocketAddress remoteAddress, final int writtenBytes) {
+      }
+
+      @Override
+      public void onRegionFileRead(final RegionStorageInfo info, final ChunkPos pos, final RegionFileVersion version, final int readBytes) {
+      }
+
+      @Override
+      public void onRegionFileWrite(final RegionStorageInfo info, final ChunkPos pos, final RegionFileVersion version, final int writtenBytes) {
+      }
+
+      @Override
+      public void onServerTick(final float averageTickTime) {
+      }
+
+      @Override
+      public void onClientTick(final int fps) {
+      }
+
+      @Override
+      public ProfiledDuration onWorldLoadedStarted() {
+         return NO_OP_COMMIT;
+      }
+
+      @Override
+      public @Nullable ProfiledDuration onChunkGenerate(final ChunkPos pos, final ResourceKey<Level> dimension, final String name) {
+         return null;
+      }
+
+      @Override
+      public ProfiledDuration onStructureGenerate(final ChunkPos sourceChunkPos, final ResourceKey<Level> dimension, final Holder<Structure> structure) {
+         return NO_OP_COMMIT;
+      }
+   }
 }

@@ -5,11 +5,12 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
 public class AirItem extends Item {
-  public AirItem(Item.Properties properties) {
-    super(properties);
-  }
-  
-  public Component getName(ItemStack itemStack) {
-    return itemStack.typeHolder().components().<Component>getOrDefault(DataComponents.ITEM_NAME, CommonComponents.EMPTY);
-  }
+   public AirItem(final Item.Properties properties) {
+      super(properties);
+   }
+
+   @Override
+   public Component getName(final ItemStack itemStack) {
+      return itemStack.typeHolder().components().getOrDefault(DataComponents.ITEM_NAME, CommonComponents.EMPTY);
+   }
 }

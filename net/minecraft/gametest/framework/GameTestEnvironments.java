@@ -7,15 +7,14 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 
 public interface GameTestEnvironments {
-  public static final String DEFAULT = "default";
-  
-  public static final ResourceKey<TestEnvironmentDefinition<?>> DEFAULT_KEY = create("default");
-  
-  private static ResourceKey<TestEnvironmentDefinition<?>> create(String name) {
-    return ResourceKey.create(Registries.TEST_ENVIRONMENT, Identifier.withDefaultNamespace(name));
-  }
-  
-  static void bootstrap(BootstrapContext<TestEnvironmentDefinition<?>> context) {
-    context.register(DEFAULT_KEY, new TestEnvironmentDefinition.AllOf(List.of()));
-  }
+   String DEFAULT = "default";
+   ResourceKey<TestEnvironmentDefinition<?>> DEFAULT_KEY = create("default");
+
+   private static ResourceKey<TestEnvironmentDefinition<?>> create(final String name) {
+      return ResourceKey.create(Registries.TEST_ENVIRONMENT, Identifier.withDefaultNamespace(name));
+   }
+
+   static void bootstrap(final BootstrapContext<TestEnvironmentDefinition<?>> context) {
+      context.register(DEFAULT_KEY, new TestEnvironmentDefinition.AllOf(List.of()));
+   }
 }

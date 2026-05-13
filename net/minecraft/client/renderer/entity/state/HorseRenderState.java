@@ -4,7 +4,6 @@ import net.minecraft.world.entity.animal.equine.Markings;
 import net.minecraft.world.entity.animal.equine.Variant;
 
 public class HorseRenderState extends EquineRenderState {
-  public Variant variant = Variant.WHITE;
-  
-  public Markings markings = Markings.NONE;
+   public Variant variant = Variant.WHITE;
+   public Markings markings = Markings.NONE;
 }

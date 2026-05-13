@@ -12,25 +12,35 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.projectile.hurtingprojectile.windcharge.AbstractWindCharge;
 
 public class WindChargeRenderer extends EntityRenderer<AbstractWindCharge, EntityRenderState> {
-  private static final Identifier TEXTURE_LOCATION = Identifier.withDefaultNamespace("textures/entity/projectiles/wind_charge.png");
-  
-  private final WindChargeModel model;
-  
-  public WindChargeRenderer(EntityRendererProvider.Context context) {
-    super(context);
-    this.model = new WindChargeModel(context.bakeLayer(ModelLayers.WIND_CHARGE));
-  }
-  
-  public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
-    submitNodeCollector.submitModel(this.model, state, poseStack, RenderTypes.breezeWind(TEXTURE_LOCATION, xOffset(state.ageInTicks) % 1.0F, 0.0F), state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor, null);
-    super.submit(state, poseStack, submitNodeCollector, camera);
-  }
-  
-  protected float xOffset(float t) {
-    return t * 0.03F;
-  }
-  
-  public EntityRenderState createRenderState() {
-    return new EntityRenderState();
-  }
+   private static final Identifier TEXTURE_LOCATION = Identifier.withDefaultNamespace("textures/entity/projectiles/wind_charge.png");
+   private final WindChargeModel model;
+
+   public WindChargeRenderer(final EntityRendererProvider.Context context) {
+      super(context);
+      this.model = new WindChargeModel(context.bakeLayer(ModelLayers.WIND_CHARGE));
+   }
+
+   @Override
+   public void submit(final EntityRenderState state, final PoseStack poseStack, final SubmitNodeCollector submitNodeCollector, final CameraRenderState camera) {
+      submitNodeCollector.submitModel(
+         this.model,
+         state,
+         poseStack,
+         RenderTypes.breezeWind(TEXTURE_LOCATION, this.xOffset(state.ageInTicks) % 1.0F, 0.0F),
+         state.lightCoords,
+         OverlayTexture.NO_OVERLAY,
+         state.outlineColor,
+         null
+      );
+      super.submit(state, poseStack, submitNodeCollector, camera);
+   }
+
+   protected float xOffset(final float t) {
+      return t * 0.03F;
+   }
+
+   @Override
+   public EntityRenderState createRenderState() {
+      return new EntityRenderState();
+   }
 }

@@ -6,83 +6,83 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.GameType;
 
 public interface MinecraftServerSettingsService {
-  boolean isAutoSave();
-  
-  boolean setAutoSave(boolean paramBoolean, ClientInfo paramClientInfo);
-  
-  Difficulty getDifficulty();
-  
-  Difficulty setDifficulty(Difficulty paramDifficulty, ClientInfo paramClientInfo);
-  
-  boolean isEnforceWhitelist();
-  
-  boolean setEnforceWhitelist(boolean paramBoolean, ClientInfo paramClientInfo);
-  
-  boolean isUsingWhitelist();
-  
-  boolean setUsingWhitelist(boolean paramBoolean, ClientInfo paramClientInfo);
-  
-  int getMaxPlayers();
-  
-  int setMaxPlayers(int paramInt, ClientInfo paramClientInfo);
-  
-  int getPauseWhenEmptySeconds();
-  
-  int setPauseWhenEmptySeconds(int paramInt, ClientInfo paramClientInfo);
-  
-  int getPlayerIdleTimeout();
-  
-  int setPlayerIdleTimeout(int paramInt, ClientInfo paramClientInfo);
-  
-  boolean allowFlight();
-  
-  boolean setAllowFlight(boolean paramBoolean, ClientInfo paramClientInfo);
-  
-  int getSpawnProtectionRadius();
-  
-  int setSpawnProtectionRadius(int paramInt, ClientInfo paramClientInfo);
-  
-  String getMotd();
-  
-  String setMotd(String paramString, ClientInfo paramClientInfo);
-  
-  boolean forceGameMode();
-  
-  boolean setForceGameMode(boolean paramBoolean, ClientInfo paramClientInfo);
-  
-  GameType getGameMode();
-  
-  GameType setGameMode(GameType paramGameType, ClientInfo paramClientInfo);
-  
-  int getViewDistance();
-  
-  int setViewDistance(int paramInt, ClientInfo paramClientInfo);
-  
-  int getSimulationDistance();
-  
-  int setSimulationDistance(int paramInt, ClientInfo paramClientInfo);
-  
-  boolean acceptsTransfers();
-  
-  boolean setAcceptsTransfers(boolean paramBoolean, ClientInfo paramClientInfo);
-  
-  int getStatusHeartbeatInterval();
-  
-  int setStatusHeartbeatInterval(int paramInt, ClientInfo paramClientInfo);
-  
-  LevelBasedPermissionSet getOperatorUserPermissions();
-  
-  LevelBasedPermissionSet setOperatorUserPermissions(LevelBasedPermissionSet paramLevelBasedPermissionSet, ClientInfo paramClientInfo);
-  
-  boolean hidesOnlinePlayers();
-  
-  boolean setHidesOnlinePlayers(boolean paramBoolean, ClientInfo paramClientInfo);
-  
-  boolean repliesToStatus();
-  
-  boolean setRepliesToStatus(boolean paramBoolean, ClientInfo paramClientInfo);
-  
-  int getEntityBroadcastRangePercentage();
-  
-  int setEntityBroadcastRangePercentage(int paramInt, ClientInfo paramClientInfo);
+   boolean isAutoSave();
+
+   boolean setAutoSave(boolean enabled, ClientInfo clientInfo);
+
+   Difficulty getDifficulty();
+
+   Difficulty setDifficulty(Difficulty difficulty, ClientInfo clientInfo);
+
+   boolean isEnforceWhitelist();
+
+   boolean setEnforceWhitelist(boolean enforce, ClientInfo clientInfo);
+
+   boolean isUsingWhitelist();
+
+   boolean setUsingWhitelist(boolean use, ClientInfo clientInfo);
+
+   int getMaxPlayers();
+
+   int setMaxPlayers(int maxPlayers, ClientInfo clientInfo);
+
+   int getPauseWhenEmptySeconds();
+
+   int setPauseWhenEmptySeconds(int emptySeconds, ClientInfo clientInfo);
+
+   int getPlayerIdleTimeout();
+
+   int setPlayerIdleTimeout(int idleTime, ClientInfo clientInfo);
+
+   boolean allowFlight();
+
+   boolean setAllowFlight(boolean allow, ClientInfo clientInfo);
+
+   int getSpawnProtectionRadius();
+
+   int setSpawnProtectionRadius(int spawnProtection, ClientInfo clientInfo);
+
+   String getMotd();
+
+   String setMotd(String motd, ClientInfo clientInfo);
+
+   boolean forceGameMode();
+
+   boolean setForceGameMode(boolean force, ClientInfo clientInfo);
+
+   GameType getGameMode();
+
+   GameType setGameMode(GameType gameMode, ClientInfo clientInfo);
+
+   int getViewDistance();
+
+   int setViewDistance(int viewDistance, ClientInfo clientInfo);
+
+   int getSimulationDistance();
+
+   int setSimulationDistance(int simulationDistance, ClientInfo clientInfo);
+
+   boolean acceptsTransfers();
+
+   boolean setAcceptsTransfers(boolean accept, ClientInfo clientInfo);
+
+   int getStatusHeartbeatInterval();
+
+   int setStatusHeartbeatInterval(int statusHeartbeatInterval, ClientInfo clientInfo);
+
+   LevelBasedPermissionSet getOperatorUserPermissions();
+
+   LevelBasedPermissionSet setOperatorUserPermissions(LevelBasedPermissionSet level, ClientInfo clientInfo);
+
+   boolean hidesOnlinePlayers();
+
+   boolean setHidesOnlinePlayers(boolean hide, ClientInfo clientInfo);
+
+   boolean repliesToStatus();
+
+   boolean setRepliesToStatus(boolean enable, ClientInfo clientInfo);
+
+   int getEntityBroadcastRangePercentage();
+
+   int setEntityBroadcastRangePercentage(int percentage, ClientInfo clientInfo);
 }

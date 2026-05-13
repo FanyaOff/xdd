@@ -12,45 +12,57 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 public class CoralClawFeature extends CoralFeature {
-  public CoralClawFeature(Codec<NoneFeatureConfiguration> codec) {
-    super(codec);
-  }
-  
-  protected boolean placeFeature(LevelAccessor level, RandomSource random, BlockPos origin, BlockState state) {
-    if (!placeCoralBlock(level, random, origin, state))
-      return false; 
-    Direction clawDirection = Direction.Plane.HORIZONTAL.getRandomDirection(random);
-    int nBranches = random.nextInt(2) + 2;
-    List<Direction> possibleDirections = Util.toShuffledList(Stream.of(clawDirection, clawDirection.getClockWise(), clawDirection.getCounterClockWise()), random);
-    List<Direction> branchDirections = possibleDirections.subList(0, nBranches);
-    for (Direction branchDirection : branchDirections) {
-      int inwayLenth;
-      Direction segmentDirection;
-      BlockPos.MutableBlockPos mutPos = origin.mutable();
-      int sidewayLength = random.nextInt(2) + 1;
-      mutPos.move(branchDirection);
-      if (branchDirection == clawDirection) {
-        segmentDirection = clawDirection;
-        inwayLenth = random.nextInt(3) + 2;
-      } else {
-        mutPos.move(Direction.UP);
-        Direction[] segmentPossibleDirections = { branchDirection, Direction.UP };
-        segmentDirection = Util.<Direction>getRandom(segmentPossibleDirections, random);
-        inwayLenth = random.nextInt(3) + 3;
-      } 
-      for (int j = 0; j < sidewayLength && 
-        placeCoralBlock(level, random, mutPos, state); j++)
-        mutPos.move(segmentDirection); 
-      mutPos.move(segmentDirection.getOpposite());
-      mutPos.move(Direction.UP);
-      for (int i = 0; i < inwayLenth; i++) {
-        mutPos.move(clawDirection);
-        if (!placeCoralBlock(level, random, mutPos, state))
-          break; 
-        if (random.nextFloat() < 0.25F)
-          mutPos.move(Direction.UP); 
-      } 
-    } 
-    return true;
-  }
+   public CoralClawFeature(final Codec<NoneFeatureConfiguration> codec) {
+      super(codec);
+   }
+
+   @Override
+   protected boolean placeFeature(final LevelAccessor level, final RandomSource random, final BlockPos origin, final BlockState state) {
+      if (!this.placeCoralBlock(level, random, origin, state)) {
+         return false;
+      }
+
+      Direction clawDirection = Direction.Plane.HORIZONTAL.getRandomDirection(random);
+      int nBranches = random.nextInt(2) + 2;
+      List<Direction> possibleDirections = Util.toShuffledList(
+         Stream.of(clawDirection, clawDirection.getClockWise(), clawDirection.getCounterClockWise()), random
+      );
+
+      for (Direction branchDirection : possibleDirections.subList(0, nBranches)) {
+         BlockPos.MutableBlockPos mutPos = origin.mutable();
+         int sidewayLength = random.nextInt(2) + 1;
+         mutPos.move(branchDirection);
+         int inwayLenth;
+         Direction segmentDirection;
+         if (branchDirection == clawDirection) {
+            segmentDirection = clawDirection;
+            inwayLenth = random.nextInt(3) + 2;
+         } else {
+            mutPos.move(Direction.UP);
+            Direction[] segmentPossibleDirections = new Direction[]{branchDirection, Direction.UP};
+            segmentDirection = Util.getRandom(segmentPossibleDirections, random);
+            inwayLenth = random.nextInt(3) + 3;
+         }
+
+         for (int i = 0; i < sidewayLength && this.placeCoralBlock(level, random, mutPos, state); i++) {
+            mutPos.move(segmentDirection);
+         }
+
+         mutPos.move(segmentDirection.getOpposite());
+         mutPos.move(Direction.UP);
+
+         for (int i = 0; i < inwayLenth; i++) {
+            mutPos.move(clawDirection);
+            if (!this.placeCoralBlock(level, random, mutPos, state)) {
+               break;
+            }
+
+            if (random.nextFloat() < 0.25F) {
+               mutPos.move(Direction.UP);
+            }
+         }
+      }
+
+      return true;
+   }
 }

@@ -5,11 +5,11 @@ import com.mojang.blaze3d.shaders.GpuDebugOptions;
 import com.mojang.blaze3d.shaders.ShaderSource;
 
 public interface GpuBackend {
-  String getName();
-  
-  void setWindowHints();
-  
-  void handleWindowCreationErrors(GLFWErrorCapture.Error paramError) throws BackendCreationException;
-  
-  GpuDevice createDevice(long paramLong, ShaderSource paramShaderSource, GpuDebugOptions paramGpuDebugOptions, Runnable paramRunnable) throws BackendCreationException;
+   String getName();
+
+   void setWindowHints();
+
+   void handleWindowCreationErrors(final GLFWErrorCapture.Error error) throws BackendCreationException;
+
+   GpuDevice createDevice(long window, ShaderSource defaultShaderSource, GpuDebugOptions debugOptions, final Runnable criticalShaderLoader) throws BackendCreationException;
 }

@@ -1,8 +1,5 @@
 package net.minecraft.world.level.block;
 
-import com.mojang.datafixers.kinds.App;
-import com.mojang.datafixers.kinds.Applicative;
-import com.mojang.datafixers.util.Function4;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Optional;
@@ -24,56 +21,65 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class NetherFungusBlock extends VegetationBlock implements BonemealableBlock {
-  public static final MapCodec<NetherFungusBlock> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-        (App)ResourceKey.codec((ResourceKey)Registries.CONFIGURED_FEATURE).fieldOf("feature").forGetter(b -> b.feature), (App)
-        BuiltInRegistries.BLOCK.byNameCodec().fieldOf("grows_on").forGetter(b -> b.requiredBlock), 
-        (App)TagKey.codec((ResourceKey)Registries.BLOCK).fieldOf("support_blocks").forGetter(b -> b.supportBlocks), 
-        (App)propertiesCodec())
-      .apply((Applicative)i, NetherFungusBlock::new));
-  
-  private static final double BONEMEAL_SUCCESS_PROBABILITY = 0.4D;
-  
-  public MapCodec<NetherFungusBlock> codec() {
-    return CODEC;
-  }
-  
-  private static final VoxelShape SHAPE = Block.column(8.0D, 0.0D, 9.0D);
-  
-  private final Block requiredBlock;
-  
-  private final ResourceKey<ConfiguredFeature<?, ?>> feature;
-  
-  private final TagKey<Block> supportBlocks;
-  
-  protected NetherFungusBlock(ResourceKey<ConfiguredFeature<?, ?>> feature, Block requiredBlock, TagKey<Block> supportBlocks, BlockBehaviour.Properties properties) {
-    super(properties);
-    this.feature = feature;
-    this.requiredBlock = requiredBlock;
-    this.supportBlocks = supportBlocks;
-  }
-  
-  protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-    return SHAPE;
-  }
-  
-  protected boolean mayPlaceOn(BlockState state, BlockGetter level, BlockPos pos) {
-    return state.is(this.supportBlocks);
-  }
-  
-  private Optional<? extends Holder<ConfiguredFeature<?, ?>>> getFeature(LevelReader level) {
-    return level.registryAccess().<ConfiguredFeature<?, ?>>lookupOrThrow(Registries.CONFIGURED_FEATURE).get(this.feature);
-  }
-  
-  public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state) {
-    BlockState belowState = level.getBlockState(pos.below());
-    return (belowState.is(this.requiredBlock) && level.isInsideBuildHeight(pos.above()));
-  }
-  
-  public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state) {
-    return ((double)random.nextFloat() < 0.4D);
-  }
-  
-  public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state) {
-    getFeature(level).ifPresent(feature -> feature.value().place(level, level.getChunkSource().getGenerator(), random, pos));
-  }
+   public static final MapCodec<NetherFungusBlock> CODEC = RecordCodecBuilder.mapCodec(
+      i -> i.group(
+            ResourceKey.codec(Registries.CONFIGURED_FEATURE).fieldOf("feature").forGetter(b -> b.feature),
+            BuiltInRegistries.BLOCK.byNameCodec().fieldOf("grows_on").forGetter(b -> b.requiredBlock),
+            TagKey.codec(Registries.BLOCK).fieldOf("support_blocks").forGetter(b -> b.supportBlocks),
+            propertiesCodec()
+         )
+         .apply(i, NetherFungusBlock::new)
+   );
+   private static final double BONEMEAL_SUCCESS_PROBABILITY = 0.4;
+   private static final VoxelShape SHAPE = Block.column(8.0, 0.0, 9.0);
+   private final Block requiredBlock;
+   private final ResourceKey<ConfiguredFeature<?, ?>> feature;
+   private final TagKey<Block> supportBlocks;
+
+   @Override
+   public MapCodec<NetherFungusBlock> codec() {
+      return CODEC;
+   }
+
+   protected NetherFungusBlock(
+      final ResourceKey<ConfiguredFeature<?, ?>> feature,
+      final Block requiredBlock,
+      final TagKey<Block> supportBlocks,
+      final BlockBehaviour.Properties properties
+   ) {
+      super(properties);
+      this.feature = feature;
+      this.requiredBlock = requiredBlock;
+      this.supportBlocks = supportBlocks;
+   }
+
+   @Override
+   protected VoxelShape getShape(final BlockState state, final BlockGetter level, final BlockPos pos, final CollisionContext context) {
+      return SHAPE;
+   }
+
+   @Override
+   protected boolean mayPlaceOn(final BlockState state, final BlockGetter level, final BlockPos pos) {
+      return state.is(this.supportBlocks);
+   }
+
+   private Optional<? extends Holder<ConfiguredFeature<?, ?>>> getFeature(final LevelReader level) {
+      return level.registryAccess().lookupOrThrow(Registries.CONFIGURED_FEATURE).get(this.feature);
+   }
+
+   @Override
+   public boolean isValidBonemealTarget(final LevelReader level, final BlockPos pos, final BlockState state) {
+      BlockState belowState = level.getBlockState(pos.below());
+      return belowState.is(this.requiredBlock) && level.isInsideBuildHeight(pos.above());
+   }
+
+   @Override
+   public boolean isBonemealSuccess(final Level level, final RandomSource random, final BlockPos pos, final BlockState state) {
+      return random.nextFloat() < 0.4;
+   }
+
+   @Override
+   public void performBonemeal(final ServerLevel level, final RandomSource random, final BlockPos pos, final BlockState state) {
+      this.getFeature(level).ifPresent(feature -> feature.value().place(level, level.getChunkSource().getGenerator(), random, pos));
+   }
 }

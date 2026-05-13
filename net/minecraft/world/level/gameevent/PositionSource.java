@@ -11,11 +11,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 public interface PositionSource {
-  public static final Codec<PositionSource> CODEC = BuiltInRegistries.POSITION_SOURCE_TYPE.byNameCodec().dispatch(PositionSource::getType, PositionSourceType::codec);
-  
-  public static final StreamCodec<RegistryFriendlyByteBuf, PositionSource> STREAM_CODEC = ByteBufCodecs.<PositionSourceType<?>>registry(Registries.POSITION_SOURCE_TYPE).dispatch(PositionSource::getType, PositionSourceType::streamCodec);
-  
-  Optional<Vec3> getPosition(Level paramLevel);
-  
-  PositionSourceType<? extends PositionSource> getType();
+   Codec<PositionSource> CODEC = BuiltInRegistries.POSITION_SOURCE_TYPE.byNameCodec().dispatch(PositionSource::getType, PositionSourceType::codec);
+   StreamCodec<RegistryFriendlyByteBuf, PositionSource> STREAM_CODEC = ByteBufCodecs.registry(Registries.POSITION_SOURCE_TYPE)
+      .dispatch(PositionSource::getType, PositionSourceType::streamCodec);
+
+   Optional<Vec3> getPosition(final Level level);
+
+   PositionSourceType<? extends PositionSource> getType();
 }

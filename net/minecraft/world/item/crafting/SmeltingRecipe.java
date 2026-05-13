@@ -8,42 +8,42 @@ import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 
 public class SmeltingRecipe extends AbstractCookingRecipe {
-  public static final MapCodec<SmeltingRecipe> MAP_CODEC = cookingMapCodec(SmeltingRecipe::new, 200);
-  
-  public static final StreamCodec<RegistryFriendlyByteBuf, SmeltingRecipe> STREAM_CODEC = cookingStreamCodec(SmeltingRecipe::new);
-  
-  public static final RecipeSerializer<SmeltingRecipe> SERIALIZER = new RecipeSerializer<>(MAP_CODEC, STREAM_CODEC);
-  
-  public SmeltingRecipe(Recipe.CommonInfo commonInfo, AbstractCookingRecipe.CookingBookInfo bookInfo, Ingredient ingredient, ItemStackTemplate result, float experience, int cookingTime) {
-    super(commonInfo, bookInfo, ingredient, result, experience, cookingTime);
-  }
-  
-  protected Item furnaceIcon() {
-    return Items.FURNACE;
-  }
-  
-  public RecipeSerializer<SmeltingRecipe> getSerializer() {
-    return SERIALIZER;
-  }
-  
-  public RecipeType<SmeltingRecipe> getType() {
-    return RecipeType.SMELTING;
-  }
-  
-  public RecipeBookCategory recipeBookCategory() {
-    switch (category()) {
-      default:
-        throw new MatchException(null, null);
-      case BLOCKS:
-      
-      case FOOD:
-      
-      case MISC:
-        break;
-    } 
-    return 
+   public static final MapCodec<SmeltingRecipe> MAP_CODEC = cookingMapCodec(SmeltingRecipe::new, 200);
+   public static final StreamCodec<RegistryFriendlyByteBuf, SmeltingRecipe> STREAM_CODEC = cookingStreamCodec(SmeltingRecipe::new);
+   public static final RecipeSerializer<SmeltingRecipe> SERIALIZER = new RecipeSerializer<>(MAP_CODEC, STREAM_CODEC);
 
-      
-      RecipeBookCategories.FURNACE_MISC;
-  }
+   public SmeltingRecipe(
+      final Recipe.CommonInfo commonInfo,
+      final AbstractCookingRecipe.CookingBookInfo bookInfo,
+      final Ingredient ingredient,
+      final ItemStackTemplate result,
+      final float experience,
+      final int cookingTime
+   ) {
+      super(commonInfo, bookInfo, ingredient, result, experience, cookingTime);
+   }
+
+   @Override
+   protected Item furnaceIcon() {
+      return Items.FURNACE;
+   }
+
+   @Override
+   public RecipeSerializer<SmeltingRecipe> getSerializer() {
+      return SERIALIZER;
+   }
+
+   @Override
+   public RecipeType<SmeltingRecipe> getType() {
+      return RecipeType.SMELTING;
+   }
+
+   @Override
+   public RecipeBookCategory recipeBookCategory() {
+      return switch (this.category()) {
+         case BLOCKS -> RecipeBookCategories.FURNACE_BLOCKS;
+         case FOOD -> RecipeBookCategories.FURNACE_FOOD;
+         case MISC -> RecipeBookCategories.FURNACE_MISC;
+      };
+   }
 }

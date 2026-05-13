@@ -7,13 +7,14 @@ import com.mojang.serialization.Dynamic;
 import java.util.function.Predicate;
 
 public abstract class ItemStackTagRemainderFix extends ItemStackTagFix {
-  public ItemStackTagRemainderFix(Schema outputSchema, String name, Predicate<String> idFilter) {
-    super(outputSchema, name, idFilter);
-  }
-  
-  protected abstract <T> Dynamic<T> fixItemStackTag(Dynamic<T> paramDynamic);
-  
-  protected final Typed<?> fixItemStackTag(Typed<?> tag) {
-    return tag.update(DSL.remainderFinder(), this::fixItemStackTag);
-  }
+   public ItemStackTagRemainderFix(final Schema outputSchema, final String name, final Predicate<String> idFilter) {
+      super(outputSchema, name, idFilter);
+   }
+
+   protected abstract <T> Dynamic<T> fixItemStackTag(Dynamic<T> tag);
+
+   @Override
+   protected final Typed<?> fixItemStackTag(final Typed<?> tag) {
+      return tag.update(DSL.remainderFinder(), this::fixItemStackTag);
+   }
 }

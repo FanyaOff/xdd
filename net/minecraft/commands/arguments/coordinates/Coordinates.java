@@ -6,17 +6,17 @@ import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 
 public interface Coordinates {
-  Vec3 getPosition(CommandSourceStack paramCommandSourceStack);
-  
-  Vec2 getRotation(CommandSourceStack paramCommandSourceStack);
-  
-  default BlockPos getBlockPos(CommandSourceStack sender) {
-    return BlockPos.containing(getPosition(sender));
-  }
-  
-  boolean isXRelative();
-  
-  boolean isYRelative();
-  
-  boolean isZRelative();
+   Vec3 getPosition(CommandSourceStack sender);
+
+   Vec2 getRotation(CommandSourceStack sender);
+
+   default BlockPos getBlockPos(final CommandSourceStack sender) {
+      return BlockPos.containing(this.getPosition(sender));
+   }
+
+   boolean isXRelative();
+
+   boolean isYRelative();
+
+   boolean isZRelative();
 }

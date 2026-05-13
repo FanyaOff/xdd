@@ -5,11 +5,11 @@ import net.minecraft.client.renderer.item.ItemModel;
 import net.minecraft.world.item.Item;
 
 public interface ItemModelOutput {
-  default void accept(Item item, ItemModel.Unbaked generator) {
-    accept(item, generator, ClientItem.Properties.DEFAULT);
-  }
-  
-  void accept(Item paramItem, ItemModel.Unbaked paramUnbaked, ClientItem.Properties paramProperties);
-  
-  void copy(Item paramItem1, Item paramItem2);
+   default void accept(final Item item, final ItemModel.Unbaked generator) {
+      this.accept(item, generator, ClientItem.Properties.DEFAULT);
+   }
+
+   void accept(Item item, ItemModel.Unbaked generator, ClientItem.Properties properties);
+
+   void copy(Item donor, Item acceptor);
 }

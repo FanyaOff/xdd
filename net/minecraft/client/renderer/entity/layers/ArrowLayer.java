@@ -10,11 +10,18 @@ import net.minecraft.client.renderer.entity.state.ArrowRenderState;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 
 public class ArrowLayer<M extends PlayerModel> extends StuckInBodyLayer<M, ArrowRenderState> {
-  public ArrowLayer(LivingEntityRenderer<?, AvatarRenderState, M> renderer, EntityRendererProvider.Context context) {
-    super(renderer, new ArrowModel(context.bakeLayer(ModelLayers.ARROW)), new ArrowRenderState(), TippableArrowRenderer.NORMAL_ARROW_LOCATION, StuckInBodyLayer.PlacementStyle.IN_CUBE);
-  }
-  
-  protected int numStuck(AvatarRenderState state) {
-    return state.arrowCount;
-  }
+   public ArrowLayer(final LivingEntityRenderer<?, AvatarRenderState, M> renderer, final EntityRendererProvider.Context context) {
+      super(
+         renderer,
+         new ArrowModel(context.bakeLayer(ModelLayers.ARROW)),
+         new ArrowRenderState(),
+         TippableArrowRenderer.NORMAL_ARROW_LOCATION,
+         StuckInBodyLayer.PlacementStyle.IN_CUBE
+      );
+   }
+
+   @Override
+   protected int numStuck(final AvatarRenderState state) {
+      return state.arrowCount;
+   }
 }

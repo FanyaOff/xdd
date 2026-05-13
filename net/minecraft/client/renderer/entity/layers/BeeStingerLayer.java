@@ -10,13 +10,20 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Unit;
 
 public class BeeStingerLayer<M extends PlayerModel> extends StuckInBodyLayer<M, Unit> {
-  private static final Identifier BEE_STINGER_LOCATION = Identifier.withDefaultNamespace("textures/entity/bee/bee_stinger.png");
-  
-  public BeeStingerLayer(LivingEntityRenderer<?, AvatarRenderState, M> renderer, EntityRendererProvider.Context context) {
-    super(renderer, new BeeStingerModel(context.bakeLayer(ModelLayers.BEE_STINGER)), Unit.INSTANCE, BEE_STINGER_LOCATION, StuckInBodyLayer.PlacementStyle.ON_SURFACE);
-  }
-  
-  protected int numStuck(AvatarRenderState state) {
-    return state.stingerCount;
-  }
+   private static final Identifier BEE_STINGER_LOCATION = Identifier.withDefaultNamespace("textures/entity/bee/bee_stinger.png");
+
+   public BeeStingerLayer(final LivingEntityRenderer<?, AvatarRenderState, M> renderer, final EntityRendererProvider.Context context) {
+      super(
+         renderer,
+         new BeeStingerModel(context.bakeLayer(ModelLayers.BEE_STINGER)),
+         Unit.INSTANCE,
+         BEE_STINGER_LOCATION,
+         StuckInBodyLayer.PlacementStyle.ON_SURFACE
+      );
+   }
+
+   @Override
+   protected int numStuck(final AvatarRenderState state) {
+      return state.stingerCount;
+   }
 }

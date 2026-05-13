@@ -1,7 +1,6 @@
 package net.minecraft.world.level.block;
 
 import com.mojang.serialization.MapCodec;
-import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -11,25 +10,29 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class TransparentBlock extends HalfTransparentBlock {
-  public static final MapCodec<TransparentBlock> CODEC = simpleCodec(TransparentBlock::new);
-  
-  protected TransparentBlock(BlockBehaviour.Properties properties) {
-    super(properties);
-  }
-  
-  protected MapCodec<? extends TransparentBlock> codec() {
-    return CODEC;
-  }
-  
-  protected VoxelShape getVisualShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-    return Shapes.empty();
-  }
-  
-  protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) {
-    return 1.0F;
-  }
-  
-  protected boolean propagatesSkylightDown(BlockState state) {
-    return true;
-  }
+   public static final MapCodec<TransparentBlock> CODEC = simpleCodec(TransparentBlock::new);
+
+   protected TransparentBlock(final BlockBehaviour.Properties properties) {
+      super(properties);
+   }
+
+   @Override
+   protected MapCodec<? extends TransparentBlock> codec() {
+      return CODEC;
+   }
+
+   @Override
+   protected VoxelShape getVisualShape(final BlockState state, final BlockGetter level, final BlockPos pos, final CollisionContext context) {
+      return Shapes.empty();
+   }
+
+   @Override
+   protected float getShadeBrightness(final BlockState state, final BlockGetter level, final BlockPos pos) {
+      return 1.0F;
+   }
+
+   @Override
+   protected boolean propagatesSkylightDown(final BlockState state) {
+      return true;
+   }
 }

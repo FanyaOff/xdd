@@ -16,118 +16,136 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.RandomSource;
 import org.joml.Matrix4fc;
+import org.jspecify.annotations.Nullable;
 
 public class BlockModelRenderState {
-  public static final int[] EMPTY_TINTS = new int[0];
-  
-  private List<BlockStateModelPart> modelParts;
-  
-  private Matrix4fc transformation;
-  
-  private RenderType renderType;
-  
-  private SpecialModelRenderer<?> specialRenderer;
-  
-  private Matrix4fc specialRendererTransformation;
-  
-  private IntList tintLayers;
-  
-  public int blockLightCoords;
-  
-  private RandomSource randomSource;
-  
-  public void clear() {
-    this.modelParts = null;
-    this.transformation = null;
-    this.renderType = null;
-    this.specialRenderer = null;
-    this.specialRendererTransformation = null;
-    this.blockLightCoords = 0;
-    if (this.tintLayers != null)
-      this.tintLayers.clear(); 
-  }
-  
-  public IntList tintLayers() {
-    if (this.tintLayers == null)
-      this.tintLayers = new IntArrayList(); 
-    return this.tintLayers;
-  }
-  
-  public <T> void setupSpecialModel(SpecialModelRenderer<T> renderer, Matrix4fc transformation) {
-    this.specialRenderer = renderer;
-    this.specialRendererTransformation = identityToNull(transformation);
-  }
-  
-  public List<BlockStateModelPart> setupModel(Matrix4fc transformation, boolean hasTranslucency) {
-    this.transformation = identityToNull(transformation);
-    this.renderType = hasTranslucency ? Sheets.translucentBlockItemSheet() : Sheets.cutoutBlockItemSheet();
-    if (this.modelParts == null) {
-      this.modelParts = new ObjectArrayList();
-    } else {
-      this.modelParts.clear();
-    } 
-    return this.modelParts;
-  }
-  
-  public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int externalLightCoords, int overlayCoords, int outlineColor) {
-    submitModel(this.renderType, poseStack, submitNodeCollector, externalLightCoords, overlayCoords, outlineColor);
-    if (this.specialRenderer != null) {
-      int lightCoords = LightCoordsUtil.max(externalLightCoords, this.blockLightCoords);
-      if (this.specialRendererTransformation != null) {
-        poseStack.pushPose();
-        poseStack.mulPose(this.specialRendererTransformation);
-        submitSpecialRenderer(this.specialRenderer, poseStack, submitNodeCollector, lightCoords, overlayCoords, outlineColor);
-        poseStack.popPose();
+   public static final int[] EMPTY_TINTS = new int[0];
+   private @Nullable List<BlockStateModelPart> modelParts;
+   private @Nullable Matrix4fc transformation;
+   private @Nullable RenderType renderType;
+   private @Nullable SpecialModelRenderer<?> specialRenderer;
+   private @Nullable Matrix4fc specialRendererTransformation;
+   private @Nullable IntList tintLayers;
+   public int blockLightCoords;
+   private @Nullable RandomSource randomSource;
+
+   public void clear() {
+      this.modelParts = null;
+      this.transformation = null;
+      this.renderType = null;
+      this.specialRenderer = null;
+      this.specialRendererTransformation = null;
+      this.blockLightCoords = 0;
+      if (this.tintLayers != null) {
+         this.tintLayers.clear();
+      }
+   }
+
+   public IntList tintLayers() {
+      if (this.tintLayers == null) {
+         this.tintLayers = new IntArrayList();
+      }
+
+      return this.tintLayers;
+   }
+
+   public <T> void setupSpecialModel(final SpecialModelRenderer<T> renderer, final Matrix4fc transformation) {
+      this.specialRenderer = renderer;
+      this.specialRendererTransformation = identityToNull(transformation);
+   }
+
+   public List<BlockStateModelPart> setupModel(final Matrix4fc transformation, final boolean hasTranslucency) {
+      this.transformation = identityToNull(transformation);
+      this.renderType = hasTranslucency ? Sheets.translucentBlockItemSheet() : Sheets.cutoutBlockItemSheet();
+      if (this.modelParts == null) {
+         this.modelParts = new ObjectArrayList();
       } else {
-        submitSpecialRenderer(this.specialRenderer, poseStack, submitNodeCollector, lightCoords, overlayCoords, outlineColor);
-      } 
-    } 
-  }
-  
-  private static Matrix4fc identityToNull(Matrix4fc transformation) {
-    if (MatrixUtil.checkPropertyRaw(transformation, 4))
-      return null; 
-    return transformation;
-  }
-  
-  private void submitModel(RenderType renderType, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int externalLightCoords, int overlayCoords, int outlineColor) {
-    if (this.modelParts != null && !this.modelParts.isEmpty()) {
-      ObjectArrayList objectArrayList = new ObjectArrayList(this.modelParts);
-      int[] tints = (this.tintLayers != null) ? this.tintLayers.toArray(EMPTY_TINTS) : EMPTY_TINTS;
-      int lightCoords = LightCoordsUtil.max(externalLightCoords, this.blockLightCoords);
-      if (this.transformation != null) {
-        poseStack.pushPose();
-        poseStack.mulPose(this.transformation);
-        submitNodeCollector.submitBlockModel(poseStack, renderType, (List<BlockStateModelPart>)objectArrayList, tints, lightCoords, overlayCoords, outlineColor);
-        poseStack.popPose();
+         this.modelParts.clear();
+      }
+
+      return this.modelParts;
+   }
+
+   public void submit(
+      final PoseStack poseStack, final SubmitNodeCollector submitNodeCollector, final int externalLightCoords, final int overlayCoords, final int outlineColor
+   ) {
+      this.submitModel(this.renderType, poseStack, submitNodeCollector, externalLightCoords, overlayCoords, outlineColor);
+      if (this.specialRenderer != null) {
+         int lightCoords = LightCoordsUtil.max(externalLightCoords, this.blockLightCoords);
+         if (this.specialRendererTransformation != null) {
+            poseStack.pushPose();
+            poseStack.mulPose(this.specialRendererTransformation);
+            submitSpecialRenderer(this.specialRenderer, poseStack, submitNodeCollector, lightCoords, overlayCoords, outlineColor);
+            poseStack.popPose();
+         } else {
+            submitSpecialRenderer(this.specialRenderer, poseStack, submitNodeCollector, lightCoords, overlayCoords, outlineColor);
+         }
+      }
+   }
+
+   private static @Nullable Matrix4fc identityToNull(final Matrix4fc transformation) {
+      return MatrixUtil.checkPropertyRaw(transformation, 4) ? null : transformation;
+   }
+
+   private void submitModel(
+      final RenderType renderType,
+      final PoseStack poseStack,
+      final SubmitNodeCollector submitNodeCollector,
+      final int externalLightCoords,
+      final int overlayCoords,
+      final int outlineColor
+   ) {
+      if (this.modelParts != null && !this.modelParts.isEmpty()) {
+         List<BlockStateModelPart> modelPartsCopy = new ObjectArrayList(this.modelParts);
+         int[] tints = this.tintLayers != null ? this.tintLayers.toArray(EMPTY_TINTS) : EMPTY_TINTS;
+         int lightCoords = LightCoordsUtil.max(externalLightCoords, this.blockLightCoords);
+         if (this.transformation != null) {
+            poseStack.pushPose();
+            poseStack.mulPose(this.transformation);
+            submitNodeCollector.submitBlockModel(poseStack, renderType, modelPartsCopy, tints, lightCoords, overlayCoords, outlineColor);
+            poseStack.popPose();
+         } else {
+            submitNodeCollector.submitBlockModel(poseStack, renderType, modelPartsCopy, tints, lightCoords, overlayCoords, outlineColor);
+         }
+      }
+   }
+
+   private static void submitSpecialRenderer(
+      final SpecialModelRenderer<?> renderer,
+      final PoseStack poseStack,
+      final SubmitNodeCollector submitNodeCollector,
+      final int lightCoords,
+      final int overlayCoords,
+      final int outlineColor
+   ) {
+      renderer.submit(null, poseStack, submitNodeCollector, lightCoords, overlayCoords, false, outlineColor);
+   }
+
+   public void submitOnlyOutline(
+      final PoseStack poseStack, final SubmitNodeCollector submitNodeCollector, final int lightCoords, final int overlayCoords, final int outlineColor
+   ) {
+      this.submitModel(RenderTypes.outline(TextureAtlas.LOCATION_BLOCKS), poseStack, submitNodeCollector, lightCoords, overlayCoords, outlineColor);
+   }
+
+   public void submitWithZOffset(
+      final PoseStack poseStack, final SubmitNodeCollector submitNodeCollector, final int lightCoords, final int overlayCoords, final int outlineColor
+   ) {
+      this.submitModel(
+         RenderTypes.entitySolidZOffsetForward(TextureAtlas.LOCATION_BLOCKS), poseStack, submitNodeCollector, lightCoords, overlayCoords, outlineColor
+      );
+   }
+
+   public boolean isEmpty() {
+      return this.modelParts == null && this.specialRenderer == null;
+   }
+
+   public RandomSource scratchRandomSource(final long seed) {
+      if (this.randomSource == null) {
+         this.randomSource = RandomSource.create(seed);
       } else {
-        submitNodeCollector.submitBlockModel(poseStack, renderType, (List<BlockStateModelPart>)objectArrayList, tints, lightCoords, overlayCoords, outlineColor);
-      } 
-    } 
-  }
-  
-  private static void submitSpecialRenderer(SpecialModelRenderer<?> renderer, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, int overlayCoords, int outlineColor) {
-    renderer.submit(null, poseStack, submitNodeCollector, lightCoords, overlayCoords, false, outlineColor);
-  }
-  
-  public void submitOnlyOutline(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, int overlayCoords, int outlineColor) {
-    submitModel(RenderTypes.outline(TextureAtlas.LOCATION_BLOCKS), poseStack, submitNodeCollector, lightCoords, overlayCoords, outlineColor);
-  }
-  
-  public void submitWithZOffset(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, int overlayCoords, int outlineColor) {
-    submitModel(RenderTypes.entitySolidZOffsetForward(TextureAtlas.LOCATION_BLOCKS), poseStack, submitNodeCollector, lightCoords, overlayCoords, outlineColor);
-  }
-  
-  public boolean isEmpty() {
-    return (this.modelParts == null && this.specialRenderer == null);
-  }
-  
-  public RandomSource scratchRandomSource(long seed) {
-    if (this.randomSource == null) {
-      this.randomSource = RandomSource.create(seed);
-    } else {
-      this.randomSource.setSeed(seed);
-    } 
-    return this.randomSource;
-  }
+         this.randomSource.setSeed(seed);
+      }
+
+      return this.randomSource;
+   }
 }

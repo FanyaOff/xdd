@@ -16,147 +16,179 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 public abstract class AbstractHurtingProjectile extends Projectile {
-  public static final double INITAL_ACCELERATION_POWER = 0.1D;
-  
-  public static final double DEFLECTION_SCALE = 0.5D;
-  
-  public double accelerationPower = 0.1D;
-  
-  protected AbstractHurtingProjectile(EntityType<? extends AbstractHurtingProjectile> type, Level level) {
-    super((EntityType)type, level);
-  }
-  
-  protected AbstractHurtingProjectile(EntityType<? extends AbstractHurtingProjectile> type, double x, double y, double z, Level level) {
-    this(type, level);
-    setPos(x, y, z);
-  }
-  
-  public AbstractHurtingProjectile(EntityType<? extends AbstractHurtingProjectile> type, double x, double y, double z, Vec3 direction, Level level) {
-    this(type, level);
-    snapTo(x, y, z, getYRot(), getXRot());
-    reapplyPosition();
-    assignDirectionalMovement(direction, this.accelerationPower);
-  }
-  
-  public AbstractHurtingProjectile(EntityType<? extends AbstractHurtingProjectile> type, LivingEntity mob, Vec3 direction, Level level) {
-    this(type, mob.getX(), mob.getY(), mob.getZ(), direction, level);
-    setOwner(mob);
-    setRot(mob.getYRot(), mob.getXRot());
-  }
-  
-  protected void defineSynchedData(SynchedEntityData.Builder entityData) {}
-  
-  public boolean shouldRenderAtSqrDistance(double distance) {
-    double size = getBoundingBox().getSize() * 4.0D;
-    if (Double.isNaN(size))
-      size = 4.0D; 
-    size *= 64.0D;
-    return (distance < size * size);
-  }
-  
-  protected ClipContext.Block getClipType() {
-    return ClipContext.Block.COLLIDER;
-  }
-  
-  public void tick() {
-    Vec3 newPosition;
-    Entity owner = getOwner();
-    applyInertia();
-    if (!level().isClientSide() && ((owner != null && owner.isRemoved()) || !level().hasChunkAt(blockPosition()))) {
-      discard();
-      return;
-    } 
-    HitResult hitResult = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity, getClipType());
-    if (hitResult.getType() != HitResult.Type.MISS) {
-      newPosition = hitResult.getLocation();
-    } else {
-      newPosition = position().add(getDeltaMovement());
-    } 
-    ProjectileUtil.rotateTowardsMovement(this, 0.2F);
-    setPos(newPosition);
-    applyEffectsFromBlocks();
-    super.tick();
-    if (shouldBurn())
-      igniteForSeconds(1.0F); 
-    if (hitResult.getType() != HitResult.Type.MISS && isAlive())
-      hitTargetOrDeflectSelf(hitResult); 
-    createParticleTrail();
-  }
-  
-  private void applyInertia() {
-    float inertia;
-    Vec3 movement = getDeltaMovement();
-    Vec3 position = position();
-    if (isInWater()) {
-      for (int i = 0; i < 4; i++) {
-        float s = 0.25F;
-        level().addParticle(ParticleTypes.BUBBLE, position.x - movement.x * 0.25D, position.y - movement.y * 0.25D, position.z - movement.z * 0.25D, movement.x, movement.y, movement.z);
-      } 
-      inertia = getLiquidInertia();
-    } else {
-      inertia = getInertia();
-    } 
-    setDeltaMovement(movement.add(movement.normalize().scale(this.accelerationPower)).scale((double)inertia));
-  }
-  
-  private void createParticleTrail() {
-    ParticleOptions trailParticle = getTrailParticle();
-    Vec3 position = position();
-    if (trailParticle != null)
-      level().addParticle(trailParticle, position.x, position.y + 0.5D, position.z, 0.0D, 0.0D, 0.0D); 
-  }
-  
-  public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
-    return false;
-  }
-  
-  protected boolean canHitEntity(Entity entity) {
-    return (super.canHitEntity(entity) && !entity.noPhysics);
-  }
-  
-  protected boolean shouldBurn() {
-    return true;
-  }
-  
-  protected ParticleOptions getTrailParticle() {
-    return ParticleTypes.SMOKE;
-  }
-  
-  protected float getInertia() {
-    return 0.95F;
-  }
-  
-  protected float getLiquidInertia() {
-    return 0.8F;
-  }
-  
-  protected void addAdditionalSaveData(ValueOutput output) {
-    super.addAdditionalSaveData(output);
-    output.putDouble("acceleration_power", this.accelerationPower);
-  }
-  
-  protected void readAdditionalSaveData(ValueInput input) {
-    super.readAdditionalSaveData(input);
-    this.accelerationPower = input.getDoubleOr("acceleration_power", 0.1D);
-  }
-  
-  public float getLightLevelDependentMagicValue() {
-    return 1.0F;
-  }
-  
-  private void assignDirectionalMovement(Vec3 direction, double speed) {
-    setDeltaMovement(direction.normalize().scale(speed));
-    this.needsSync = true;
-  }
-  
-  protected void onDeflection(boolean byAttack) {
-    super.onDeflection(byAttack);
-    if (byAttack) {
-      this.accelerationPower = 0.1D;
-    } else {
-      this.accelerationPower *= 0.5D;
-    } 
-  }
+   public static final double INITAL_ACCELERATION_POWER = 0.1;
+   public static final double DEFLECTION_SCALE = 0.5;
+   public double accelerationPower = 0.1;
+
+   protected AbstractHurtingProjectile(final EntityType<? extends AbstractHurtingProjectile> type, final Level level) {
+      super(type, level);
+   }
+
+   protected AbstractHurtingProjectile(
+      final EntityType<? extends AbstractHurtingProjectile> type, final double x, final double y, final double z, final Level level
+   ) {
+      this(type, level);
+      this.setPos(x, y, z);
+   }
+
+   public AbstractHurtingProjectile(
+      final EntityType<? extends AbstractHurtingProjectile> type, final double x, final double y, final double z, final Vec3 direction, final Level level
+   ) {
+      this(type, level);
+      this.snapTo(x, y, z, this.getYRot(), this.getXRot());
+      this.reapplyPosition();
+      this.assignDirectionalMovement(direction, this.accelerationPower);
+   }
+
+   public AbstractHurtingProjectile(final EntityType<? extends AbstractHurtingProjectile> type, final LivingEntity mob, final Vec3 direction, final Level level) {
+      this(type, mob.getX(), mob.getY(), mob.getZ(), direction, level);
+      this.setOwner(mob);
+      this.setRot(mob.getYRot(), mob.getXRot());
+   }
+
+   @Override
+   protected void defineSynchedData(final SynchedEntityData.Builder entityData) {
+   }
+
+   @Override
+   public boolean shouldRenderAtSqrDistance(final double distance) {
+      double size = this.getBoundingBox().getSize() * 4.0;
+      if (Double.isNaN(size)) {
+         size = 4.0;
+      }
+
+      size *= 64.0;
+      return distance < size * size;
+   }
+
+   protected ClipContext.Block getClipType() {
+      return ClipContext.Block.COLLIDER;
+   }
+
+   @Override
+   public void tick() {
+      Entity owner = this.getOwner();
+      this.applyInertia();
+      if (this.level().isClientSide() || (owner == null || !owner.isRemoved()) && this.level().hasChunkAt(this.blockPosition())) {
+         HitResult hitResult = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity, this.getClipType());
+         Vec3 newPosition;
+         if (hitResult.getType() != HitResult.Type.MISS) {
+            newPosition = hitResult.getLocation();
+         } else {
+            newPosition = this.position().add(this.getDeltaMovement());
+         }
+
+         ProjectileUtil.rotateTowardsMovement(this, 0.2F);
+         this.setPos(newPosition);
+         this.applyEffectsFromBlocks();
+         super.tick();
+         if (this.shouldBurn()) {
+            this.igniteForSeconds(1.0F);
+         }
+
+         if (hitResult.getType() != HitResult.Type.MISS && this.isAlive()) {
+            this.hitTargetOrDeflectSelf(hitResult);
+         }
+
+         this.createParticleTrail();
+      } else {
+         this.discard();
+      }
+   }
+
+   private void applyInertia() {
+      Vec3 movement = this.getDeltaMovement();
+      Vec3 position = this.position();
+      float inertia;
+      if (this.isInWater()) {
+         for (int i = 0; i < 4; i++) {
+            float s = 0.25F;
+            this.level()
+               .addParticle(
+                  ParticleTypes.BUBBLE,
+                  position.x - movement.x * 0.25,
+                  position.y - movement.y * 0.25,
+                  position.z - movement.z * 0.25,
+                  movement.x,
+                  movement.y,
+                  movement.z
+               );
+         }
+
+         inertia = this.getLiquidInertia();
+      } else {
+         inertia = this.getInertia();
+      }
+
+      this.setDeltaMovement(movement.add(movement.normalize().scale(this.accelerationPower)).scale(inertia));
+   }
+
+   private void createParticleTrail() {
+      ParticleOptions trailParticle = this.getTrailParticle();
+      Vec3 position = this.position();
+      if (trailParticle != null) {
+         this.level().addParticle(trailParticle, position.x, position.y + 0.5, position.z, 0.0, 0.0, 0.0);
+      }
+   }
+
+   @Override
+   public boolean hurtServer(final ServerLevel level, final DamageSource source, final float damage) {
+      return false;
+   }
+
+   @Override
+   protected boolean canHitEntity(final Entity entity) {
+      return super.canHitEntity(entity) && !entity.noPhysics;
+   }
+
+   protected boolean shouldBurn() {
+      return true;
+   }
+
+   protected @Nullable ParticleOptions getTrailParticle() {
+      return ParticleTypes.SMOKE;
+   }
+
+   protected float getInertia() {
+      return 0.95F;
+   }
+
+   protected float getLiquidInertia() {
+      return 0.8F;
+   }
+
+   @Override
+   protected void addAdditionalSaveData(final ValueOutput output) {
+      super.addAdditionalSaveData(output);
+      output.putDouble("acceleration_power", this.accelerationPower);
+   }
+
+   @Override
+   protected void readAdditionalSaveData(final ValueInput input) {
+      super.readAdditionalSaveData(input);
+      this.accelerationPower = input.getDoubleOr("acceleration_power", 0.1);
+   }
+
+   @Override
+   public float getLightLevelDependentMagicValue() {
+      return 1.0F;
+   }
+
+   private void assignDirectionalMovement(final Vec3 direction, final double speed) {
+      this.setDeltaMovement(direction.normalize().scale(speed));
+      this.needsSync = true;
+   }
+
+   @Override
+   protected void onDeflection(final boolean byAttack) {
+      super.onDeflection(byAttack);
+      if (byAttack) {
+         this.accelerationPower = 0.1;
+      } else {
+         this.accelerationPower *= 0.5;
+      }
+   }
 }

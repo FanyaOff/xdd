@@ -17,72 +17,88 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.scores.ScoreAccess;
 
 public class OperationArgument implements ArgumentType<OperationArgument.Operation> {
-  private static final Collection<String> EXAMPLES = Arrays.asList("=", ">", "<");
-  
-  private static final SimpleCommandExceptionType ERROR_INVALID_OPERATION = new SimpleCommandExceptionType(Component.translatable("arguments.operation.invalid"));
-  
-  private static final SimpleCommandExceptionType ERROR_DIVIDE_BY_ZERO = new SimpleCommandExceptionType(Component.translatable("arguments.operation.div0"));
-  
-  public static OperationArgument operation() {
-    return new OperationArgument();
-  }
-  
-  public static Operation getOperation(CommandContext<CommandSourceStack> context, String name) {
-    return (Operation)context.getArgument(name, Operation.class);
-  }
-  
-  public Operation parse(StringReader reader) throws CommandSyntaxException {
-    if (reader.canRead()) {
+   private static final Collection<String> EXAMPLES = Arrays.asList("=", ">", "<");
+   private static final SimpleCommandExceptionType ERROR_INVALID_OPERATION = new SimpleCommandExceptionType(
+      Component.translatable("arguments.operation.invalid")
+   );
+   private static final SimpleCommandExceptionType ERROR_DIVIDE_BY_ZERO = new SimpleCommandExceptionType(Component.translatable("arguments.operation.div0"));
+
+   public static OperationArgument operation() {
+      return new OperationArgument();
+   }
+
+   public static OperationArgument.Operation getOperation(final CommandContext<CommandSourceStack> context, final String name) {
+      return (OperationArgument.Operation)context.getArgument(name, OperationArgument.Operation.class);
+   }
+
+   public OperationArgument.Operation parse(final StringReader reader) throws CommandSyntaxException {
+      if (!reader.canRead()) {
+         throw ERROR_INVALID_OPERATION.createWithContext(reader);
+      }
+
       int start = reader.getCursor();
-      while (reader.canRead() && reader.peek() != ' ')
-        reader.skip(); 
+
+      while (reader.canRead() && reader.peek() != ' ') {
+         reader.skip();
+      }
+
       return getOperation(reader.getString().substring(start, reader.getCursor()));
-    } 
-    throw ERROR_INVALID_OPERATION.createWithContext(reader);
-  }
-  
-  public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
-    return SharedSuggestionProvider.suggest(new String[] { "=", "+=", "-=", "*=", "/=", "%=", "<", ">", "><" }, builder);
-  }
-  
-  public Collection<String> getExamples() {
-    return EXAMPLES;
-  }
-  
-  private static Operation getOperation(String op) throws CommandSyntaxException {
-    if (op.equals("><"))
-      return (a, b) -> {
-          int swap = a.get();
-          a.set(b.get());
-          b.set(swap);
-        }; 
-    return getSimpleOperation(op);
-  }
-  
-  private static SimpleOperation getSimpleOperation(String op) throws CommandSyntaxException {
-    assert false : "Decompilation failed at line #69 -> offsets [0, 315]";
-    assert false : "Decompilation failed at line #70 -> offsets [244]";
-    assert false : "Decompilation failed at line #71 -> offsets [252]";
-    assert false : "Decompilation failed at line #72 -> offsets [260]";
-    assert false : "Decompilation failed at line #73 -> offsets [268]";
-    assert false : "Decompilation failed at line #74 -> offsets [276]";
-    assert false : "Decompilation failed at line #80 -> offsets [284]";
-    assert false : "Decompilation failed at line #86 -> offsets [292]";
-    assert false : "Decompilation failed at line #87 -> offsets [300]";
-    assert false : "Decompilation failed at line #88 -> offsets [308]";
-  }
-  
-  @FunctionalInterface
-  public static interface Operation {
-    void apply(ScoreAccess param1ScoreAccess1, ScoreAccess param1ScoreAccess2) throws CommandSyntaxException;
-  }
-  
-  @FunctionalInterface
-  private static interface SimpleOperation extends Operation {
-    int apply(int param1Int1, int param1Int2) throws CommandSyntaxException;
-    
-    default void apply(ScoreAccess a, ScoreAccess b) throws CommandSyntaxException {
-      a.set(apply(a.get(), b.get()));
-    }
-  }
+   }
+
+   public <S> CompletableFuture<Suggestions> listSuggestions(final CommandContext<S> context, final SuggestionsBuilder builder) {
+      return SharedSuggestionProvider.suggest(new String[]{"=", "+=", "-=", "*=", "/=", "%=", "<", ">", "><"}, builder);
+   }
+
+   public Collection<String> getExamples() {
+      return EXAMPLES;
+   }
+
+   private static OperationArgument.Operation getOperation(final String op) throws CommandSyntaxException {
+      return op.equals("><") ? (a, b) -> {
+         int swap = a.get();
+         a.set(b.get());
+         b.set(swap);
+      } : getSimpleOperation(op);
+   }
+
+   private static OperationArgument.SimpleOperation getSimpleOperation(final String op) throws CommandSyntaxException {
+      return switch (op) {
+         case "=" -> (a, b) -> b;
+         case "+=" -> Integer::sum;
+         case "-=" -> (a, b) -> a - b;
+         case "*=" -> (a, b) -> a * b;
+         case "/=" -> (a, b) -> {
+            if (b == 0) {
+               throw ERROR_DIVIDE_BY_ZERO.create();
+            } else {
+               return Mth.floorDiv(a, b);
+            }
+         };
+         case "%=" -> (a, b) -> {
+            if (b == 0) {
+               throw ERROR_DIVIDE_BY_ZERO.create();
+            } else {
+               return Mth.positiveModulo(a, b);
+            }
+         };
+         case "<" -> Math::min;
+         case ">" -> Math::max;
+         default -> throw ERROR_INVALID_OPERATION.create();
+      };
+   }
+
+   @FunctionalInterface
+   public interface Operation {
+      void apply(ScoreAccess a, ScoreAccess b) throws CommandSyntaxException;
+   }
+
+   @FunctionalInterface
+   private interface SimpleOperation extends OperationArgument.Operation {
+      int apply(int a, int b) throws CommandSyntaxException;
+
+      @Override
+      default void apply(final ScoreAccess a, final ScoreAccess b) throws CommandSyntaxException {
+         a.set(this.apply(a.get(), b.get()));
+      }
+   }
 }

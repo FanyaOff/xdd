@@ -4,9 +4,10 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootContextUser;
 import net.minecraft.world.scores.ScoreHolder;
+import org.jspecify.annotations.Nullable;
 
 public interface ScoreboardNameProvider extends LootContextUser {
-  ScoreHolder getScoreHolder(LootContext paramLootContext);
-  
-  MapCodec<? extends ScoreboardNameProvider> codec();
+   @Nullable ScoreHolder getScoreHolder(LootContext context);
+
+   MapCodec<? extends ScoreboardNameProvider> codec();
 }

@@ -16,34 +16,41 @@ import net.minecraft.util.datafix.LegacyComponentDataFixUtils;
 import net.minecraft.util.datafix.schemas.NamespacedSchema;
 
 public class EntityCustomNameToComponentFix extends DataFix {
-  public EntityCustomNameToComponentFix(Schema outputSchema) {
-    super(outputSchema, true);
-  }
-  
-  public TypeRewriteRule makeRule() {
-    Type<?> entityType = getInputSchema().getType(References.ENTITY);
-    Type<?> newEntityType = getOutputSchema().getType(References.ENTITY);
-    OpticFinder<String> idF = DSL.fieldFinder("id", NamespacedSchema.namespacedString());
-    OpticFinder<String> customNameF = entityType.findField("CustomName");
-    Type<?> newCustomNameType = newEntityType.findFieldType("CustomName");
-    return fixTypeEverywhereTyped("EntityCustomNameToComponentFix", entityType, newEntityType, entity -> 
-        fixEntity(entity, newEntityType, idF, customNameF, newCustomNameType));
-  }
-  
-  private static <T> Typed<?> fixEntity(Typed<?> entity, Type<?> newEntityType, OpticFinder<String> idF, OpticFinder<String> customNameF, Type<T> newCustomNameType) {
-    Optional<String> customName = entity.getOptional(customNameF);
-    if (customName.isEmpty())
-      return ExtraDataFixUtils.cast(newEntityType, entity); 
-    if (customName.get().isEmpty())
-      return Util.writeAndReadTypedOrThrow(entity, newEntityType, dynamic -> dynamic.remove("CustomName")); 
-    String id = entity.getOptional(idF).orElse("");
-    Dynamic<?> component = fixCustomName(entity.getOps(), customName.get(), id);
-    return entity.set(customNameF, Util.readTypedOrThrow(newCustomNameType, component));
-  }
-  
-  private static <T> Dynamic<T> fixCustomName(DynamicOps<T> ops, String customName, String id) {
-    if ("minecraft:commandblock_minecart".equals(id))
-      return new Dynamic(ops, ops.createString(customName)); 
-    return LegacyComponentDataFixUtils.createPlainTextComponent(ops, customName);
-  }
+   public EntityCustomNameToComponentFix(final Schema outputSchema) {
+      super(outputSchema, true);
+   }
+
+   public TypeRewriteRule makeRule() {
+      Type<?> entityType = this.getInputSchema().getType(References.ENTITY);
+      Type<?> newEntityType = this.getOutputSchema().getType(References.ENTITY);
+      OpticFinder<String> idF = DSL.fieldFinder("id", NamespacedSchema.namespacedString());
+      OpticFinder<String> customNameF = entityType.findField("CustomName");
+      Type<?> newCustomNameType = newEntityType.findFieldType("CustomName");
+      return this.fixTypeEverywhereTyped(
+         "EntityCustomNameToComponentFix", entityType, newEntityType, entity -> fixEntity(entity, newEntityType, idF, customNameF, newCustomNameType)
+      );
+   }
+
+   private static <T> Typed<?> fixEntity(
+      final Typed<?> entity, final Type<?> newEntityType, final OpticFinder<String> idF, final OpticFinder<String> customNameF, final Type<T> newCustomNameType
+   ) {
+      Optional<String> customName = entity.getOptional(customNameF);
+      if (customName.isEmpty()) {
+         return ExtraDataFixUtils.cast(newEntityType, (Typed<T>)entity);
+      }
+
+      if (customName.get().isEmpty()) {
+         return Util.writeAndReadTypedOrThrow(entity, newEntityType, dynamic -> dynamic.remove("CustomName"));
+      }
+
+      String id = entity.getOptional(idF).orElse("");
+      Dynamic<?> component = fixCustomName(entity.getOps(), customName.get(), id);
+      return entity.set(customNameF, Util.readTypedOrThrow(newCustomNameType, component));
+   }
+
+   private static <T> Dynamic<T> fixCustomName(final DynamicOps<T> ops, final String customName, final String id) {
+      return "minecraft:commandblock_minecart".equals(id)
+         ? new Dynamic(ops, ops.createString(customName))
+         : LegacyComponentDataFixUtils.createPlainTextComponent(ops, customName);
+   }
 }

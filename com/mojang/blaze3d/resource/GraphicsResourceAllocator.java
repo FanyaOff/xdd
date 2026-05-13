@@ -1,19 +1,21 @@
 package com.mojang.blaze3d.resource;
 
 public interface GraphicsResourceAllocator {
-  public static final GraphicsResourceAllocator UNPOOLED = new GraphicsResourceAllocator() {
-      public <T> T acquire(ResourceDescriptor<T> descriptor) {
-        T resource = descriptor.allocate();
-        descriptor.prepare(resource);
-        return resource;
+   GraphicsResourceAllocator UNPOOLED = new GraphicsResourceAllocator() {
+      @Override
+      public <T> T acquire(final ResourceDescriptor<T> descriptor) {
+         T resource = descriptor.allocate();
+         descriptor.prepare(resource);
+         return resource;
       }
-      
-      public <T> void release(ResourceDescriptor<T> descriptor, T resource) {
-        descriptor.free(resource);
+
+      @Override
+      public <T> void release(final ResourceDescriptor<T> descriptor, final T resource) {
+         descriptor.free(resource);
       }
-    };
-  
-  <T> T acquire(ResourceDescriptor<T> paramResourceDescriptor);
-  
-  <T> void release(ResourceDescriptor<T> paramResourceDescriptor, T paramT);
+   };
+
+   <T> T acquire(ResourceDescriptor<T> descriptor);
+
+   <T> void release(ResourceDescriptor<T> descriptor, T resource);
 }

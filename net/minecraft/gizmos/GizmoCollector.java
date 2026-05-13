@@ -1,21 +1,23 @@
 package net.minecraft.gizmos;
 
 public interface GizmoCollector {
-  public static final GizmoProperties IGNORED = new GizmoProperties() {
+   GizmoProperties IGNORED = new GizmoProperties() {
+      @Override
       public GizmoProperties setAlwaysOnTop() {
-        return this;
+         return this;
       }
-      
-      public GizmoProperties persistForMillis(int milliseconds) {
-        return this;
+
+      @Override
+      public GizmoProperties persistForMillis(final int milliseconds) {
+         return this;
       }
-      
+
+      @Override
       public GizmoProperties fadeOut() {
-        return this;
+         return this;
       }
-    };
-  
-  public static final GizmoCollector NOOP = gizmo -> IGNORED;
-  
-  GizmoProperties add(Gizmo paramGizmo);
+   };
+   GizmoCollector NOOP = gizmo -> IGNORED;
+
+   GizmoProperties add(final Gizmo gizmo);
 }

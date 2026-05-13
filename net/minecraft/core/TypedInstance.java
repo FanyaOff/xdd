@@ -5,29 +5,29 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 
 public interface TypedInstance<T> {
-  Holder<T> typeHolder();
-  
-  default Stream<TagKey<T>> tags() {
-    return typeHolder().tags();
-  }
-  
-  default boolean is(TagKey<T> tag) {
-    return typeHolder().is(tag);
-  }
-  
-  default boolean is(HolderSet<T> set) {
-    return set.contains(typeHolder());
-  }
-  
-  default boolean is(T rawType) {
-    return (typeHolder().value() == rawType);
-  }
-  
-  default boolean is(Holder<T> type) {
-    return (typeHolder() == type);
-  }
-  
-  default boolean is(ResourceKey<T> type) {
-    return typeHolder().is(type);
-  }
+   Holder<T> typeHolder();
+
+   default Stream<TagKey<T>> tags() {
+      return this.typeHolder().tags();
+   }
+
+   default boolean is(final TagKey<T> tag) {
+      return this.typeHolder().is(tag);
+   }
+
+   default boolean is(final HolderSet<T> set) {
+      return set.contains(this.typeHolder());
+   }
+
+   default boolean is(final T rawType) {
+      return this.typeHolder().value() == rawType;
+   }
+
+   default boolean is(final Holder<T> type) {
+      return this.typeHolder() == type;
+   }
+
+   default boolean is(final ResourceKey<T> type) {
+      return this.typeHolder().is(type);
+   }
 }

@@ -24,84 +24,152 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.joml.Quaternionf;
+import org.jspecify.annotations.Nullable;
 
 public class SubmitNodeStorage implements SubmitNodeCollector {
-  private final Int2ObjectAVLTreeMap<SubmitNodeCollection> submitsPerOrder = new Int2ObjectAVLTreeMap();
-  
-  public SubmitNodeCollection order(int order) {
-    return (SubmitNodeCollection)this.submitsPerOrder.computeIfAbsent(order, paramInt -> new SubmitNodeCollection());
-  }
-  
-  public void submitShadow(PoseStack poseStack, float radius, List<EntityRenderState.ShadowPiece> pieces) {
-    order(0).submitShadow(poseStack, radius, pieces);
-  }
-  
-  public void submitNameTag(PoseStack poseStack, Vec3 nameTagAttachment, int offset, Component name, boolean seeThrough, int lightCoords, CameraRenderState camera) {
-    order(0).submitNameTag(poseStack, nameTagAttachment, offset, name, seeThrough, lightCoords, camera);
-  }
-  
-  public void submitText(PoseStack poseStack, float x, float y, FormattedCharSequence string, boolean dropShadow, Font.DisplayMode displayMode, int lightCoords, int color, int backgroundColor, int outlineColor) {
-    order(0).submitText(poseStack, x, y, string, dropShadow, displayMode, lightCoords, color, backgroundColor, outlineColor);
-  }
-  
-  public void submitFlame(PoseStack poseStack, EntityRenderState renderState, Quaternionf rotation) {
-    order(0).submitFlame(poseStack, renderState, rotation);
-  }
-  
-  public void submitLeash(PoseStack poseStack, EntityRenderState.LeashState leashState) {
-    order(0).submitLeash(poseStack, leashState);
-  }
-  
-  public <S> void submitModel(Model<? super S> model, S state, PoseStack poseStack, RenderType renderType, int lightCoords, int overlayCoords, int tintedColor, TextureAtlasSprite sprite, int outlineColor, ModelFeatureRenderer.CrumblingOverlay crumblingOverlay) {
-    order(0).submitModel(model, state, poseStack, renderType, lightCoords, overlayCoords, tintedColor, sprite, outlineColor, crumblingOverlay);
-  }
-  
-  public void submitMovingBlock(PoseStack poseStack, MovingBlockRenderState movingBlockRenderState, int outlineColor) {
-    order(0).submitMovingBlock(poseStack, movingBlockRenderState, outlineColor);
-  }
-  
-  public void submitBlockModel(PoseStack poseStack, RenderType renderType, List<BlockStateModelPart> modelParts, int[] tintLayers, int lightCoords, int overlayCoords, int outlineColor) {
-    order(0).submitBlockModel(poseStack, renderType, modelParts, tintLayers, lightCoords, overlayCoords, outlineColor);
-  }
-  
-  public void submitBreakingBlockModel(PoseStack poseStack, List<BlockStateModelPart> parts, int progress) {
-    order(0).submitBreakingBlockModel(poseStack, parts, progress);
-  }
-  
-  public void submitShapeOutline(PoseStack poseStack, VoxelShape shape, RenderType renderType, int color, float width, boolean afterTerrain) {
-    order(0).submitShapeOutline(poseStack, shape, renderType, color, width, afterTerrain);
-  }
-  
-  public void submitItem(PoseStack poseStack, ItemDisplayContext displayContext, int lightCoords, int overlayCoords, int outlineColor, int[] tintLayers, List<BakedQuad> quads, ItemStackRenderState.FoilType foilType) {
-    order(0).submitItem(poseStack, displayContext, lightCoords, overlayCoords, outlineColor, tintLayers, quads, foilType);
-  }
-  
-  public void submitCustomGeometry(PoseStack poseStack, RenderType renderType, SubmitNodeCollector.CustomGeometryRenderer customGeometryRenderer) {
-    order(0).submitCustomGeometry(poseStack, renderType, customGeometryRenderer);
-  }
-  
-  public void submitQuadParticleGroup(QuadParticleRenderState particles) {
-    order(0).submitQuadParticleGroup(particles);
-  }
-  
-  public void submitGizmoPrimitives(DrawableGizmoPrimitives.Group group, CameraRenderState camera, boolean onTop) {
-    order(0).submitGizmoPrimitives(group, camera, onTop);
-  }
-  
-  public Int2ObjectAVLTreeMap<SubmitNodeCollection> getSubmitsPerOrder() {
-    return this.submitsPerOrder;
-  }
-  
-  public void drainPhases(Consumer<FeatureRenderPhase<?>> consumer) {
-    this.submitsPerOrder.values().removeIf(collection -> {
-          boolean empty = true;
-          for (FeatureRenderPhase<?> phase : collection.allPhases()) {
-            if (phase.isEmpty())
-              continue; 
-            consumer.accept(phase);
-            empty = false;
-          } 
-          return empty;
-        });
-  }
+   private final Int2ObjectAVLTreeMap<SubmitNodeCollection> submitsPerOrder = new Int2ObjectAVLTreeMap();
+
+   public SubmitNodeCollection order(final int order) {
+      return (SubmitNodeCollection)this.submitsPerOrder.computeIfAbsent(order, var0 -> new SubmitNodeCollection());
+   }
+
+   @Override
+   public void submitShadow(final PoseStack poseStack, final float radius, final List<EntityRenderState.ShadowPiece> pieces) {
+      this.order(0).submitShadow(poseStack, radius, pieces);
+   }
+
+   @Override
+   public void submitNameTag(
+      final PoseStack poseStack,
+      final @Nullable Vec3 nameTagAttachment,
+      final int offset,
+      final Component name,
+      final boolean seeThrough,
+      final int lightCoords,
+      final CameraRenderState camera
+   ) {
+      this.order(0).submitNameTag(poseStack, nameTagAttachment, offset, name, seeThrough, lightCoords, camera);
+   }
+
+   @Override
+   public void submitText(
+      final PoseStack poseStack,
+      final float x,
+      final float y,
+      final FormattedCharSequence string,
+      final boolean dropShadow,
+      final Font.DisplayMode displayMode,
+      final int lightCoords,
+      final int color,
+      final int backgroundColor,
+      final int outlineColor
+   ) {
+      this.order(0).submitText(poseStack, x, y, string, dropShadow, displayMode, lightCoords, color, backgroundColor, outlineColor);
+   }
+
+   @Override
+   public void submitFlame(final PoseStack poseStack, final EntityRenderState renderState, final Quaternionf rotation) {
+      this.order(0).submitFlame(poseStack, renderState, rotation);
+   }
+
+   @Override
+   public void submitLeash(final PoseStack poseStack, final EntityRenderState.LeashState leashState) {
+      this.order(0).submitLeash(poseStack, leashState);
+   }
+
+   @Override
+   public <S> void submitModel(
+      final Model<? super S> model,
+      final S state,
+      final PoseStack poseStack,
+      final RenderType renderType,
+      final int lightCoords,
+      final int overlayCoords,
+      final int tintedColor,
+      final @Nullable TextureAtlasSprite sprite,
+      final int outlineColor,
+      final ModelFeatureRenderer.@Nullable CrumblingOverlay crumblingOverlay
+   ) {
+      this.order(0).submitModel(model, state, poseStack, renderType, lightCoords, overlayCoords, tintedColor, sprite, outlineColor, crumblingOverlay);
+   }
+
+   @Override
+   public void submitMovingBlock(final PoseStack poseStack, final MovingBlockRenderState movingBlockRenderState, final int outlineColor) {
+      this.order(0).submitMovingBlock(poseStack, movingBlockRenderState, outlineColor);
+   }
+
+   @Override
+   public void submitBlockModel(
+      final PoseStack poseStack,
+      final RenderType renderType,
+      final List<BlockStateModelPart> modelParts,
+      final int[] tintLayers,
+      final int lightCoords,
+      final int overlayCoords,
+      final int outlineColor
+   ) {
+      this.order(0).submitBlockModel(poseStack, renderType, modelParts, tintLayers, lightCoords, overlayCoords, outlineColor);
+   }
+
+   @Override
+   public void submitBreakingBlockModel(final PoseStack poseStack, final List<BlockStateModelPart> parts, final int progress) {
+      this.order(0).submitBreakingBlockModel(poseStack, parts, progress);
+   }
+
+   @Override
+   public void submitShapeOutline(
+      final PoseStack poseStack, final VoxelShape shape, final RenderType renderType, final int color, final float width, final boolean afterTerrain
+   ) {
+      this.order(0).submitShapeOutline(poseStack, shape, renderType, color, width, afterTerrain);
+   }
+
+   @Override
+   public void submitItem(
+      final PoseStack poseStack,
+      final ItemDisplayContext displayContext,
+      final int lightCoords,
+      final int overlayCoords,
+      final int outlineColor,
+      final int[] tintLayers,
+      final List<BakedQuad> quads,
+      final ItemStackRenderState.FoilType foilType
+   ) {
+      this.order(0).submitItem(poseStack, displayContext, lightCoords, overlayCoords, outlineColor, tintLayers, quads, foilType);
+   }
+
+   @Override
+   public void submitCustomGeometry(
+      final PoseStack poseStack, final RenderType renderType, final SubmitNodeCollector.CustomGeometryRenderer customGeometryRenderer
+   ) {
+      this.order(0).submitCustomGeometry(poseStack, renderType, customGeometryRenderer);
+   }
+
+   @Override
+   public void submitQuadParticleGroup(final QuadParticleRenderState particles) {
+      this.order(0).submitQuadParticleGroup(particles);
+   }
+
+   @Override
+   public void submitGizmoPrimitives(final DrawableGizmoPrimitives.Group group, final CameraRenderState camera, final boolean onTop) {
+      this.order(0).submitGizmoPrimitives(group, camera, onTop);
+   }
+
+   public Int2ObjectAVLTreeMap<SubmitNodeCollection> getSubmitsPerOrder() {
+      return this.submitsPerOrder;
+   }
+
+   public void drainPhases(final Consumer<FeatureRenderPhase<?>> consumer) {
+      this.submitsPerOrder.values().removeIf(collection -> {
+         boolean empty = true;
+
+         for (FeatureRenderPhase<?> phase : collection.allPhases()) {
+            if (!phase.isEmpty()) {
+               consumer.accept(phase);
+               empty = false;
+            }
+         }
+
+         return empty;
+      });
+   }
 }

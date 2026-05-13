@@ -1,7 +1,6 @@
 package net.minecraft.world.level.block;
 
 import com.mojang.serialization.MapCodec;
-import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
@@ -16,89 +15,84 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
-import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.block.state.properties.StructureMode;
 import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
+import org.jspecify.annotations.Nullable;
 
 public class StructureBlock extends BaseEntityBlock implements GameMasterBlock {
-  public static final MapCodec<StructureBlock> CODEC = simpleCodec(StructureBlock::new);
-  
-  public MapCodec<StructureBlock> codec() {
-    return CODEC;
-  }
-  
-  public static final EnumProperty<StructureMode> MODE = BlockStateProperties.STRUCTUREBLOCK_MODE;
-  
-  protected StructureBlock(BlockBehaviour.Properties properties) {
-    super(properties);
-    registerDefaultState(this.stateDefinition.any().setValue(MODE, StructureMode.LOAD));
-  }
-  
-  public BlockEntity newBlockEntity(BlockPos worldPosition, BlockState blockState) {
-    return new StructureBlockEntity(worldPosition, blockState);
-  }
-  
-  protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-    BlockEntity blockEntity = level.getBlockEntity(pos);
-    if (blockEntity instanceof StructureBlockEntity) {
-      StructureBlockEntity structureBlockEntity = (StructureBlockEntity)blockEntity;
-      return structureBlockEntity.usedBy(player) ? InteractionResult.SUCCESS : InteractionResult.PASS;
-    } 
-    return InteractionResult.PASS;
-  }
-  
-  public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity by, ItemStack itemStack) {
-    if (level.isClientSide())
-      return; 
-    if (by != null) {
-      BlockEntity blockEntity = level.getBlockEntity(pos);
-      if (blockEntity instanceof StructureBlockEntity) {
-        StructureBlockEntity structureBlockEntity = (StructureBlockEntity)blockEntity;
-        structureBlockEntity.createdBy(by);
-      } 
-    } 
-  }
-  
-  protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-    builder.add(MODE);
-  }
-  
-  protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, Orientation orientation, boolean movedByPiston) {
-    ServerLevel serverLevel;
-    StructureBlockEntity structureBlock;
-    if (level instanceof ServerLevel) {
-      serverLevel = (ServerLevel)level;
-    } else {
-      return;
-    } 
-    BlockEntity blockEntity = level.getBlockEntity(pos);
-    if (blockEntity instanceof StructureBlockEntity) {
-      structureBlock = (StructureBlockEntity)blockEntity;
-    } else {
-      return;
-    } 
-    boolean shouldTrigger = level.hasNeighborSignal(pos);
-    boolean isPowered = structureBlock.isPowered();
-    if (shouldTrigger && !isPowered) {
-      structureBlock.setPowered(true);
-      trigger(serverLevel, structureBlock);
-    } else if (!shouldTrigger && isPowered) {
-      structureBlock.setPowered(false);
-    } 
-  }
-  
-  private void trigger(ServerLevel level, StructureBlockEntity structureBlock) {
-    switch (structureBlock.getMode()) {
-      case SAVE:
-        structureBlock.saveStructure(false);
-        break;
-      case LOAD:
-        structureBlock.placeStructure(level);
-        break;
-      case CORNER:
-        structureBlock.unloadStructure();
-        break;
-    } 
-  }
+   public static final MapCodec<StructureBlock> CODEC = simpleCodec(StructureBlock::new);
+   public static final EnumProperty<StructureMode> MODE = BlockStateProperties.STRUCTUREBLOCK_MODE;
+
+   @Override
+   public MapCodec<StructureBlock> codec() {
+      return CODEC;
+   }
+
+   protected StructureBlock(final BlockBehaviour.Properties properties) {
+      super(properties);
+      this.registerDefaultState(this.stateDefinition.any().setValue(MODE, StructureMode.LOAD));
+   }
+
+   @Override
+   public BlockEntity newBlockEntity(final BlockPos worldPosition, final BlockState blockState) {
+      return new StructureBlockEntity(worldPosition, blockState);
+   }
+
+   @Override
+   protected InteractionResult useWithoutItem(
+      final BlockState state, final Level level, final BlockPos pos, final Player player, final BlockHitResult hitResult
+   ) {
+      if (level.getBlockEntity(pos) instanceof StructureBlockEntity structureBlockEntity) {
+         return structureBlockEntity.usedBy(player) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+      } else {
+         return InteractionResult.PASS;
+      }
+   }
+
+   @Override
+   public void setPlacedBy(final Level level, final BlockPos pos, final BlockState state, final @Nullable LivingEntity by, final ItemStack itemStack) {
+      if (!level.isClientSide()) {
+         if (by != null && level.getBlockEntity(pos) instanceof StructureBlockEntity structureBlockEntity) {
+            structureBlockEntity.createdBy(by);
+         }
+      }
+   }
+
+   @Override
+   protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
+      builder.add(MODE);
+   }
+
+   @Override
+   protected void neighborChanged(
+      final BlockState state, final Level level, final BlockPos pos, final Block block, final @Nullable Orientation orientation, final boolean movedByPiston
+   ) {
+      if (level instanceof ServerLevel serverLevel) {
+         if (level.getBlockEntity(pos) instanceof StructureBlockEntity structureBlock) {
+            boolean shouldTrigger = level.hasNeighborSignal(pos);
+            boolean isPowered = structureBlock.isPowered();
+            if (shouldTrigger && !isPowered) {
+               structureBlock.setPowered(true);
+               this.trigger(serverLevel, structureBlock);
+            } else if (!shouldTrigger && isPowered) {
+               structureBlock.setPowered(false);
+            }
+         }
+      }
+   }
+
+   private void trigger(final ServerLevel level, final StructureBlockEntity structureBlock) {
+      switch (structureBlock.getMode()) {
+         case SAVE:
+            structureBlock.saveStructure(false);
+            break;
+         case LOAD:
+            structureBlock.placeStructure(level);
+            break;
+         case CORNER:
+            structureBlock.unloadStructure();
+         case DATA:
+      }
+   }
 }

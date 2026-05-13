@@ -9,25 +9,30 @@ import net.minecraft.network.protocol.login.LoginProtocols;
 import net.minecraft.server.MinecraftServer;
 
 public class MemoryServerHandshakePacketListenerImpl implements ServerHandshakePacketListener {
-  private final MinecraftServer server;
-  
-  private final Connection connection;
-  
-  public MemoryServerHandshakePacketListenerImpl(MinecraftServer server, Connection connection) {
-    this.server = server;
-    this.connection = connection;
-  }
-  
-  public void handleIntention(ClientIntentionPacket packet) {
-    if (packet.intention() != ClientIntent.LOGIN)
-      throw new UnsupportedOperationException("Invalid intention " + String.valueOf(packet.intention())); 
-    this.connection.setupInboundProtocol(LoginProtocols.SERVERBOUND, new ServerLoginPacketListenerImpl(this.server, this.connection, false));
-    this.connection.setupOutboundProtocol(LoginProtocols.CLIENTBOUND);
-  }
-  
-  public void onDisconnect(DisconnectionDetails details) {}
-  
-  public boolean isAcceptingMessages() {
-    return this.connection.isConnected();
-  }
+   private final MinecraftServer server;
+   private final Connection connection;
+
+   public MemoryServerHandshakePacketListenerImpl(final MinecraftServer server, final Connection connection) {
+      this.server = server;
+      this.connection = connection;
+   }
+
+   @Override
+   public void handleIntention(final ClientIntentionPacket packet) {
+      if (packet.intention() != ClientIntent.LOGIN) {
+         throw new UnsupportedOperationException("Invalid intention " + packet.intention());
+      }
+
+      this.connection.setupInboundProtocol(LoginProtocols.SERVERBOUND, new ServerLoginPacketListenerImpl(this.server, this.connection, false));
+      this.connection.setupOutboundProtocol(LoginProtocols.CLIENTBOUND);
+   }
+
+   @Override
+   public void onDisconnect(final DisconnectionDetails details) {
+   }
+
+   @Override
+   public boolean isAcceptingMessages() {
+      return this.connection.isConnected();
+   }
 }

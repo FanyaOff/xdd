@@ -10,11 +10,10 @@ import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
 @Name("minecraft.ChunkRegionRead")
 @Label("Region File Read")
 public class ChunkRegionReadEvent extends ChunkRegionIoEvent {
-  public static final String EVENT_NAME = "minecraft.ChunkRegionRead";
-  
-  public static final EventType TYPE = EventType.getEventType(ChunkRegionReadEvent.class);
-  
-  public ChunkRegionReadEvent(RegionStorageInfo info, ChunkPos chunkPos, RegionFileVersion version, int bytes) {
-    super(info, chunkPos, version, bytes);
-  }
+   public static final String EVENT_NAME = "minecraft.ChunkRegionRead";
+   public static final EventType TYPE = EventType.getEventType(ChunkRegionReadEvent.class);
+
+   public ChunkRegionReadEvent(final RegionStorageInfo info, final ChunkPos chunkPos, final RegionFileVersion version, final int bytes) {
+      super(info, chunkPos, version, bytes);
+   }
 }

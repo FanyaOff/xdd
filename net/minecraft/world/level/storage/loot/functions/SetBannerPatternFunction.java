@@ -1,8 +1,5 @@
 package net.minecraft.world.level.storage.loot.functions;
 
-import com.mojang.datafixers.kinds.App;
-import com.mojang.datafixers.kinds.Applicative;
-import com.mojang.datafixers.util.Function3;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -17,59 +14,65 @@ import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 
 public class SetBannerPatternFunction extends LootItemConditionalFunction {
-  public static final MapCodec<SetBannerPatternFunction> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> commonFields(i).and(i.group((App)
-          BannerPatternLayers.CODEC.fieldOf("patterns").forGetter(f -> f.patterns), (App)
-          Codec.BOOL.fieldOf("append").forGetter(f -> f.append)))
-      .apply((Applicative)i, SetBannerPatternFunction::new));
-  
-  private final BannerPatternLayers patterns;
-  
-  private final boolean append;
-  
-  private SetBannerPatternFunction(List<LootItemCondition> predicates, BannerPatternLayers patterns, boolean append) {
-    super(predicates);
-    this.patterns = patterns;
-    this.append = append;
-  }
-  
-  protected ItemStack run(ItemStack itemStack, LootContext context) {
-    if (this.append) {
-      itemStack.update(DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY, this.patterns, (base, appended) -> 
-          new BannerPatternLayers.Builder().addAll(base).addAll(appended).build());
-    } else {
-      itemStack.set(DataComponents.BANNER_PATTERNS, this.patterns);
-    } 
-    return itemStack;
-  }
-  
-  public MapCodec<SetBannerPatternFunction> codec() {
-    return MAP_CODEC;
-  }
-  
-  public static class Builder extends LootItemConditionalFunction.Builder<Builder> {
-    private final BannerPatternLayers.Builder patterns = new BannerPatternLayers.Builder();
-    
-    private final boolean append;
-    
-    private Builder(boolean append) {
+   public static final MapCodec<SetBannerPatternFunction> MAP_CODEC = RecordCodecBuilder.mapCodec(
+      i -> commonFields(i)
+         .and(i.group(BannerPatternLayers.CODEC.fieldOf("patterns").forGetter(f -> f.patterns), Codec.BOOL.fieldOf("append").forGetter(f -> f.append)))
+         .apply(i, SetBannerPatternFunction::new)
+   );
+   private final BannerPatternLayers patterns;
+   private final boolean append;
+
+   private SetBannerPatternFunction(final List<LootItemCondition> predicates, final BannerPatternLayers patterns, final boolean append) {
+      super(predicates);
+      this.patterns = patterns;
       this.append = append;
-    }
-    
-    protected Builder getThis() {
-      return this;
-    }
-    
-    public LootItemFunction build() {
-      return new SetBannerPatternFunction(getConditions(), this.patterns.build(), this.append);
-    }
-    
-    public Builder addPattern(Holder<BannerPattern> pattern, DyeColor color) {
-      this.patterns.add(pattern, color);
-      return this;
-    }
-  }
-  
-  public static Builder setBannerPattern(boolean append) {
-    return new Builder(append);
-  }
+   }
+
+   @Override
+   protected ItemStack run(final ItemStack itemStack, final LootContext context) {
+      if (this.append) {
+         itemStack.update(
+            DataComponents.BANNER_PATTERNS,
+            BannerPatternLayers.EMPTY,
+            this.patterns,
+            (base, appended) -> new BannerPatternLayers.Builder().addAll(base).addAll(appended).build()
+         );
+      } else {
+         itemStack.set(DataComponents.BANNER_PATTERNS, this.patterns);
+      }
+
+      return itemStack;
+   }
+
+   @Override
+   public MapCodec<SetBannerPatternFunction> codec() {
+      return MAP_CODEC;
+   }
+
+   public static SetBannerPatternFunction.Builder setBannerPattern(final boolean append) {
+      return new SetBannerPatternFunction.Builder(append);
+   }
+
+   public static class Builder extends LootItemConditionalFunction.Builder<SetBannerPatternFunction.Builder> {
+      private final BannerPatternLayers.Builder patterns = new BannerPatternLayers.Builder();
+      private final boolean append;
+
+      private Builder(final boolean append) {
+         this.append = append;
+      }
+
+      protected SetBannerPatternFunction.Builder getThis() {
+         return this;
+      }
+
+      @Override
+      public LootItemFunction build() {
+         return new SetBannerPatternFunction(this.getConditions(), this.patterns.build(), this.append);
+      }
+
+      public SetBannerPatternFunction.Builder addPattern(final Holder<BannerPattern> pattern, final DyeColor color) {
+         this.patterns.add(pattern, color);
+         return this;
+      }
+   }
 }

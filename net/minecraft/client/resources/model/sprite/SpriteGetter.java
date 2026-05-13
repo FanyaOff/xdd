@@ -3,5 +3,5 @@ package net.minecraft.client.resources.model.sprite;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 
 public interface SpriteGetter {
-  TextureAtlasSprite get(SpriteId paramSpriteId);
+   TextureAtlasSprite get(SpriteId id);
 }

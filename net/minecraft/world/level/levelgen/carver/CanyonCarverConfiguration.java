@@ -1,9 +1,5 @@
 package net.minecraft.world.level.levelgen.carver;
 
-import com.mojang.datafixers.kinds.App;
-import com.mojang.datafixers.kinds.Applicative;
-import com.mojang.datafixers.util.Function3;
-import com.mojang.datafixers.util.Function6;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.HolderSet;
@@ -15,55 +11,71 @@ import net.minecraft.world.level.levelgen.VerticalAnchor;
 import net.minecraft.world.level.levelgen.heightproviders.HeightProvider;
 
 public class CanyonCarverConfiguration extends CarverConfiguration {
-  public static class CanyonShapeConfiguration {
-    public static final Codec<CanyonShapeConfiguration> CODEC = RecordCodecBuilder.create(i -> i.group((App)
-          FloatProviders.CODEC.fieldOf("distance_factor").forGetter(c -> c.distanceFactor), (App)
-          FloatProviders.CODEC.fieldOf("thickness").forGetter(c -> c.thickness), (App)
-          ExtraCodecs.POSITIVE_INT.fieldOf("width_smoothness").forGetter(c -> c.widthSmoothness), (App)
-          FloatProviders.CODEC.fieldOf("horizontal_radius_factor").forGetter(c -> c.horizontalRadiusFactor), (App)
-          Codec.FLOAT.fieldOf("vertical_radius_default_factor").forGetter(c -> c.verticalRadiusDefaultFactor), (App)
-          Codec.FLOAT.fieldOf("vertical_radius_center_factor").forGetter(c -> c.verticalRadiusCenterFactor))
-        .apply((Applicative)i, CanyonShapeConfiguration::new));
-    
-    public final FloatProvider distanceFactor;
-    
-    public final FloatProvider thickness;
-    
-    public final int widthSmoothness;
-    
-    public final FloatProvider horizontalRadiusFactor;
-    
-    public final float verticalRadiusDefaultFactor;
-    
-    public final float verticalRadiusCenterFactor;
-    
-    public CanyonShapeConfiguration(FloatProvider distanceFactor, FloatProvider thickness, int widthSmoothness, FloatProvider horizontalRadiusFactor, float verticalRadiusDefaultFactor, float verticalRadiusCenterFactor) {
-      this.widthSmoothness = widthSmoothness;
-      this.horizontalRadiusFactor = horizontalRadiusFactor;
-      this.verticalRadiusDefaultFactor = verticalRadiusDefaultFactor;
-      this.verticalRadiusCenterFactor = verticalRadiusCenterFactor;
-      this.distanceFactor = distanceFactor;
-      this.thickness = thickness;
-    }
-  }
-  
-  public static final Codec<CanyonCarverConfiguration> CODEC = RecordCodecBuilder.create(i -> i.group((App)
-        CarverConfiguration.CODEC.forGetter(c -> c), (App)
-        FloatProviders.CODEC.fieldOf("vertical_rotation").forGetter(c -> c.verticalRotation), (App)
-        CanyonShapeConfiguration.CODEC.fieldOf("shape").forGetter(c -> c.shape))
-      .apply((Applicative)i, CanyonCarverConfiguration::new));
-  
-  public final FloatProvider verticalRotation;
-  
-  public final CanyonShapeConfiguration shape;
-  
-  public CanyonCarverConfiguration(float probability, HeightProvider y, FloatProvider yScale, VerticalAnchor lavaLevel, CarverDebugSettings debugSettings, HolderSet<Block> replaceable, FloatProvider verticalRotation, CanyonShapeConfiguration shape) {
-    super(probability, y, yScale, lavaLevel, debugSettings, replaceable);
-    this.verticalRotation = verticalRotation;
-    this.shape = shape;
-  }
-  
-  public CanyonCarverConfiguration(CarverConfiguration carver, FloatProvider distanceFactor, CanyonShapeConfiguration shape) {
-    this(carver.probability, carver.y, carver.yScale, carver.lavaLevel, carver.debugSettings, carver.replaceable, distanceFactor, shape);
-  }
+   public static final Codec<CanyonCarverConfiguration> CODEC = RecordCodecBuilder.create(
+      i -> i.group(
+            CarverConfiguration.CODEC.forGetter(c -> c),
+            FloatProviders.CODEC.fieldOf("vertical_rotation").forGetter(c -> c.verticalRotation),
+            CanyonCarverConfiguration.CanyonShapeConfiguration.CODEC.fieldOf("shape").forGetter(c -> c.shape)
+         )
+         .apply(i, CanyonCarverConfiguration::new)
+   );
+   public final FloatProvider verticalRotation;
+   public final CanyonCarverConfiguration.CanyonShapeConfiguration shape;
+
+   public CanyonCarverConfiguration(
+      final float probability,
+      final HeightProvider y,
+      final FloatProvider yScale,
+      final VerticalAnchor lavaLevel,
+      final CarverDebugSettings debugSettings,
+      final HolderSet<Block> replaceable,
+      final FloatProvider verticalRotation,
+      final CanyonCarverConfiguration.CanyonShapeConfiguration shape
+   ) {
+      super(probability, y, yScale, lavaLevel, debugSettings, replaceable);
+      this.verticalRotation = verticalRotation;
+      this.shape = shape;
+   }
+
+   public CanyonCarverConfiguration(
+      final CarverConfiguration carver, final FloatProvider distanceFactor, final CanyonCarverConfiguration.CanyonShapeConfiguration shape
+   ) {
+      this(carver.probability, carver.y, carver.yScale, carver.lavaLevel, carver.debugSettings, carver.replaceable, distanceFactor, shape);
+   }
+
+   public static class CanyonShapeConfiguration {
+      public static final Codec<CanyonCarverConfiguration.CanyonShapeConfiguration> CODEC = RecordCodecBuilder.create(
+         i -> i.group(
+               FloatProviders.CODEC.fieldOf("distance_factor").forGetter(c -> c.distanceFactor),
+               FloatProviders.CODEC.fieldOf("thickness").forGetter(c -> c.thickness),
+               ExtraCodecs.POSITIVE_INT.fieldOf("width_smoothness").forGetter(c -> c.widthSmoothness),
+               FloatProviders.CODEC.fieldOf("horizontal_radius_factor").forGetter(c -> c.horizontalRadiusFactor),
+               Codec.FLOAT.fieldOf("vertical_radius_default_factor").forGetter(c -> c.verticalRadiusDefaultFactor),
+               Codec.FLOAT.fieldOf("vertical_radius_center_factor").forGetter(c -> c.verticalRadiusCenterFactor)
+            )
+            .apply(i, CanyonCarverConfiguration.CanyonShapeConfiguration::new)
+      );
+      public final FloatProvider distanceFactor;
+      public final FloatProvider thickness;
+      public final int widthSmoothness;
+      public final FloatProvider horizontalRadiusFactor;
+      public final float verticalRadiusDefaultFactor;
+      public final float verticalRadiusCenterFactor;
+
+      public CanyonShapeConfiguration(
+         final FloatProvider distanceFactor,
+         final FloatProvider thickness,
+         final int widthSmoothness,
+         final FloatProvider horizontalRadiusFactor,
+         final float verticalRadiusDefaultFactor,
+         final float verticalRadiusCenterFactor
+      ) {
+         this.widthSmoothness = widthSmoothness;
+         this.horizontalRadiusFactor = horizontalRadiusFactor;
+         this.verticalRadiusDefaultFactor = verticalRadiusDefaultFactor;
+         this.verticalRadiusCenterFactor = verticalRadiusCenterFactor;
+         this.distanceFactor = distanceFactor;
+         this.thickness = thickness;
+      }
+   }
 }

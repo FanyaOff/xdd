@@ -8,16 +8,16 @@ import java.util.function.Supplier;
 import net.minecraft.util.datafix.fixes.References;
 
 public class V702 extends Schema {
-  public V702(int versionKey, Schema parent) {
-    super(versionKey, parent);
-  }
-  
-  public Map<String, Supplier<TypeTemplate>> registerEntities(Schema schema) {
-    Map<String, Supplier<TypeTemplate>> map = super.registerEntities(schema);
-    schema.register(map, "ZombieVillager", name -> DSL.optionalFields("Offers", 
-          DSL.optionalFields("Recipes", 
-            DSL.list(References.VILLAGER_TRADE.in(schema)))));
-    schema.registerSimple(map, "Husk");
-    return map;
-  }
+   public V702(final int versionKey, final Schema parent) {
+      super(versionKey, parent);
+   }
+
+   public Map<String, Supplier<TypeTemplate>> registerEntities(final Schema schema) {
+      Map<String, Supplier<TypeTemplate>> map = super.registerEntities(schema);
+      schema.register(
+         map, "ZombieVillager", name -> DSL.optionalFields("Offers", DSL.optionalFields("Recipes", DSL.list(References.VILLAGER_TRADE.in(schema))))
+      );
+      schema.registerSimple(map, "Husk");
+      return map;
+   }
 }

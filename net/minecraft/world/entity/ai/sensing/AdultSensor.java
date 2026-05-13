@@ -9,17 +9,20 @@ import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.NearestVisibleLivingEntities;
 
 public class AdultSensor extends Sensor<LivingEntity> {
-  public Set<MemoryModuleType<?>> requires() {
-    return (Set<MemoryModuleType<?>>)ImmutableSet.of(MemoryModuleType.NEAREST_VISIBLE_ADULT, MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES);
-  }
-  
-  protected void doTick(ServerLevel level, LivingEntity body) {
-    body.getBrain().<NearestVisibleLivingEntities>getMemory(MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES).ifPresent(livingEntities -> 
-        setNearestVisibleAdult(body, livingEntities));
-  }
-  
-  protected void setNearestVisibleAdult(LivingEntity body, NearestVisibleLivingEntities visibleLivingEntities) {
-    Optional<LivingEntity> adult = visibleLivingEntities.findClosest(entity -> (entity.getType() == body.getType() && !entity.isBaby()));
-    body.getBrain().setMemory(MemoryModuleType.NEAREST_VISIBLE_ADULT, adult);
-  }
+   @Override
+   public Set<MemoryModuleType<?>> requires() {
+      return ImmutableSet.of(MemoryModuleType.NEAREST_VISIBLE_ADULT, MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES);
+   }
+
+   @Override
+   protected void doTick(final ServerLevel level, final LivingEntity body) {
+      body.getBrain()
+         .getMemory(MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES)
+         .ifPresent(livingEntities -> this.setNearestVisibleAdult(body, livingEntities));
+   }
+
+   protected void setNearestVisibleAdult(final LivingEntity body, final NearestVisibleLivingEntities visibleLivingEntities) {
+      Optional<LivingEntity> adult = visibleLivingEntities.findClosest(entity -> entity.getType() == body.getType() && !entity.isBaby());
+      body.getBrain().setMemory(MemoryModuleType.NEAREST_VISIBLE_ADULT, adult);
+   }
 }

@@ -9,25 +9,34 @@ import java.util.function.Supplier;
 import net.minecraft.util.datafix.fixes.References;
 
 public class V4312 extends NamespacedSchema {
-  public V4312(int versionKey, Schema parent) {
-    super(versionKey, parent);
-  }
-  
-  public void registerTypes(Schema schema, Map<String, Supplier<TypeTemplate>> entityTypes, Map<String, Supplier<TypeTemplate>> blockEntityTypes) {
-    super.registerTypes(schema, entityTypes, blockEntityTypes);
-    schema.registerType(false, References.PLAYER, () -> DSL.and(
-          References.ENTITY_EQUIPMENT.in(schema), 
-          DSL.optionalFields(new Pair[] { Pair.of("RootVehicle", DSL.optionalFields("Entity", 
-                  References.ENTITY_TREE.in(schema))), 
-              
-              Pair.of("ender_pearls", DSL.list(References.ENTITY_TREE.in(schema))), 
-              
-              Pair.of("Inventory", DSL.list(References.ITEM_STACK.in(schema))), 
-              Pair.of("EnderItems", DSL.list(References.ITEM_STACK.in(schema))), 
-              Pair.of("ShoulderEntityLeft", References.ENTITY_TREE.in(schema)), 
-              Pair.of("ShoulderEntityRight", References.ENTITY_TREE.in(schema)), 
-              Pair.of("recipeBook", DSL.optionalFields("recipes", 
-                  DSL.list(References.RECIPE.in(schema)), "toBeDisplayed", 
-                  DSL.list(References.RECIPE.in(schema)))) })));
-  }
+   public V4312(final int versionKey, final Schema parent) {
+      super(versionKey, parent);
+   }
+
+   public void registerTypes(
+      final Schema schema, final Map<String, Supplier<TypeTemplate>> entityTypes, final Map<String, Supplier<TypeTemplate>> blockEntityTypes
+   ) {
+      super.registerTypes(schema, entityTypes, blockEntityTypes);
+      schema.registerType(
+         false,
+         References.PLAYER,
+         () -> DSL.and(
+            References.ENTITY_EQUIPMENT.in(schema),
+            DSL.optionalFields(
+               new Pair[]{
+                  Pair.of("RootVehicle", DSL.optionalFields("Entity", References.ENTITY_TREE.in(schema))),
+                  Pair.of("ender_pearls", DSL.list(References.ENTITY_TREE.in(schema))),
+                  Pair.of("Inventory", DSL.list(References.ITEM_STACK.in(schema))),
+                  Pair.of("EnderItems", DSL.list(References.ITEM_STACK.in(schema))),
+                  Pair.of("ShoulderEntityLeft", References.ENTITY_TREE.in(schema)),
+                  Pair.of("ShoulderEntityRight", References.ENTITY_TREE.in(schema)),
+                  Pair.of(
+                     "recipeBook",
+                     DSL.optionalFields("recipes", DSL.list(References.RECIPE.in(schema)), "toBeDisplayed", DSL.list(References.RECIPE.in(schema)))
+                  )
+               }
+            )
+         )
+      );
+   }
 }

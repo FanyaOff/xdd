@@ -8,37 +8,44 @@ import com.mojang.blaze3d.textures.GpuSampler;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import java.util.Collection;
 import java.util.function.Supplier;
+import org.jspecify.annotations.Nullable;
 
 public interface RenderPassBackend {
-  void pushDebugGroup(Supplier<String> paramSupplier);
-  
-  void popDebugGroup();
-  
-  void setPipeline(RenderPipeline paramRenderPipeline);
-  
-  void bindTexture(String paramString, GpuTextureView paramGpuTextureView, GpuSampler paramGpuSampler);
-  
-  void setUniform(String paramString, GpuBuffer paramGpuBuffer);
-  
-  void setUniform(String paramString, GpuBufferSlice paramGpuBufferSlice);
-  
-  void enableScissor(int paramInt1, int paramInt2, int paramInt3, int paramInt4);
-  
-  void disableScissor();
-  
-  void setVertexBuffer(int paramInt, GpuBufferSlice paramGpuBufferSlice);
-  
-  void setIndexBuffer(GpuBuffer paramGpuBuffer, IndexType paramIndexType);
-  
-  void drawIndexed(int paramInt1, int paramInt2, int paramInt3, int paramInt4, int paramInt5);
-  
-  void drawIndexedIndirect(GpuBufferSlice paramGpuBufferSlice, int paramInt);
-  
-  <T> void drawMultipleIndexed(Collection<RenderPass.Draw<T>> paramCollection, GpuBuffer paramGpuBuffer, IndexType paramIndexType, Collection<String> paramCollection1, T paramT);
-  
-  void draw(int paramInt1, int paramInt2, int paramInt3, int paramInt4);
-  
-  void drawIndirect(GpuBufferSlice paramGpuBufferSlice, int paramInt);
-  
-  void writeTimestamp(GpuQueryPool paramGpuQueryPool, int paramInt);
+   void pushDebugGroup(final Supplier<String> label);
+
+   void popDebugGroup();
+
+   void setPipeline(final RenderPipeline pipeline);
+
+   void bindTexture(final String name, final @Nullable GpuTextureView textureView, final @Nullable GpuSampler sampler);
+
+   void setUniform(final String name, final GpuBuffer value);
+
+   void setUniform(final String name, final GpuBufferSlice value);
+
+   void enableScissor(final int x, final int y, final int width, final int height);
+
+   void disableScissor();
+
+   void setVertexBuffer(final int slot, final @Nullable GpuBufferSlice vertexBuffer);
+
+   void setIndexBuffer(final GpuBuffer indexBuffer, final IndexType indexType);
+
+   void drawIndexed(final int indexCount, final int instanceCount, final int firstIndex, final int vertexOffset, final int firstInstance);
+
+   void drawIndexedIndirect(final GpuBufferSlice commands, final int drawCount);
+
+   <T> void drawMultipleIndexed(
+      final Collection<RenderPass.Draw<T>> draws,
+      final @Nullable GpuBuffer defaultIndexBuffer,
+      final @Nullable IndexType defaultIndexType,
+      final Collection<String> dynamicUniforms,
+      final T uniformArgument
+   );
+
+   void draw(final int vertexCount, final int instanceCount, final int firstVertex, final int firstInstance);
+
+   void drawIndirect(final GpuBufferSlice commands, final int drawCount);
+
+   void writeTimestamp(GpuQueryPool pool, int index);
 }

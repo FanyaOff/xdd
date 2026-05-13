@@ -1,9 +1,9 @@
 package net.minecraft.gizmos;
 
 public interface GizmoProperties {
-  GizmoProperties setAlwaysOnTop();
-  
-  GizmoProperties persistForMillis(int paramInt);
-  
-  GizmoProperties fadeOut();
+   GizmoProperties setAlwaysOnTop();
+
+   GizmoProperties persistForMillis(int milliseconds);
+
+   GizmoProperties fadeOut();
 }
